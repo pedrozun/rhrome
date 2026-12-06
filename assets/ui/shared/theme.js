@@ -2,6 +2,7 @@
 'use strict';
 
 const theme = (() => {
+  const DEFAULT_ACCENT = '#2f7de1';
   let current = null;
   const listeners = [];
 
@@ -18,9 +19,13 @@ const theme = (() => {
     root.dataset.motion = a.animations === false ? 'off' : 'on';
     root.toggleAttribute('data-tint', !!a.accent_tint);
     applyFont(root, a.ui_font || '');
-    if (/^#[0-9a-f]{6}$/i.test(a.accent || '')) {
+    // The stock accent means "the palette's own": Chrome blue, lighter in dark mode.
+    if (/^#[0-9a-f]{6}$/i.test(a.accent || '') && a.accent.toLowerCase() !== DEFAULT_ACCENT) {
       root.style.setProperty('--accent', a.accent);
       root.style.setProperty('--accent-ink', readableInk(a.accent));
+    } else {
+      root.style.removeProperty('--accent');
+      root.style.removeProperty('--accent-ink');
     }
     if (opts.private) root.dataset.private = '';
     if (opts.translucent !== undefined) {

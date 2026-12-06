@@ -2,7 +2,7 @@
  *
  * Theme attributes on <html>:
  *   data-theme="light|dark"      resolved by theme.js (System → OS setting)
- *   data-palette="rhrome|washi|matcha|sumi|sakura|fuji|umi|kohaku|yoru"
+ *   data-palette="rhrome|washi|matcha|sumi|sakura|fuji|umi|kohaku|yoru"  (rhrome = Chrome's own look)
  *   data-density="compact|comfortable|spacious"
  *   data-style="soft|crisp"
  *   data-motion="on|off"
@@ -12,12 +12,13 @@
  */
 
 :root {
-  --font: "Segoe UI Variable Text", "Segoe UI", "Yu Gothic UI", system-ui, sans-serif;
+  --font: "Segoe UI", "Segoe UI Variable Text", "Yu Gothic UI", system-ui, sans-serif;
   --font-display: "Segoe UI Variable Display", "Segoe UI", "Yu Gothic UI", system-ui, sans-serif;
   --font-mono: "Cascadia Mono", "Cascadia Code", Consolas, monospace;
 
-  --accent: #2f7de1;
-  --accent-ink: #ffffff;
+  /* Palettes may define their own default accent (theme.js applies a custom one inline). */
+  --accent: var(--palette-accent, #2f7de1);
+  --accent-ink: var(--palette-accent-ink, #ffffff);
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
   --accent-line: color-mix(in srgb, var(--accent) 45%, transparent);
 
@@ -34,12 +35,12 @@
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-spring: cubic-bezier(0.34, 1.4, 0.5, 1);
 
-  /* density */
-  --tab-h: 36px;
-  --tabstrip-h: 42px;
-  --toolbar-h: 46px;
+  /* density (comfortable = Chrome's own measurements) */
+  --tab-h: 34px;
+  --tabstrip-h: 41px;
+  --toolbar-h: 48px;
   --bookmarks-h: 32px;
-  --ctl: 32px;
+  --ctl: 34px;
   --gap: 6px;
   --fs-ui: 13px;
   --fs-sm: 12px;
@@ -99,21 +100,36 @@
 }
 
 /* ── Palettes: light ─────────────────────────────────────────── */
+/* The address bar: filled with the toolbar colour and outlined, like current Chrome.
+   Palettes may override these. */
+:root {
+  --omni-bg: var(--surface-2);
+  --omni-line: transparent;
+  --omni-hover: var(--surface-3);
+}
+/* "rhrome": Chrome's default look (Material 3 neutrals, Chrome blue). */
 :root,
 [data-palette="rhrome"] {
-  --frame-0: #e9eff5;
+  --frame-0: #dfe3e7;
   --surface: #ffffff;
-  --surface-2: #f3f6f9;
-  --surface-3: #e6ecf2;
+  --surface-2: #f1f3f4;
+  --surface-3: #e8eaed;
   --raised: #ffffff;
-  --ink: #17212c;
-  --ink-2: #4f5d6b;
-  --ink-3: #8592a0;
-  --line: #d9e1e9;
-  --line-2: #c6d0da;
-  --shadow: 0 1px 2px rgb(16 32 56 / 0.06), 0 6px 24px rgb(16 32 56 / 0.10);
-  --shadow-lg: 0 2px 6px rgb(16 32 56 / 0.08), 0 18px 48px rgb(16 32 56 / 0.18);
-  --wave: #c9dcef;
+  --ink: #1f1f1f;
+  --ink-2: #474747;
+  --ink-3: #747775;
+  --line: #dadce0;
+  --line-2: #c4c7c5;
+  --shadow: 0 1px 2px rgb(60 64 67 / 0.15), 0 4px 16px rgb(60 64 67 / 0.15);
+  --shadow-lg: 0 2px 6px rgb(60 64 67 / 0.15), 0 12px 40px rgb(60 64 67 / 0.25);
+  --wave: #d3e3fd;
+  --palette-accent: #0b57d0;
+  --palette-accent-ink: #ffffff;
+}
+[data-palette="rhrome"] {
+  --omni-bg: #ffffff;
+  --omni-line: #c4c7c5;
+  --omni-hover: #f1f3f4;
 }
 [data-palette="washi"] {
   --frame-0: #f1ede6; --surface: #fffdf9; --surface-2: #f7f3ec; --surface-3: #ebe5db; --raised: #fffdf9;
@@ -149,21 +165,34 @@
 }
 
 /* ── Palettes: dark ──────────────────────────────────────────── */
+/* Chrome's dark mode: frame #1f2020, toolbar #3c3c3c, menus #1f1f1f. */
+[data-theme="dark"] {
+  --omni-bg: var(--surface-2);
+  --omni-line: transparent;
+  --omni-hover: var(--surface-3);
+}
 [data-theme="dark"],
 [data-theme="dark"][data-palette="rhrome"] {
-  --frame-0: #141a22;
-  --surface: #1d242e;
-  --surface-2: #232b36;
-  --surface-3: #2c3542;
-  --raised: #242c37;
-  --ink: #e6edf4;
-  --ink-2: #a9b6c3;
-  --ink-3: #74828f;
-  --line: #2c3541;
-  --line-2: #3a4553;
+  --frame-0: #1f2020;
+  --surface: #3c3c3c;
+  --surface-2: #282828;
+  --surface-3: #4a4a4a;
+  --raised: #1f1f1f;
+  --ink: #e3e3e3;
+  --ink-2: #c7c7c7;
+  --ink-3: #9aa0a6;
+  --line: #2b2b2b;
+  --line-2: #5f6368;
   --shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 8px 28px rgb(0 0 0 / 0.35);
   --shadow-lg: 0 2px 8px rgb(0 0 0 / 0.35), 0 20px 56px rgb(0 0 0 / 0.5);
-  --wave: #23324a;
+  --wave: #1f3760;
+  --palette-accent: #a8c7fa;
+  --palette-accent-ink: #062e6f;
+}
+[data-theme="dark"][data-palette="rhrome"] {
+  --omni-bg: #3c3c3c;
+  --omni-line: #757575;
+  --omni-hover: #474747;
 }
 [data-theme="dark"][data-palette="washi"] {
   --frame-0: #1d1b18; --surface: #272420; --surface-2: #2e2a25; --surface-3: #38332d; --raised: #2e2a25;

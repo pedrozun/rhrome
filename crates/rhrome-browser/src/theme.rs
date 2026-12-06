@@ -17,7 +17,12 @@ pub fn frame_rgb(settings: &Settings, private: bool) -> [u8; 3] {
         return [0x1b, 0x17, 0x26];
     }
     let base = base_frame_rgb(settings);
-    match (settings.appearance.accent_tint, parse_hex(&settings.appearance.accent)) {
+    let accent = if settings.appearance.accent.eq_ignore_ascii_case(DEFAULT_ACCENT) {
+        if is_dark(settings) { "#a8c7fa" } else { "#0b57d0" }
+    } else {
+        settings.appearance.accent.as_str()
+    };
+    match (settings.appearance.accent_tint, parse_hex(accent)) {
         // Same mix as tokens.css: 11% accent in light, 9% in dark.
         (true, Some(acc)) => {
             let w = if is_dark(settings) { 0.09 } else { 0.11 };
@@ -37,8 +42,9 @@ fn parse_hex(s: &str) -> Option<[u8; 3]> {
 fn base_frame_rgb(settings: &Settings) -> [u8; 3] {
     let dark = is_dark(settings);
     match (settings.appearance.palette, dark) {
-        (Palette::Rhrome, false) => [0xe9, 0xef, 0xf5],
-        (Palette::Rhrome, true) => [0x14, 0x1a, 0x22],
+        // Chrome's frame colours.
+        (Palette::Rhrome, false) => [0xdf, 0xe3, 0xe7],
+        (Palette::Rhrome, true) => [0x1f, 0x20, 0x20],
         (Palette::Washi, false) => [0xf1, 0xed, 0xe6],
         (Palette::Washi, true) => [0x1d, 0x1b, 0x18],
         (Palette::Matcha, false) => [0xe9, 0xef, 0xe6],
@@ -101,12 +107,17 @@ fn font_style(ui_font: &str) -> String {
     }
 }
 
+/// The accent colour settings start with; it stands for the palette's own accent.
+pub const DEFAULT_ACCENT: &str = "#2f7de1";
+
 pub fn html_attrs(settings: &Settings) -> String {
     let a = &settings.appearance;
     let enum_str = |v: serde_json::Value| v.as_str().unwrap_or_default().to_owned();
-    let accent = if a.accent.len() == 7 && a.accent.starts_with('#') { a.accent.as_str() } else { "#2f7de1" };
+    // The stock accent means "the palette's own" (tokens.css): no inline override then.
+    let custom = a.accent.len() == 7 && a.accent.starts_with('#') && !a.accent.eq_ignore_ascii_case(DEFAULT_ACCENT);
+    let accent = if custom { format!("--accent:{}", a.accent) } else { String::new() };
     format!(
-        r#"data-lang="{}" data-theme="{}" data-palette="{}" data-density="{}" data-style="{}" data-motion="{}"{} style="--accent:{accent}{}""#,
+        r#"data-lang="{}" data-theme="{}" data-palette="{}" data-density="{}" data-style="{}" data-motion="{}"{} style="{accent}{}""#,
         ui_language(settings),
         if is_dark(settings) { "dark" } else { "light" },
         enum_str(serde_json::to_value(a.palette).unwrap_or_default()),

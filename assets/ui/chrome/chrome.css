@@ -27,21 +27,21 @@ button {
   height: var(--ctl);
   display: grid;
   place-items: center;
-  border-radius: var(--r-md);
+  border-radius: 50%;
   color: var(--ink-2);
   flex: none;
   transition: background var(--t-fast), color var(--t-fast), transform var(--t-fast) var(--ease);
 }
 .icon-btn svg.icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 .icon-btn:hover:not(:disabled) {
   background: var(--surface-3);
   color: var(--ink);
 }
 .icon-btn:active:not(:disabled) {
-  transform: scale(0.92);
+  background: color-mix(in srgb, var(--ink) 16%, transparent);
 }
 .icon-btn:disabled {
   opacity: 0.35;
@@ -109,17 +109,18 @@ button {
   app-region: no-drag;
   position: relative;
   height: var(--tab-h);
-  flex: 1 1 220px;
+  flex: 1 1 240px;
   flex-shrink: 1;
   min-width: 52px;
-  max-width: 236px;
+  max-width: 240px;
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 0 8px 0 12px;
   margin-bottom: 0;
-  border-radius: var(--r-md) var(--r-md) 0 0;
+  border-radius: 8px 8px 0 0;
   color: var(--ink-2);
+  font-size: var(--fs-sm);
   transition:
     background var(--t-fast),
     color var(--t-fast),
@@ -150,9 +151,18 @@ button {
 .tab.pinned .close {
   display: none;
 }
+/* Chrome: a hovered background tab gets a rounded highlight inset in its slot. */
 .tab:hover:not(.active) {
-  background: color-mix(in srgb, var(--surface) 55%, transparent);
   color: var(--ink);
+}
+#tabs .tab:not(.active):not(.ghost):not(.dragging):hover::after {
+  content: "";
+  position: absolute;
+  inset: 3px 1px 4px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+  z-index: -1;
+  pointer-events: none;
 }
 .tab.active {
   background: var(--surface);
@@ -165,28 +175,28 @@ button {
   content: "";
   position: absolute;
   bottom: 0;
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   pointer-events: none;
 }
 .tab.active::before {
-  left: -10px;
-  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--surface) 10px);
+  left: -8px;
+  background: radial-gradient(circle at 0 0, transparent 7.5px, var(--surface) 8px);
 }
 .tab.active::after {
-  right: -10px;
-  background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--surface) 10px);
+  right: -8px;
+  background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--surface) 8px);
 }
 /* Separators between inactive tabs. */
 .tab:not(.active) + .tab:not(.active)::before {
   content: "";
   position: absolute;
   left: -1px;
-  top: 30%;
-  bottom: 30%;
+  top: 10px;
+  bottom: 10px;
   width: 1px;
   background: var(--line-2);
-  opacity: 0.6;
+  opacity: 0.8;
 }
 .tab:hover + .tab::before,
 .tab:hover::before {
@@ -291,22 +301,23 @@ button {
   height: 14px;
 }
 .tab .close {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
   flex: none;
   display: grid;
   place-items: center;
-  border-radius: var(--r-sm);
-  color: var(--ink-3);
+  border-radius: 50%;
+  color: var(--ink-2);
   opacity: 0;
   transition: opacity var(--t-fast), background var(--t-fast);
 }
 .tab .close svg.icon {
-  width: 14px;
-  height: 14px;
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.2;
 }
-.tab:hover .close,
-.tab.active .close {
+/* Chrome shows the close button on every tab wide enough for it. */
+.tab .close {
   opacity: 1;
 }
 .tab .close:hover {
@@ -328,10 +339,10 @@ button {
 }
 
 #new-tab {
-  align-self: center;
-  margin-left: 4px;
-  width: 30px;
-  height: 30px;
+  align-self: flex-end;
+  margin: 0 0 3px 6px;
+  width: 28px;
+  height: 28px;
 }
 
 .drag-fill {
@@ -353,9 +364,9 @@ button {
   transition: background var(--t-fast);
 }
 #caption button svg.icon {
-  width: 15px;
-  height: 15px;
-  stroke-width: 1.4;
+  width: 14px;
+  height: 14px;
+  stroke-width: 1.2;
 }
 #caption button:hover {
   background: var(--surface-3);
@@ -394,8 +405,8 @@ button {
   height: calc(var(--toolbar-h) - 4px);
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 8px;
+  gap: 4px;
+  padding: 0 6px 0 8px;
   background: var(--surface);
   position: relative;
   z-index: 1;
@@ -407,15 +418,15 @@ button {
 #omnibox {
   flex: 1;
   min-width: 120px;
-  height: calc(var(--ctl) + 2px);
+  height: var(--ctl);
   margin: 0 6px;
   display: flex;
   align-items: center;
   gap: 2px;
   padding: 0 4px;
   border-radius: var(--r-pill);
-  background: var(--surface-2);
-  border: 1px solid transparent;
+  background: var(--omni-bg);
+  border: 1px solid var(--omni-line);
   position: relative;
   overflow: hidden;
   transition: background var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast);
@@ -424,17 +435,17 @@ button {
   border-radius: var(--r-md);
 }
 #omnibox:hover {
-  background: var(--surface-3);
+  background: var(--omni-hover);
 }
 #omnibox.focused {
-  background: var(--surface);
-  border-color: var(--accent-line);
-  box-shadow: 0 0 0 3px var(--accent-soft);
+  background: var(--omni-bg);
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
 }
 
 #site {
   width: 28px;
-  height: 26px;
+  height: 28px;
   display: grid;
   place-items: center;
   border-radius: var(--r-pill);
@@ -465,8 +476,8 @@ button {
   border: 0;
   outline: 0;
   background: transparent;
-  padding: 0 4px;
-  font-size: calc(var(--fs-ui) + 0.5px);
+  padding: 0 6px;
+  font-size: 14px;
   color: var(--ink);
   user-select: text;
 }
@@ -478,7 +489,7 @@ button {
 }
 
 .omni-btn {
-  height: 26px;
+  height: 28px;
   min-width: 28px;
   padding: 0 6px;
   display: flex;
@@ -501,16 +512,35 @@ button {
 #star.on {
   color: var(--accent);
 }
+/* Rhrome Shield sits right of the address bar, where Chrome shows pinned extensions,
+   with the blocked count as an extension-style badge. */
 #shield-btn {
-  font-size: 11px;
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  position: relative;
 }
 #shield-btn.active {
   color: var(--accent);
 }
 #shield-btn.off {
   color: var(--ink-3);
+}
+#shield-count {
+  position: absolute;
+  right: 0;
+  bottom: 3px;
+  min-width: 14px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 3px;
+  background: #5b5e66;
+  color: #ffffff;
+  font: 600 9.5px/13px var(--font);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  pointer-events: none;
+}
+#shield-btn.active #shield-count {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 #shield-count:empty {
   display: none;
@@ -576,8 +606,8 @@ button {
   height: var(--bookmarks-h);
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: 0 10px 2px;
+  gap: 0;
+  padding: 0 8px 4px;
   background: var(--surface);
   border-bottom: 1px solid var(--line);
   overflow: hidden;
@@ -586,14 +616,14 @@ button {
   display: none;
 }
 .bm {
-  height: calc(var(--bookmarks-h) - 6px);
+  height: 28px;
   max-width: 180px;
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 0 9px;
-  border-radius: var(--r-sm);
-  color: var(--ink-2);
+  padding: 0 8px;
+  border-radius: 14px;
+  color: var(--ink);
   font-size: var(--fs-sm);
   white-space: nowrap;
   overflow: hidden;
@@ -609,9 +639,18 @@ button {
   color: var(--ink);
 }
 .bm svg.icon {
-  width: 14px;
-  height: 14px;
-  color: var(--ink-3);
+  width: 16px;
+  height: 16px;
+  color: var(--ink-2);
+}
+.bm img.bm-fav {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  object-fit: contain;
+}
+.bm.icon-only {
+  padding: 0 7px;
 }
 
 .omni-btn.install {

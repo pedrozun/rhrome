@@ -243,7 +243,8 @@ impl Default for AppearanceSettings {
             style: UiStyle::Soft,
             density: Density::Comfortable,
             animations: true,
-            translucency: true,
+            // Chrome's frame is a flat colour; Mica stays one switch away in Settings.
+            translucency: false,
             show_bookmarks_bar: true,
             show_home_button: false,
             zoom_percent: 100,
