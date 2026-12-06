@@ -7,6 +7,9 @@ const REPO = 'https://github.com/pedrozun/rhrome';
 
 // Newest first. [icon, title, text, optional Rhrome link]
 const RELEASES = [
+  { v: '0.5.4', name: 'Oxide', items: [
+    ['puzzle', 'Every extension in the menu', 'Extensions whose name is translated, like Authenticator, now appear in the puzzle menu, and the store no longer offers to add an extension you already have.', 'rhrome://scripts/'],
+  ] },
   { v: '0.5.3', name: 'Oxide', items: [
     ['puzzle', 'Clearer extensions', 'An extension that has no popup or options page now says why instead of opening an empty page, and the extensions page shows each extension’s icon.', 'rhrome://scripts/'],
   ] },

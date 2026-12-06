@@ -1216,6 +1216,9 @@ const i18n = (() => {
     // ── What's new in 0.5.3 ──
     'Clearer extensions': 'Понятнее с расширениями',
     'An extension that has no popup or options page now says why instead of opening an empty page, and the extensions page shows each extension\u2019s icon.': 'Расширение без всплывающего окна и страницы настроек теперь объясняет почему, вместо пустой страницы, а на странице расширений видны их значки.',
+    // ── What's new in 0.5.4 ──
+    'Every extension in the menu': 'Все расширения в меню',
+    'Extensions whose name is translated, like Authenticator, now appear in the puzzle menu, and the store no longer offers to add an extension you already have.': 'Расширения с переведённым названием, например Authenticator, теперь видны в меню-пазле, а магазин больше не предлагает добавить уже установленное расширение.',
   };
 
   // Portuguese (Brazil), with Chrome's own pt-BR wording (guia, favoritos, janela anônima…).
@@ -2425,6 +2428,9 @@ const i18n = (() => {
     // ── What's new in 0.5.3 ──
     'Clearer extensions': 'Extensões mais claras',
     'An extension that has no popup or options page now says why instead of opening an empty page, and the extensions page shows each extension\u2019s icon.': 'Uma extensão sem popup nem página de opções agora explica o motivo em vez de abrir uma página vazia, e a página de extensões mostra o ícone de cada uma.',
+    // ── What's new in 0.5.4 ──
+    'Every extension in the menu': 'Todas as extensões no menu',
+    'Extensions whose name is translated, like Authenticator, now appear in the puzzle menu, and the store no longer offers to add an extension you already have.': 'Extensões com nome traduzido, como o Autenticador, agora aparecem no menu de quebra-cabeça, e a loja não oferece mais adicionar uma extensão que você já tem.',
   };
 
   // Strings with variable parts.
