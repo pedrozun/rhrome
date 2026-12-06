@@ -26,7 +26,9 @@ impl Settings {
         // Pinned extensions: valid extension ids only, each once, at most 32.
         let mut seen = std::collections::HashSet::new();
         self.appearance.pinned_extensions.retain(|id| {
-            id.len() == 32 && id.bytes().all(|b| (b'a'..=b'p').contains(&b)) && seen.insert(id.clone())
+            id.len() == 32
+                && id.bytes().all(|b| (b'a'..=b'p').contains(&b))
+                && seen.insert(id.clone())
         });
         self.appearance.pinned_extensions.truncate(32);
         if !is_hex_color(&self.appearance.accent) {
@@ -368,15 +370,60 @@ pub fn builtin_filter_lists() -> Vec<FilterListSubscription> {
             enabled: true,
             builtin: true,
         },
-        remote("ublock-filters", "uBlock filters", "https://ublockorigin.github.io/uAssets/filters/filters.min.txt", true),
-        remote("ublock-privacy", "uBlock filters – Privacy", "https://ublockorigin.github.io/uAssets/filters/privacy.min.txt", true),
-        remote("ublock-unbreak", "uBlock filters – Unbreak", "https://ublockorigin.github.io/uAssets/filters/unbreak.min.txt", true),
-        remote("ublock-badware", "uBlock filters – Badware risks", "https://ublockorigin.github.io/uAssets/filters/badware.min.txt", true),
-        remote("easylist", "EasyList", "https://easylist.to/easylist/easylist.txt", true),
-        remote("easyprivacy", "EasyPrivacy", "https://easylist.to/easylist/easyprivacy.txt", true),
-        remote("peter-lowe", "Peter Lowe's Ad and tracking server list", "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext", true),
-        remote("ublock-annoyances", "uBlock filters – Annoyances", "https://ublockorigin.github.io/uAssets/filters/annoyances-others.txt", false),
-        remote("easylist-cookie", "EasyList Cookie (consent banners)", "https://secure.fanboy.co.nz/fanboy-cookiemonster.txt", false),
+        remote(
+            "ublock-filters",
+            "uBlock filters",
+            "https://ublockorigin.github.io/uAssets/filters/filters.min.txt",
+            true,
+        ),
+        remote(
+            "ublock-privacy",
+            "uBlock filters – Privacy",
+            "https://ublockorigin.github.io/uAssets/filters/privacy.min.txt",
+            true,
+        ),
+        remote(
+            "ublock-unbreak",
+            "uBlock filters – Unbreak",
+            "https://ublockorigin.github.io/uAssets/filters/unbreak.min.txt",
+            true,
+        ),
+        remote(
+            "ublock-badware",
+            "uBlock filters – Badware risks",
+            "https://ublockorigin.github.io/uAssets/filters/badware.min.txt",
+            true,
+        ),
+        remote(
+            "easylist",
+            "EasyList",
+            "https://easylist.to/easylist/easylist.txt",
+            true,
+        ),
+        remote(
+            "easyprivacy",
+            "EasyPrivacy",
+            "https://easylist.to/easylist/easyprivacy.txt",
+            true,
+        ),
+        remote(
+            "peter-lowe",
+            "Peter Lowe's Ad and tracking server list",
+            "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext",
+            true,
+        ),
+        remote(
+            "ublock-annoyances",
+            "uBlock filters – Annoyances",
+            "https://ublockorigin.github.io/uAssets/filters/annoyances-others.txt",
+            false,
+        ),
+        remote(
+            "easylist-cookie",
+            "EasyList Cookie (consent banners)",
+            "https://secure.fanboy.co.nz/fanboy-cookiemonster.txt",
+            false,
+        ),
     ]
 }
 
@@ -491,7 +538,12 @@ pub struct DownloadSettings {
 
 impl Default for DownloadSettings {
     fn default() -> Self {
-        Self { directory: String::new(), ask_where_to_save: false, open_panel_on_start: false, open_in_rhrome: true }
+        Self {
+            directory: String::new(),
+            ask_where_to_save: false,
+            open_panel_on_start: false,
+            open_in_rhrome: true,
+        }
     }
 }
 

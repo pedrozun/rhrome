@@ -8,7 +8,9 @@ use std::cmp::Ordering;
 /// blocked on some networks).
 pub fn install_candidates(input: &str) -> Vec<String> {
     let input = input.trim();
-    let Ok(url) = url::Url::parse(input) else { return Vec::new() };
+    let Ok(url) = url::Url::parse(input) else {
+        return Vec::new();
+    };
     if !matches!(url.scheme(), "https" | "http" | "file") {
         return Vec::new();
     }
@@ -25,19 +27,35 @@ pub fn install_candidates(input: &str) -> Vec<String> {
         // github.com/{user}/{repo}/blob|raw/{ref}/{path}
         "github.com" | "www.github.com" if segs.len() >= 5 && matches!(s(2), "blob" | "raw") => {
             let (user, repo, git_ref, path) = (s(0), s(1), s(3), rest(4));
-            out.push(format!("https://raw.githubusercontent.com/{user}/{repo}/{git_ref}/{path}"));
-            out.push(format!("https://cdn.jsdelivr.net/gh/{user}/{repo}@{git_ref}/{path}"));
+            out.push(format!(
+                "https://raw.githubusercontent.com/{user}/{repo}/{git_ref}/{path}"
+            ));
+            out.push(format!(
+                "https://cdn.jsdelivr.net/gh/{user}/{repo}@{git_ref}/{path}"
+            ));
         }
         // raw.githubusercontent.com/{user}/{repo}/{ref}/{path}
         "raw.githubusercontent.com" if segs.len() >= 4 => {
             out.push(input.to_owned());
             let refs_heads = s(2) == "refs" && s(3) == "heads";
-            let (git_ref, path) = if refs_heads { (s(4).to_owned(), rest(5)) } else { (s(2).to_owned(), rest(3)) };
-            out.push(format!("https://cdn.jsdelivr.net/gh/{}/{}@{git_ref}/{path}", s(0), s(1)));
+            let (git_ref, path) = if refs_heads {
+                (s(4).to_owned(), rest(5))
+            } else {
+                (s(2).to_owned(), rest(3))
+            };
+            out.push(format!(
+                "https://cdn.jsdelivr.net/gh/{}/{}@{git_ref}/{path}",
+                s(0),
+                s(1)
+            ));
         }
         // gist.github.com/{user}/{id}  → raw of the (single-file) gist
         "gist.github.com" if segs.len() >= 2 && s(2) != "raw" => {
-            out.push(format!("https://gist.githubusercontent.com/{}/{}/raw", s(0), s(1)));
+            out.push(format!(
+                "https://gist.githubusercontent.com/{}/{}/raw",
+                s(0),
+                s(1)
+            ));
         }
         // gitlab.com/{group…}/{project}/-/blob/{ref}/{path}
         h if (h == "gitlab.com" || h.starts_with("gitlab.")) && url.path().contains("/-/blob/") => {
@@ -63,7 +81,11 @@ pub fn install_candidates(input: &str) -> Vec<String> {
         }
         // openuserjs.org/scripts/{user}/{name}
         "openuserjs.org" if s(0) == "scripts" && segs.len() >= 3 => {
-            out.push(format!("https://openuserjs.org/install/{}/{}.user.js", s(1), s(2).trim_end_matches(".user.js")));
+            out.push(format!(
+                "https://openuserjs.org/install/{}/{}.user.js",
+                s(1),
+                s(2).trim_end_matches(".user.js")
+            ));
         }
         _ => {}
     }
@@ -115,12 +137,14 @@ pub fn compare_versions(a: &str, b: &str) -> Ordering {
     for i in 0..pa.len().max(pb.len()) {
         let x = pa.get(i).cloned().unwrap_or((0, String::new()));
         let y = pb.get(i).cloned().unwrap_or((0, String::new()));
-        let ord = x.0.cmp(&y.0).then_with(|| match (x.1.is_empty(), y.1.is_empty()) {
-            (true, true) => Ordering::Equal,
-            (true, false) => Ordering::Greater, // 1.0 > 1.0b
-            (false, true) => Ordering::Less,
-            (false, false) => x.1.cmp(&y.1),
-        });
+        let ord =
+            x.0.cmp(&y.0)
+                .then_with(|| match (x.1.is_empty(), y.1.is_empty()) {
+                    (true, true) => Ordering::Equal,
+                    (true, false) => Ordering::Greater, // 1.0 > 1.0b
+                    (false, true) => Ordering::Less,
+                    (false, false) => x.1.cmp(&y.1),
+                });
         if ord != Ordering::Equal {
             return ord;
         }
@@ -135,9 +159,17 @@ mod tests {
     #[test]
     fn github_links() {
         let c = install_candidates("https://github.com/user/repo/blob/main/dir/x.user.js");
-        assert_eq!(c[0], "https://raw.githubusercontent.com/user/repo/main/dir/x.user.js");
-        assert_eq!(c[1], "https://cdn.jsdelivr.net/gh/user/repo@main/dir/x.user.js");
-        let c = install_candidates("https://raw.githubusercontent.com/user/repo/refs/heads/dev/x.user.js");
+        assert_eq!(
+            c[0],
+            "https://raw.githubusercontent.com/user/repo/main/dir/x.user.js"
+        );
+        assert_eq!(
+            c[1],
+            "https://cdn.jsdelivr.net/gh/user/repo@main/dir/x.user.js"
+        );
+        let c = install_candidates(
+            "https://raw.githubusercontent.com/user/repo/refs/heads/dev/x.user.js",
+        );
         assert_eq!(c[1], "https://cdn.jsdelivr.net/gh/user/repo@dev/x.user.js");
         assert_eq!(
             install_candidates("https://gist.github.com/someone/abc123")[0],
@@ -163,7 +195,10 @@ mod tests {
             install_candidates("https://openuserjs.org/scripts/alice/Cool_Script")[0],
             "https://openuserjs.org/install/alice/Cool_Script.user.js"
         );
-        assert_eq!(install_candidates("https://example.com/a.user.js"), ["https://example.com/a.user.js"]);
+        assert_eq!(
+            install_candidates("https://example.com/a.user.js"),
+            ["https://example.com/a.user.js"]
+        );
         assert!(install_candidates("javascript:alert(1)").is_empty());
     }
 
@@ -183,6 +218,9 @@ mod tests {
         assert_eq!(compare_versions("1.0", "1.0.0"), Ordering::Equal);
         assert_eq!(compare_versions("2.0b", "2.0"), Ordering::Less);
         assert_eq!(compare_versions("v3.1", "3.0.9"), Ordering::Greater);
-        assert_eq!(compare_versions("2024.11.10", "2024.9.30"), Ordering::Greater);
+        assert_eq!(
+            compare_versions("2024.11.10", "2024.9.30"),
+            Ordering::Greater
+        );
     }
 }

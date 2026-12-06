@@ -167,6 +167,27 @@ between shared and page scripts (a clash leaves a page blank). CI runs all three
    `releases/latest/download/rhrome-update.json` — open that URL to confirm it shows the new version.
 8. **After:** check CI is green; `cargo clean` if you need the space.
 
+### Beta releases
+
+Copies on the beta channel also read `releases/download/beta/rhrome-update.json` and take it when it is newer than
+the stable one. A beta therefore lives in one GitHub **pre-release tagged `beta`**, replaced with each beta (a
+pre-release never becomes `latest`, so stable copies do not see it).
+
+1. Version `X.Y.Z-beta.N` (the next stable number plus a suffix) in the same files; the numeric `FILEVERSION` and the
+   manifests take `X.Y.Z.0`. The README keeps pointing at the stable installer.
+2. `CHANGELOG.md` section `[X.Y.Z-beta.N]`; the three checks; commit and push.
+3. Build with `-Tag beta`, so the manifest points at the `beta` tag:
+
+   ```bash
+   powershell -ExecutionPolicy Bypass -File scripts/release.ps1 -Tag beta -Notes "Short release notes"
+   ```
+
+4. Replace the previous beta: `gh release delete beta --cleanup-tag -y`, then
+   `gh release create beta dist/* --prerelease --target <commit> --title "Rhrome X.Y.Z-beta.N"`.
+5. Open `releases/download/beta/rhrome-update.json` to confirm it shows the new version.
+
+`0.5.5` is newer than `0.5.5-beta.N`, so beta copies move on to the stable release when it comes out.
+
 ---
 
 ## The signing key

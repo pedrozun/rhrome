@@ -1,18 +1,25 @@
 # Builds a Rhrome release: optimized browser, installer with the browser inside, portable zip,
 # and the signed update manifest.
 #
-#   pwsh scripts/release.ps1 [-Key "$env:USERPROFILE\.rhrome\rhrome-release.key"] [-Notes "…"]
+#   pwsh scripts/release.ps1 [-Key "$env:USERPROFILE\.rhrome\rhrome-release.key"] [-Notes "…"] [-Tag beta]
+#
+# -Tag beta builds for the beta channel: the update manifest then points at the pre-release tagged
+# "beta" (replaced with each beta) instead of "v<version>".
 #
 # Output goes to dist/. The signing key must never be committed.
 param(
     [string]$Key = "$env:USERPROFILE\.rhrome\rhrome-release.key",
-    [string]$Notes = ""
+    [string]$Notes = "",
+    [string]$Tag = ""
 )
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
+if ($Tag -and $Tag -ne "beta") { throw "-Tag must be empty (stable) or 'beta'" }
 
 $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
 Write-Host "Rhrome $version"
+if ($Tag -eq "beta" -and $version -notmatch '-') { throw "a beta needs a pre-release version such as 0.5.5-beta.1" }
+if (-not $Tag -and $version -match '-') { throw "$version is a pre-release: build it with -Tag beta" }
 
 cargo build --release -p rhrome-browser
 if ($LASTEXITCODE) { throw "browser build failed" }
@@ -36,8 +43,11 @@ Compress-Archive -Path "$portable\*" -DestinationPath "dist\Rhrome-$version-port
 Remove-Item $portable -Recurse -Force
 
 if (Test-Path $Key) {
+    $env:RHROME_RELEASE_TAG = $Tag
     & target\release\rhrome-sign.exe manifest $Key $setup $version dist $Notes
-    if ($LASTEXITCODE) { throw "signing failed" }
+    $failed = $LASTEXITCODE
+    Remove-Item Env:\RHROME_RELEASE_TAG -ErrorAction SilentlyContinue
+    if ($failed) { throw "signing failed" }
 } else {
     Write-Warning "Signing key not found at $Key - no update manifest produced."
 }

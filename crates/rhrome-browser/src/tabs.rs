@@ -8,7 +8,10 @@ use crate::window::TabState;
 use base64::Engine as _;
 use rhrome_core::ids::{PromptId, TabId, WindowId};
 use rhrome_core::internal::{InternalPage, is_internal_url};
-use rhrome_engine::{Download, NewWindowRequest, PermissionRequest, ProfileKind, View, ViewConfig, ViewEvent, ViewKey};
+use rhrome_engine::{
+    Download, NewWindowRequest, PermissionRequest, ProfileKind, View, ViewConfig, ViewEvent,
+    ViewKey,
+};
 use rhrome_privacy::{PermissionDefault, PermissionKind};
 use rhrome_settings::{NewTabPosition, Settings, TrackingPrevention};
 use rhrome_storage::PermissionState;
@@ -33,16 +36,31 @@ pub struct OpenOptions {
 
 impl OpenOptions {
     pub fn foreground() -> Self {
-        Self { activate: true, popup: false, load_now: true, adjacent: false, parent: None }
+        Self {
+            activate: true,
+            popup: false,
+            load_now: true,
+            adjacent: false,
+            parent: None,
+        }
     }
     pub fn background() -> Self {
-        Self { activate: false, popup: false, load_now: true, adjacent: true, parent: None }
+        Self {
+            activate: false,
+            popup: false,
+            load_now: true,
+            adjacent: true,
+            parent: None,
+        }
     }
 }
 
 /// Per-view engine settings (cheap; applied to every tab).
 pub fn apply_view_settings(settings: &Settings, view: &View) {
-    view.apply_live_settings(settings.advanced.developer_tools, settings.security.smartscreen);
+    view.apply_live_settings(
+        settings.advanced.developer_tools,
+        settings.security.smartscreen,
+    );
 }
 
 /// Profile-wide engine settings. These affect every view of the profile, so they are applied
@@ -71,7 +89,12 @@ pub fn apply_profile_settings(settings: &Settings, view: &View, private: bool) {
 const LOW_MEMORY_AFTER: Duration = Duration::from_secs(120);
 
 fn png_data_url(png: &[u8]) -> Option<String> {
-    (!png.is_empty()).then(|| format!("data:image/png;base64,{}", base64::prelude::BASE64_STANDARD.encode(png)))
+    (!png.is_empty()).then(|| {
+        format!(
+            "data:image/png;base64,{}",
+            base64::prelude::BASE64_STANDARD.encode(png)
+        )
+    })
 }
 
 impl App {
@@ -83,13 +106,20 @@ impl App {
         let settings = self.settings.clone();
         let w = self.window_mut(window)?;
         // Use the pre-created spare view if there is one: no engine start-up delay.
-        let spare = if opts.activate || opts.load_now { w.spare.take() } else { None };
+        let spare = if opts.activate || opts.load_now {
+            w.spare.take()
+        } else {
+            None
+        };
         let tab = match &spare {
             Some(v) => Tab::with_id(TabId(v.key()), url.clone()),
             None => Tab::new(url.clone()),
         };
         let id = tab.id;
-        if let Some(parent) = opts.parent.filter(|_| tree && position == NewTabPosition::AfterCurrent) {
+        if let Some(parent) = opts
+            .parent
+            .filter(|_| tree && position == NewTabPosition::AfterCurrent)
+        {
             w.strip.insert_child(parent, tab);
         } else if opts.adjacent && position == NewTabPosition::AfterCurrent {
             w.strip.insert_after_active(tab);
@@ -121,7 +151,9 @@ impl App {
     }
 
     pub fn activate_tab(&mut self, window: WindowId, tab: TabId) {
-        let Some(w) = self.window_mut(window) else { return };
+        let Some(w) = self.window_mut(window) else {
+            return;
+        };
         let previous = w.strip.active();
         if !w.strip.activate(tab) {
             return;
@@ -166,12 +198,32 @@ impl App {
         let needs_view = w.tabs.get(&tab).is_some_and(|t| t.view.is_none());
         // A split restored from the last session: its other half loads lazily too.
         let partner = w.split.filter(|_| w.split_visible()).and_then(|s| {
-            let other = if s.left == tab { s.right } else if s.right == tab { s.left } else { return None };
-            w.tabs.get(&other).is_some_and(|t| t.view.is_none()).then_some(other)
+            let other = if s.left == tab {
+                s.right
+            } else if s.right == tab {
+                s.left
+            } else {
+                return None;
+            };
+            w.tabs
+                .get(&other)
+                .is_some_and(|t| t.view.is_none())
+                .then_some(other)
         });
-        let title = w.strip.get(tab).map(|t| t.title.clone()).unwrap_or_default();
+        let title = w
+            .strip
+            .get(tab)
+            .map(|t| t.title.clone())
+            .unwrap_or_default();
         let hwnd = w.hwnd;
-        crate::window::set_title(hwnd, &if title.is_empty() { "Rhrome".to_owned() } else { format!("{title} – Rhrome") });
+        crate::window::set_title(
+            hwnd,
+            &if title.is_empty() {
+                "Rhrome".to_owned()
+            } else {
+                format!("{title} – Rhrome")
+            },
+        );
         if needs_view {
             self.ensure_view(window, tab);
         }
@@ -184,7 +236,9 @@ impl App {
     /// Pre-creates a hidden view for the window's next new tab.
     pub fn ensure_spare(&mut self, window: WindowId) {
         let (hwnd, private) = {
-            let Some(w) = self.window_mut(window) else { return };
+            let Some(w) = self.window_mut(window) else {
+                return;
+            };
             if w.spare.is_some() || w.spare_creating || !w.chrome_ready {
                 return;
             }
@@ -194,7 +248,11 @@ impl App {
         let key = TabId::next().0;
         let config = ViewConfig {
             key,
-            profile: if private { ProfileKind::Private } else { ProfileKind::Normal },
+            profile: if private {
+                ProfileKind::Private
+            } else {
+                ProfileKind::Normal
+            },
             chrome: false,
             devtools: self.settings.advanced.developer_tools,
             smartscreen: self.settings.security.smartscreen,
@@ -203,35 +261,50 @@ impl App {
             internal_scheme: rhrome_core::internal::SCHEME.into(),
         };
         let zoom = f64::from(self.settings.appearance.zoom_percent) / 100.0;
-        View::create(&self.engine, hwnd, config, self.handler.clone(), move |res| {
-            queue::with_app(move |app| {
-                let Some(w) = app.window_mut(window) else {
-                    if let Ok(v) = res {
-                        v.close();
+        View::create(
+            &self.engine,
+            hwnd,
+            config,
+            self.handler.clone(),
+            move |res| {
+                queue::with_app(move |app| {
+                    let Some(w) = app.window_mut(window) else {
+                        if let Ok(v) = res {
+                            v.close();
+                        }
+                        return;
+                    };
+                    w.spare_creating = false;
+                    match res {
+                        Ok(v) => {
+                            app.apply_session_cookies(&v, private);
+                            let Some(w) = app.window_mut(window) else {
+                                return;
+                            };
+                            v.set_visible(false);
+                            v.set_zoom(zoom);
+                            v.set_base_script(
+                                hot::with(|h| crate::scripts::fingerprint_base_script(h)).flatten(),
+                                || {},
+                            );
+                            w.spare = Some(v);
+                        }
+                        Err(e) => tracing::warn!(error = %e, "could not create spare view"),
                     }
-                    return;
-                };
-                w.spare_creating = false;
-                match res {
-                    Ok(v) => {
-                        app.apply_session_cookies(&v, private);
-                        let Some(w) = app.window_mut(window) else { return };
-                        v.set_visible(false);
-                        v.set_zoom(zoom);
-                        v.set_base_script(hot::with(|h| crate::scripts::fingerprint_base_script(h)).flatten(), || {});
-                        w.spare = Some(v);
-                    }
-                    Err(e) => tracing::warn!(error = %e, "could not create spare view"),
-                }
-            });
-        });
+                });
+            },
+        );
     }
 
     /// Creates the engine view for a tab if it does not exist yet (lazy loading).
     pub fn ensure_view(&mut self, window: WindowId, tab: TabId) {
         let (hwnd, private) = {
-            let Some(w) = self.window_mut(window) else { return };
-            let Some(state) = w.tabs.get_mut(&tab) else { return };
+            let Some(w) = self.window_mut(window) else {
+                return;
+            };
+            let Some(state) = w.tabs.get_mut(&tab) else {
+                return;
+            };
             if state.view.is_some() || state.creating {
                 return;
             }
@@ -241,7 +314,11 @@ impl App {
         let settings_bg = crate::theme::page_rgba(&self.settings, private);
         let config = ViewConfig {
             key: tab.0,
-            profile: if private { ProfileKind::Private } else { ProfileKind::Normal },
+            profile: if private {
+                ProfileKind::Private
+            } else {
+                ProfileKind::Normal
+            },
             chrome: false,
             devtools: self.settings.advanced.developer_tools,
             smartscreen: self.settings.security.smartscreen,
@@ -249,12 +326,23 @@ impl App {
             intercept_all: true,
             internal_scheme: rhrome_core::internal::SCHEME.into(),
         };
-        View::create(&self.engine, hwnd, config, self.handler.clone(), move |res| {
-            queue::with_app(move |app| app.on_tab_view_created(window, tab, res));
-        });
+        View::create(
+            &self.engine,
+            hwnd,
+            config,
+            self.handler.clone(),
+            move |res| {
+                queue::with_app(move |app| app.on_tab_view_created(window, tab, res));
+            },
+        );
     }
 
-    fn on_tab_view_created(&mut self, window: WindowId, tab: TabId, res: rhrome_engine::Result<View>) {
+    fn on_tab_view_created(
+        &mut self,
+        window: WindowId,
+        tab: TabId,
+        res: rhrome_engine::Result<View>,
+    ) {
         let view = match res {
             Ok(v) => v,
             Err(e) => {
@@ -278,7 +366,8 @@ impl App {
             return;
         };
         // The other half of a split on screen is shown too, not only the active tab.
-        let in_split = w.split_visible() && w.split.is_some_and(|s| s.left == tab || s.right == tab);
+        let in_split =
+            w.split_visible() && w.split.is_some_and(|s| s.left == tab || s.right == tab);
         let active = w.strip.active() == Some(tab);
         let content = w.tab_rect(tab);
         let Some(state) = w.tabs.get_mut(&tab) else {
@@ -299,7 +388,12 @@ impl App {
             let _ = std::fs::remove_file(&clear_flag);
             let c = settings.privacy.clear_on_exit;
             view.clear_browsing_data(
-                rhrome_engine::BrowsingDataKinds { cookies: c.cookies, cache: c.cache, site_storage: c.site_storage, ..Default::default() },
+                rhrome_engine::BrowsingDataKinds {
+                    cookies: c.cookies,
+                    cache: c.cache,
+                    site_storage: c.site_storage,
+                    ..Default::default()
+                },
                 None,
                 |_| tracing::info!("cleared browsing data on startup (clear on exit)"),
             );
@@ -337,13 +431,19 @@ impl App {
     /// "Unload tab": the page is closed to free memory, the tab stays and reloads its address
     /// when it is opened again (like a tab restored from the last session). Never the active tab.
     pub fn discard_tab(&mut self, window: WindowId, tab: TabId) {
-        let Some(w) = self.window_mut(window) else { return };
+        let Some(w) = self.window_mut(window) else {
+            return;
+        };
         if w.strip.active() == Some(tab) {
             return;
         }
         let url = w.strip.get(tab).map(|t| t.url.clone()).unwrap_or_default();
-        let Some(state) = w.tabs.get_mut(&tab) else { return };
-        let Some(view) = state.view.take() else { return };
+        let Some(state) = w.tabs.get_mut(&tab) else {
+            return;
+        };
+        let Some(view) = state.view.take() else {
+            return;
+        };
         state.pending_url = (!url.is_empty()).then_some(url);
         state.loading = false;
         state.audible = false;
@@ -383,19 +483,25 @@ impl App {
     }
 
     pub fn close_tab(&mut self, window: WindowId, tab: TabId) {
-        let Some(w) = self.window_mut(window) else { return };
+        let Some(w) = self.window_mut(window) else {
+            return;
+        };
         // Closing either half ends the split; the other half becomes a normal tab.
         if w.split.is_some_and(|s| s.left == tab || s.right == tab) {
             w.split = None;
         }
-        let Some(state) = w.tabs.remove(&tab) else { return };
+        let Some(state) = w.tabs.remove(&tab) else {
+            return;
+        };
         if let Some(v) = state.view {
             // Closing a controller blocks for a moment: hide it now and close it after the
             // tab-close animation has finished.
             v.set_visible(false);
             self.retire_view(v);
         }
-        let Some(w) = self.window_mut(window) else { return };
+        let Some(w) = self.window_mut(window) else {
+            return;
+        };
         hot::forget(tab.0);
         let next = w.strip.close(tab);
         w.state_dirty = true;
@@ -407,16 +513,27 @@ impl App {
         }
         if let Some(next) = next {
             self.activate_tab(window, next);
-        } else if self.window(window).is_some_and(|w| w.strip.active().is_none()) {
+        } else if self
+            .window(window)
+            .is_some_and(|w| w.strip.active().is_none())
+        {
             // The space's last tab closed while other spaces still have tabs.
-            self.open_tab(window, InternalPage::NewTab.url(), OpenOptions::foreground());
+            self.open_tab(
+                window,
+                InternalPage::NewTab.url(),
+                OpenOptions::foreground(),
+            );
         }
         self.session_dirty = true;
     }
 
     pub fn reopen_closed_tab(&mut self, window: WindowId) {
-        let Some(w) = self.window_mut(window) else { return };
-        let Some(id) = w.strip.reopen_closed() else { return };
+        let Some(w) = self.window_mut(window) else {
+            return;
+        };
+        let Some(id) = w.strip.reopen_closed() else {
+            return;
+        };
         let url = w.strip.get(id).map(|t| t.url.clone()).unwrap_or_default();
         w.tabs.insert(id, TabState::new(Some(url)));
         hot::register(id.0, Role::Tab { window, tab: id }, w.private);
@@ -424,7 +541,9 @@ impl App {
     }
 
     pub fn navigate_active(&mut self, window: WindowId, url: &str) {
-        let Some(w) = self.window_mut(window) else { return };
+        let Some(w) = self.window_mut(window) else {
+            return;
+        };
         let Some(tab) = w.active_tab() else { return };
         w.flyout.hide();
         if let Some(t) = w.strip.get_mut(tab) {
@@ -460,7 +579,9 @@ impl App {
         // Clicking into the other half of a split makes it the active tab.
         if matches!(event, ViewEvent::GotFocus) {
             let switch = self.window(window).is_some_and(|w| {
-                w.split_visible() && w.active_tab() != Some(tab) && w.split.is_some_and(|s| s.left == tab || s.right == tab)
+                w.split_visible()
+                    && w.active_tab() != Some(tab)
+                    && w.split.is_some_and(|s| s.left == tab || s.right == tab)
             });
             if switch {
                 self.activate_tab(window, tab);
@@ -476,18 +597,29 @@ impl App {
         let site_zoom = match &event {
             ViewEvent::SourceChanged { uri } => {
                 let host = zoom_host(uri);
-                Some((host.clone(), self.settings.appearance.site_zoom.get(&host).map_or(default_zoom, |p| f64::from(*p) / 100.0)))
+                Some((
+                    host.clone(),
+                    self.settings
+                        .appearance
+                        .site_zoom
+                        .get(&host)
+                        .map_or(default_zoom, |p| f64::from(*p) / 100.0),
+                ))
             }
             _ => None,
         };
-        let Some(w) = self.window_mut(window) else { return };
+        let Some(w) = self.window_mut(window) else {
+            return;
+        };
         let active = w.strip.active() == Some(tab);
         let mut record: Option<(String, String)> = None;
         let mut session_dirty = false;
         let mut title_update: Option<(String, String)> = None;
         let mut favicon_record: Option<(String, Vec<u8>)> = None;
         {
-            let Some(state) = w.tabs.get_mut(&tab) else { return };
+            let Some(state) = w.tabs.get_mut(&tab) else {
+                return;
+            };
             match event {
                 ViewEvent::SourceChanged { uri } => {
                     if let Some(t) = w.strip.get_mut(tab) {
@@ -520,7 +652,10 @@ impl App {
                     }
                     title_update = Some((url, title));
                 }
-                ViewEvent::HistoryChanged { can_go_back, can_go_forward } => {
+                ViewEvent::HistoryChanged {
+                    can_go_back,
+                    can_go_forward,
+                } => {
                     state.can_go_back = can_go_back;
                     state.can_go_forward = can_go_forward;
                 }
@@ -536,7 +671,11 @@ impl App {
                     state.crashed = false;
                     state.favicon = None;
                 }
-                ViewEvent::NavigationCompleted { success, http_status, web_error } => {
+                ViewEvent::NavigationCompleted {
+                    success,
+                    http_status,
+                    web_error,
+                } => {
                     let attempt = hot::with(|h| {
                         if success {
                             h.https_pending.remove(&tab.0);
@@ -551,7 +690,11 @@ impl App {
                     if let Some(http) = attempt {
                         let key = tab.0;
                         queue::with_app(move |_| {
-                            let target = format!("rhrome://blocked/?kind=http&url={}", url::form_urlencoded::byte_serialize(http.as_bytes()).collect::<String>());
+                            let target = format!(
+                                "rhrome://blocked/?kind=http&url={}",
+                                url::form_urlencoded::byte_serialize(http.as_bytes())
+                                    .collect::<String>()
+                            );
                             if let Some(v) = hot::view(key) {
                                 hot::allow_internal(key);
                                 v.navigate(&target);
@@ -562,7 +705,11 @@ impl App {
                     state.progress = 1.0;
                     if let Some(started) = hot::with(|h| h.nav_started.remove(&tab.0)).flatten() {
                         let ms = started.elapsed().as_millis();
-                        let host = w.strip.get(tab).and_then(|t| rhrome_core::omnibox::host_of(&t.url)).unwrap_or_default();
+                        let host = w
+                            .strip
+                            .get(tab)
+                            .and_then(|t| rhrome_core::omnibox::host_of(&t.url))
+                            .unwrap_or_default();
                         if ms >= 8000 {
                             tracing::warn!(host, ms, success, "slow page load");
                         } else {
@@ -571,7 +718,11 @@ impl App {
                     }
                     state.http_status = http_status;
                     let url = w.strip.get(tab).map(|t| t.url.clone()).unwrap_or_default();
-                    let title = w.strip.get(tab).map(|t| t.title.clone()).unwrap_or_default();
+                    let title = w
+                        .strip
+                        .get(tab)
+                        .map(|t| t.title.clone())
+                        .unwrap_or_default();
                     if success && !private {
                         record = Some((url, title));
                     }
@@ -588,7 +739,11 @@ impl App {
                             favicon_record = Some((t.url.clone(), png));
                         }
                     }
-                    let ev = Event::Favicon { id: tab.0, data: state.favicon.clone().unwrap_or_default() }.to_json();
+                    let ev = Event::Favicon {
+                        id: tab.0,
+                        data: state.favicon.clone().unwrap_or_default(),
+                    }
+                    .to_json();
                     w.post_chrome(&ev);
                 }
                 ViewEvent::AudioChanged { playing, muted } => {
@@ -600,7 +755,10 @@ impl App {
                         w.set_fullscreen(None, Some(fullscreen));
                     }
                 }
-                ViewEvent::ProcessFailed { unresponsive, description } => {
+                ViewEvent::ProcessFailed {
+                    unresponsive,
+                    description,
+                } => {
                     tracing::warn!(tab = tab.0, unresponsive, description, "tab process failed");
                     state.crashed = true;
                     state.loading = false;
@@ -613,7 +771,8 @@ impl App {
                     tracing::debug!(tab = tab.0, factor, host = %state.zoom_host, "zoom changed");
                     state.zoom = factor;
                     if !private && !state.zoom_host.is_empty() {
-                        zoom_record = Some((state.zoom_host.clone(), (factor * 100.0).round() as u32));
+                        zoom_record =
+                            Some((state.zoom_host.clone(), (factor * 100.0).round() as u32));
                     }
                 }
             }
@@ -645,7 +804,11 @@ impl App {
         }
         // Remembered for the bookmarks bar: a new icon redraws the bar with it.
         if let Some((url, png)) = favicon_record {
-            if self.storage.record_page_favicon(&url, &png).unwrap_or(false) {
+            if self
+                .storage
+                .record_page_favicon(&url, &png)
+                .unwrap_or(false)
+            {
                 self.bookmarks_bar = None;
                 for w in &mut self.windows {
                     w.state_dirty = true;
@@ -656,7 +819,11 @@ impl App {
 
     /// A bookmark's site icon as a `data:` URL, if one is known.
     pub fn bookmark_icon(&self, url: Option<&str>) -> Option<String> {
-        self.storage.favicon_for(url?).ok().flatten().and_then(|png| png_data_url(&png))
+        self.storage
+            .favicon_for(url?)
+            .ok()
+            .flatten()
+            .and_then(|png| png_data_url(&png))
     }
 
     // ───────────────────────────── State for the chrome ─────────────────────────────
@@ -668,7 +835,11 @@ impl App {
         }
         // The bookmarks bar rarely changes; it is cached and invalidated by bookmark edits.
         if self.bookmarks_bar.is_none() {
-            self.bookmarks_other = self.storage.bookmark_children(rhrome_storage::OTHER_BOOKMARKS_ID).map(|c| c.len()).unwrap_or(0);
+            self.bookmarks_other = self
+                .storage
+                .bookmark_children(rhrome_storage::OTHER_BOOKMARKS_ID)
+                .map(|c| c.len())
+                .unwrap_or(0);
             self.bookmarks_bar = Some(
                 self.storage
                     .bookmark_children(rhrome_storage::BOOKMARKS_BAR_ID)
@@ -684,7 +855,9 @@ impl App {
             Vec::new()
         };
         let (dl_active, dl_progress) = self.downloads.summary();
-        let (media_count, media_playing) = self.media.summary(self.window(id).is_some_and(|w| w.private));
+        let (media_count, media_playing) = self
+            .media
+            .summary(self.window(id).is_some_and(|w| w.private));
         let session_blocked = hot::with(|h| h.stats.session_blocked).unwrap_or(0);
         let tree = self.settings.tabs.tree_tabs;
         let Some(w) = self.window(id) else { return };
@@ -809,7 +982,10 @@ impl App {
         let efficiency = self.settings.performance.efficiency_mode;
         for w in &mut self.windows {
             // Both halves of a split on screen count as active.
-            let shown = w.split.filter(|_| w.split_visible()).map(|s| [s.left, s.right]);
+            let shown = w
+                .split
+                .filter(|_| w.split_visible())
+                .map(|s| [s.left, s.right]);
             let active = w.strip.active();
             for (id, s) in w.tabs.iter_mut() {
                 if shown.is_some_and(|x| x.contains(id)) {
@@ -829,11 +1005,19 @@ impl App {
         }
         let after = Duration::from_secs(u64::from(self.settings.tabs.sleep_after_minutes) * 60);
         for w in &mut self.windows {
-            let shown = w.split.filter(|_| w.split_visible()).map(|s| [s.left, s.right]);
+            let shown = w
+                .split
+                .filter(|_| w.split_visible())
+                .map(|s| [s.left, s.right]);
             let active = w.strip.active();
             let mut changed = false;
             for (id, s) in w.tabs.iter_mut() {
-                if Some(*id) == active || shown.is_some_and(|x| x.contains(id)) || s.sleeping || s.audible || s.loading {
+                if Some(*id) == active
+                    || shown.is_some_and(|x| x.contains(id))
+                    || s.sleeping
+                    || s.audible
+                    || s.loading
+                {
                     continue;
                 }
                 if let Some(v) = &s.view {
@@ -870,13 +1054,26 @@ impl App {
         if !req.user_initiated && self.settings.security.block_unrequested_popups {
             tracing::info!(uri = req.uri, "blocked pop-up without user gesture");
             if let Some(w) = self.window(window) {
-                w.post_chrome(&Event::Toast { message: "Pop-up blocked".into() }.to_json());
+                w.post_chrome(
+                    &Event::Toast {
+                        message: "Pop-up blocked".into(),
+                    }
+                    .to_json(),
+                );
             }
             req.block();
             return;
         }
-        let activate = self.settings.tabs.switch_to_new_tabs_from_links || req.uri.is_empty() || req.uri == "about:blank";
-        let opts = OpenOptions { activate, popup: true, load_now: true, adjacent: true, parent: Some(opener) };
+        let activate = self.settings.tabs.switch_to_new_tabs_from_links
+            || req.uri.is_empty()
+            || req.uri == "about:blank";
+        let opts = OpenOptions {
+            activate,
+            popup: true,
+            load_now: true,
+            adjacent: true,
+            parent: Some(opener),
+        };
         let url = req.uri.clone();
         if let Some(tab) = self.open_tab(window, url, opts) {
             if let Some(state) = self.window_mut(window).and_then(|w| w.tabs.get_mut(&tab)) {
@@ -908,7 +1105,10 @@ impl App {
             PermissionDefault::Block => return request.respond(Some(false)),
             PermissionDefault::Ask => {}
         }
-        if let Some(&allow) = self.session_permissions.get(&(origin.clone(), kind.as_str().to_owned())) {
+        if let Some(&allow) = self
+            .session_permissions
+            .get(&(origin.clone(), kind.as_str().to_owned()))
+        {
             return request.respond(Some(allow));
         }
         if !private {
@@ -917,7 +1117,16 @@ impl App {
             }
         }
         let id = PromptId::next().0;
-        self.prompts.insert(id, PendingPermission { window, tab, origin, kind, request });
+        self.prompts.insert(
+            id,
+            PendingPermission {
+                window,
+                tab,
+                origin,
+                kind,
+                request,
+            },
+        );
         self.show_next_prompt(window);
     }
 
@@ -944,20 +1153,38 @@ impl App {
             "private": w.private,
         });
         let anchor = w.omnibox_anchor;
-        self.show_flyout(window, FlyoutKind::Permission, rhrome_ui::Anchor { width: 1.0, ..anchor }, data, None);
+        self.show_flyout(
+            window,
+            FlyoutKind::Permission,
+            rhrome_ui::Anchor {
+                width: 1.0,
+                ..anchor
+            },
+            data,
+            None,
+        );
         if let Some(w) = self.window_mut(window) {
             w.flyout.prompt_id = Some(id);
         }
     }
 
     pub fn answer_prompt(&mut self, prompt_id: u64, allow: bool, remember: bool) {
-        let Some(p) = self.prompts.remove(&prompt_id) else { return };
+        let Some(p) = self.prompts.remove(&prompt_id) else {
+            return;
+        };
         let private = self.window(p.window).is_some_and(|w| w.private);
         if remember && !private {
-            let state = if allow { PermissionState::Allow } else { PermissionState::Block };
-            let _ = self.storage.set_permission(&p.origin, p.kind.as_str(), state);
+            let state = if allow {
+                PermissionState::Allow
+            } else {
+                PermissionState::Block
+            };
+            let _ = self
+                .storage
+                .set_permission(&p.origin, p.kind.as_str(), state);
         } else if remember {
-            self.session_permissions.insert((p.origin.clone(), p.kind.as_str().to_owned()), allow);
+            self.session_permissions
+                .insert((p.origin.clone(), p.kind.as_str().to_owned()), allow);
         }
         p.request.respond(Some(allow));
         let window = p.window;
@@ -972,7 +1199,9 @@ impl App {
 
     pub fn on_download_starting(&mut self, key: ViewKey, download: Download) {
         let located = self.locate(key);
-        let private = located.and_then(|(w, _)| self.window(w)).is_some_and(|w| w.private);
+        let private = located
+            .and_then(|(w, _)| self.window(w))
+            .is_some_and(|w| w.private);
         let dir = if self.settings.downloads.directory.is_empty() {
             crate::downloads::default_dir()
         } else {
@@ -999,7 +1228,10 @@ impl App {
         }
 
         if self.settings.downloads.ask_where_to_save {
-            let owner = located.and_then(|(w, _)| self.window(w)).map(|w| w.hwnd).unwrap_or_default();
+            let owner = located
+                .and_then(|(w, _)| self.window(w))
+                .map(|w| w.hwnd)
+                .unwrap_or_default();
             queue::outside(move || match crate::dialogs::save_file(owner, &target) {
                 Some(path) => {
                     download.accept(Some(&path));
@@ -1030,12 +1262,16 @@ impl App {
 
     pub fn on_shortcut(&mut self, key: ViewKey, s: Shortcut) {
         let window = match hot::role(key) {
-            Some(Role::Tab { window, .. } | Role::Chrome(window) | Role::Flyout(window) | Role::ExtPopup(window)) => window,
+            Some(
+                Role::Tab { window, .. }
+                | Role::Chrome(window)
+                | Role::Flyout(window)
+                | Role::ExtPopup(window),
+            ) => window,
             None => return,
         };
         crate::commands::run_shortcut(self, window, s);
     }
-
 
     pub fn show_flyout(
         &mut self,
@@ -1046,12 +1282,19 @@ impl App {
         tab_id: Option<u64>,
     ) {
         let scale_origin = self.window(window).map(|w| {
-            if w.is_maximized() || w.fullscreen.active() { 0 } else { (4.0 * crate::win::dpi_scale(w.hwnd)).round() as i32 }
+            if w.is_maximized() || w.fullscreen.active() {
+                0
+            } else {
+                (4.0 * crate::win::dpi_scale(w.hwnd)).round() as i32
+            }
         });
-        let Some(w) = self.window_mut(window) else { return };
+        let Some(w) = self.window_mut(window) else {
+            return;
+        };
         let json = Event::Flyout { kind, data }.to_json();
         let hwnd = w.hwnd;
-        w.flyout.open(hwnd, scale_origin.unwrap_or(0), kind, anchor, &json);
+        w.flyout
+            .open(hwnd, scale_origin.unwrap_or(0), kind, anchor, &json);
         w.flyout.tab_id = tab_id;
     }
 

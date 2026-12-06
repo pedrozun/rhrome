@@ -18,29 +18,59 @@ use std::path::PathBuf;
 pub enum UpdateState {
     Idle,
     Checking,
-    UpToDate { checked_at: i64 },
+    UpToDate {
+        checked_at: i64,
+    },
     /// A newer version exists but this copy is not installed (portable/dev build).
-    Available { version: String, notes: String },
+    Available {
+        version: String,
+        notes: String,
+    },
     /// The installer of a newer version is downloading.
-    Downloading { version: String, notes: String, received: u64, total: u64 },
+    Downloading {
+        version: String,
+        notes: String,
+        received: u64,
+        total: u64,
+    },
     /// Installer downloaded and verified; ready to install on restart.
-    Ready { version: String, notes: String, #[serde(skip)] path: PathBuf },
-    Failed { error: String },
+    Ready {
+        version: String,
+        notes: String,
+        #[serde(skip)]
+        path: PathBuf,
+    },
+    Failed {
+        error: String,
+    },
 }
 
 pub enum Outcome {
     UpToDate,
-    Available { version: String, notes: String },
-    Ready { version: String, notes: String, path: PathBuf },
+    Available {
+        version: String,
+        notes: String,
+    },
+    Ready {
+        version: String,
+        notes: String,
+        path: PathBuf,
+    },
 }
 
 /// Only the copy RhromeSetup installed (in the folder the user chose, recorded in the
 /// uninstall entry) is replaced automatically; portable and development copies are not.
 pub fn is_installed_copy() -> bool {
-    let Ok(exe) = std::env::current_exe() else { return false };
-    let Some(dir) = installed_location() else { return false };
+    let Ok(exe) = std::env::current_exe() else {
+        return false;
+    };
+    let Some(dir) = installed_location() else {
+        return false;
+    };
     exe.parent().is_some_and(|p| {
-        p.to_string_lossy().trim_end_matches('\\').eq_ignore_ascii_case(dir.trim_end_matches('\\'))
+        p.to_string_lossy()
+            .trim_end_matches('\\')
+            .eq_ignore_ascii_case(dir.trim_end_matches('\\'))
     })
 }
 
@@ -83,36 +113,55 @@ fn run(sender: WorkerSender, reply: Option<(ViewKey, u64)>, beta: bool, skipped:
         .name("rhrome-update".into())
         .spawn(move || {
             let result = (|| -> Result<Outcome, String> {
-                let mut m = fetch_manifest(rhrome_update::MANIFEST_URL, rhrome_update::SIGNATURE_URL)?;
+                let mut m =
+                    fetch_manifest(rhrome_update::MANIFEST_URL, rhrome_update::SIGNATURE_URL)?;
                 if beta {
                     // The beta wins when it is newer; a missing beta release is not an error.
-                    if let Ok(b) = fetch_manifest(rhrome_update::BETA_MANIFEST_URL, rhrome_update::BETA_SIGNATURE_URL) {
+                    if let Ok(b) = fetch_manifest(
+                        rhrome_update::BETA_MANIFEST_URL,
+                        rhrome_update::BETA_SIGNATURE_URL,
+                    ) {
                         if rhrome_update::is_newer(&b.version, &m.version) {
                             m = b;
                         }
                     }
                 }
-                if !rhrome_update::is_newer(&m.version, rhrome_core::VERSION) || m.version == skipped {
+                if !rhrome_update::is_newer(&m.version, rhrome_core::VERSION)
+                    || m.version == skipped
+                {
                     return Ok(Outcome::UpToDate);
                 }
                 if !is_installed_copy() {
-                    return Ok(Outcome::Available { version: m.version, notes: m.notes });
+                    return Ok(Outcome::Available {
+                        version: m.version,
+                        notes: m.notes,
+                    });
                 }
                 let mut last = 0u64;
                 let version = m.version.clone();
-                let installer = rhrome_privacy::fetch_https_bytes_progress(&m.url, 400 * 1024 * 1024, |done, total| {
-                    let total = total.unwrap_or(m.size);
-                    // About every 1 % (and the last chunk), not for every 64 KB.
-                    if done == total || done.saturating_sub(last) >= (total / 100).max(256 * 1024) {
-                        last = done;
-                        sender.send(WorkerResult::UpdateProgress(version.clone(), done, total));
-                    }
-                })
+                let installer = rhrome_privacy::fetch_https_bytes_progress(
+                    &m.url,
+                    400 * 1024 * 1024,
+                    |done, total| {
+                        let total = total.unwrap_or(m.size);
+                        // About every 1 % (and the last chunk), not for every 64 KB.
+                        if done == total
+                            || done.saturating_sub(last) >= (total / 100).max(256 * 1024)
+                        {
+                            last = done;
+                            sender.send(WorkerResult::UpdateProgress(version.clone(), done, total));
+                        }
+                    },
+                )
                 .map_err(|e| e.to_string())?;
                 rhrome_update::check_installer(&installer, &m).map_err(|e| e.to_string())?;
                 let path = std::env::temp_dir().join(format!("RhromeSetup-{}.exe", m.version));
                 std::fs::write(&path, &installer).map_err(|e| e.to_string())?;
-                Ok(Outcome::Ready { version: m.version, notes: m.notes, path })
+                Ok(Outcome::Ready {
+                    version: m.version,
+                    notes: m.notes,
+                    path,
+                })
             })();
             sender.send(WorkerResult::Update { result, reply });
         })
@@ -122,24 +171,50 @@ fn run(sender: WorkerSender, reply: Option<(ViewKey, u64)>, beta: bool, skipped:
 impl App {
     /// Starts an update check unless one is running or an update is already downloaded.
     pub fn check_for_update(&mut self, reply: Option<(ViewKey, u64)>) {
-        if matches!(self.update, UpdateState::Checking | UpdateState::Downloading { .. } | UpdateState::Ready { .. }) {
+        if matches!(
+            self.update,
+            UpdateState::Checking | UpdateState::Downloading { .. } | UpdateState::Ready { .. }
+        ) {
             if let Some((key, rid)) = reply {
-                crate::commands::reply(key, rid, serde_json::to_value(&self.update).unwrap_or_default());
+                crate::commands::reply(
+                    key,
+                    rid,
+                    serde_json::to_value(&self.update).unwrap_or_default(),
+                );
             }
             return;
         }
         self.update = UpdateState::Checking;
         let beta = self.settings.general.update_channel == "beta";
-        run(self.worker.clone(), reply, beta, self.settings.general.skipped_update.clone());
+        run(
+            self.worker.clone(),
+            reply,
+            beta,
+            self.settings.general.skipped_update.clone(),
+        );
     }
 
-    pub fn finish_update_check(&mut self, result: Result<Outcome, String>, reply: Option<(ViewKey, u64)>) {
+    pub fn finish_update_check(
+        &mut self,
+        result: Result<Outcome, String>,
+        reply: Option<(ViewKey, u64)>,
+    ) {
         self.update = match result {
-            Ok(Outcome::UpToDate) => UpdateState::UpToDate { checked_at: rhrome_storage::now_ms() },
+            Ok(Outcome::UpToDate) => UpdateState::UpToDate {
+                checked_at: rhrome_storage::now_ms(),
+            },
             Ok(Outcome::Available { version, notes }) => UpdateState::Available { version, notes },
-            Ok(Outcome::Ready { version, notes, path }) => {
+            Ok(Outcome::Ready {
+                version,
+                notes,
+                path,
+            }) => {
                 tracing::info!(version, "update downloaded and verified");
-                UpdateState::Ready { version, notes, path }
+                UpdateState::Ready {
+                    version,
+                    notes,
+                    path,
+                }
             }
             Err(error) => {
                 tracing::warn!(error, "update check failed");
@@ -150,7 +225,11 @@ impl App {
             w.state_dirty = true;
         }
         if let Some((key, rid)) = reply {
-            crate::commands::reply(key, rid, serde_json::to_value(&self.update).unwrap_or_default());
+            crate::commands::reply(
+                key,
+                rid,
+                serde_json::to_value(&self.update).unwrap_or_default(),
+            );
         } else {
             self.offer_update();
         }
@@ -160,15 +239,23 @@ impl App {
     /// (a portable copy is offered the download page instead).
     fn offer_update(&mut self) {
         let (version, kind) = match &self.update {
-            UpdateState::Ready { version, .. } => (version.clone(), crate::app::ConfirmKind::InstallUpdate),
-            UpdateState::Available { version, .. } => (version.clone(), crate::app::ConfirmKind::DownloadUpdate),
+            UpdateState::Ready { version, .. } => {
+                (version.clone(), crate::app::ConfirmKind::InstallUpdate)
+            }
+            UpdateState::Available { version, .. } => {
+                (version.clone(), crate::app::ConfirmKind::DownloadUpdate)
+            }
             _ => return,
         };
         if self.update_prompted.as_deref() == Some(version.as_str()) {
             return;
         }
-        let Some(id) = self.main_window(false) else { return };
-        let busy = self.window(id).is_none_or(|w| !w.shown || !w.flyout.ready || w.flyout.kind.is_some());
+        let Some(id) = self.main_window(false) else {
+            return;
+        };
+        let busy = self
+            .window(id)
+            .is_none_or(|w| !w.shown || !w.flyout.ready || w.flyout.kind.is_some());
         if busy {
             // Another panel is open: the toolbar's update button still offers it.
             self.toast_all(&format!("Rhrome {version} is ready — restart to update"));
@@ -235,7 +322,9 @@ pub fn confirm_started() {
 /// After a rollback: the version that failed (the marker is consumed).
 pub fn take_failed_update() -> Option<String> {
     let p = marker("update-failed").filter(|p| p.exists())?;
-    let v = std::fs::read_to_string(&p).ok().map(|s| s.trim().chars().take(32).collect::<String>());
+    let v = std::fs::read_to_string(&p)
+        .ok()
+        .map(|s| s.trim().chars().take(32).collect::<String>());
     let _ = std::fs::remove_file(&p);
     v.filter(|v| !v.is_empty())
 }

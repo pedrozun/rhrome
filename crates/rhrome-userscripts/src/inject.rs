@@ -45,7 +45,9 @@ pub enum GmMessage {
 impl GmMessage {
     pub fn token(&self) -> &str {
         match self {
-            Self::Set { token, .. } | Self::Delete { token, .. } | Self::OpenInTab { token, .. } => token,
+            Self::Set { token, .. }
+            | Self::Delete { token, .. }
+            | Self::OpenInTab { token, .. } => token,
         }
     }
     pub fn script_id(&self) -> &str {
@@ -166,7 +168,10 @@ pub fn build_injection(
     let mut out = String::with_capacity(8192);
     out.push_str("(() => {\n'use strict';\n");
     out.push_str("if (window.top !== window) return;\n");
-    out.push_str(&format!("if (location.origin !== {}) return;\n", js_string(expected_origin)));
+    out.push_str(&format!(
+        "if (location.origin !== {}) return;\n",
+        js_string(expected_origin)
+    ));
     out.push_str(RUNTIME);
     for (script, values) in scripts {
         let m = &script.meta;
@@ -223,7 +228,11 @@ mod tests {
             )
             .unwrap();
         let s = store.get(&id).unwrap();
-        let js = build_injection(&[(s, store.values(&id))], "tok</script>", "https://a.example");
+        let js = build_injection(
+            &[(s, store.values(&id))],
+            "tok</script>",
+            "https://a.example",
+        );
         assert!(js.contains("GM_setValue('x', 1);"));
         assert!(js.contains("\"https://a.example\""));
         assert!(!js.contains("tok</script>"));
@@ -232,10 +241,9 @@ mod tests {
 
     #[test]
     fn parses_messages() {
-        let m: GmMessage = serde_json::from_str(
-            r#"{"op":"set","token":"t","sid":"s","key":"k","value":[1,2]}"#,
-        )
-        .unwrap();
+        let m: GmMessage =
+            serde_json::from_str(r#"{"op":"set","token":"t","sid":"s","key":"k","value":[1,2]}"#)
+                .unwrap();
         assert_eq!(m.token(), "t");
         assert_eq!(m.script_id(), "s");
     }

@@ -10,11 +10,28 @@ mod session;
 pub use session::{ClosedTab, SessionSnapshot, Space, TabGroup, TabSnapshot, WindowSnapshot};
 
 /// Space colours and icons the interface offers.
-pub const SPACE_COLORS: [&str; 8] = ["blue", "green", "orange", "pink", "purple", "teal", "yellow", "grey"];
-pub const SPACE_ICONS: [&str; 12] = ["home", "briefcase", "music", "code", "gamepad", "book", "star", "globe", "sparkle", "wave", "user", "moon"];
+pub const SPACE_COLORS: [&str; 8] = [
+    "blue", "green", "orange", "pink", "purple", "teal", "yellow", "grey",
+];
+pub const SPACE_ICONS: [&str; 12] = [
+    "home",
+    "briefcase",
+    "music",
+    "code",
+    "gamepad",
+    "book",
+    "star",
+    "globe",
+    "sparkle",
+    "wave",
+    "user",
+    "moon",
+];
 
 /// Group colours, in the order new groups take them.
-pub const GROUP_COLORS: [&str; 8] = ["blue", "green", "orange", "pink", "purple", "teal", "yellow", "grey"];
+pub const GROUP_COLORS: [&str; 8] = [
+    "blue", "green", "orange", "pink", "purple", "teal", "yellow", "grey",
+];
 
 use rhrome_core::ids::TabId;
 use serde::Serialize;
@@ -174,7 +191,9 @@ impl TabStrip {
     }
 
     pub fn activate(&mut self, id: TabId) -> bool {
-        let Some(space) = self.get(id).map(|t| t.space) else { return false };
+        let Some(space) = self.get(id).map(|t| t.space) else {
+            return false;
+        };
         self.active_space = space;
         self.active = Some(id);
         // A tab inside a folded branch unfolds it.
@@ -242,7 +261,9 @@ impl TabStrip {
 
     /// Moves a tab to `to`, clamped so pinned and unpinned tabs never interleave.
     pub fn move_tab(&mut self, id: TabId, to: usize) -> bool {
-        let Some(from) = self.index_of(id) else { return false };
+        let Some(from) = self.index_of(id) else {
+            return false;
+        };
         self.promote_children(id);
         let mut tab = self.tabs.remove(from);
         tab.parent = None;
@@ -273,7 +294,11 @@ impl TabStrip {
     }
 
     pub fn group_tabs(&self, id: u32) -> Vec<TabId> {
-        self.tabs.iter().filter(|t| t.group == Some(id)).map(|t| t.id).collect()
+        self.tabs
+            .iter()
+            .filter(|t| t.group == Some(id))
+            .map(|t| t.id)
+            .collect()
     }
 
     /// Starts a new group with `tab` in it. Pinned tabs cannot be grouped.
@@ -283,7 +308,12 @@ impl TabStrip {
         }
         let id = self.groups.iter().map(|g| g.id).max().unwrap_or(0) + 1;
         let color = GROUP_COLORS[(id as usize - 1) % GROUP_COLORS.len()].to_owned();
-        self.groups.push(TabGroup { id, name: name.to_owned(), color, collapsed: false });
+        self.groups.push(TabGroup {
+            id,
+            name: name.to_owned(),
+            color,
+            collapsed: false,
+        });
         self.set_group(tab, Some(id));
         Some(id)
     }
@@ -291,7 +321,9 @@ impl TabStrip {
     /// Puts a tab into a group (next to its last tab) or, with `None`, takes it out (just
     /// after the group, so groups stay contiguous).
     pub fn set_group(&mut self, tab: TabId, group: Option<u32>) -> bool {
-        let Some(from) = self.index_of(tab) else { return false };
+        let Some(from) = self.index_of(tab) else {
+            return false;
+        };
         if self.tabs[from].pinned || self.tabs[from].group == group {
             return false;
         }
@@ -330,7 +362,10 @@ impl TabStrip {
 
     /// A tab dropped at `at` joins the group around it, or leaves a group it was taken out of.
     fn regroup_after_move(&mut self, at: usize) {
-        let left = at.checked_sub(1).and_then(|i| self.tabs.get(i)).and_then(|t| t.group);
+        let left = at
+            .checked_sub(1)
+            .and_then(|i| self.tabs.get(i))
+            .and_then(|t| t.group);
         let right = self.tabs.get(at + 1).and_then(|t| t.group);
         let own = self.tabs[at].group;
         if self.tabs[at].pinned {
@@ -347,11 +382,14 @@ impl TabStrip {
     /// Drops groups without tabs.
     fn prune_groups(&mut self) {
         let tabs = &self.tabs;
-        self.groups.retain(|g| tabs.iter().any(|t| t.group == Some(g.id)));
+        self.groups
+            .retain(|g| tabs.iter().any(|t| t.group == Some(g.id)));
     }
 
     pub fn set_pinned(&mut self, id: TabId, pinned: bool) -> bool {
-        let Some(from) = self.index_of(id) else { return false };
+        let Some(from) = self.index_of(id) else {
+            return false;
+        };
         if self.tabs[from].pinned == pinned {
             return false;
         }
@@ -390,7 +428,9 @@ impl TabStrip {
     /// Inserts a tab opened from `parent` after the parent's branch, as its child (same space
     /// and group). Pinned parents get no children: the tab goes after the pinned tabs.
     pub fn insert_child(&mut self, parent: TabId, mut tab: Tab) -> TabId {
-        let Some(pi) = self.index_of(parent) else { return self.insert_after_active(tab) };
+        let Some(pi) = self.index_of(parent) else {
+            return self.insert_after_active(tab);
+        };
         let p = &self.tabs[pi];
         if p.pinned {
             let at = self.pinned_count();
@@ -442,7 +482,9 @@ impl TabStrip {
 
     /// The tab is inside a folded branch.
     pub fn tree_hidden(&self, id: TabId) -> bool {
-        self.ancestors(id).iter().any(|a| self.get(*a).is_some_and(|t| t.tree_collapsed))
+        self.ancestors(id)
+            .iter()
+            .any(|a| self.get(*a).is_some_and(|t| t.tree_collapsed))
     }
 
     /// Folds or unfolds a tab's children. Folding the branch of the active tab activates the
@@ -475,7 +517,10 @@ impl TabStrip {
 
     /// The tabs of the current space, in order.
     pub fn space_tabs(&self) -> Vec<&Tab> {
-        self.tabs.iter().filter(|t| t.space == self.active_space).collect()
+        self.tabs
+            .iter()
+            .filter(|t| t.space == self.active_space)
+            .collect()
     }
 
     /// Next/previous tab of the current space with wrap-around (Ctrl+Tab / Ctrl+Shift+Tab).
@@ -483,7 +528,11 @@ impl TabStrip {
         let tabs = self.space_tabs();
         let n = tabs.len();
         let current = tabs.iter().position(|t| Some(t.id) == self.active)?;
-        let next = if forward { (current + 1) % n } else { (current + n - 1) % n };
+        let next = if forward {
+            (current + 1) % n
+        } else {
+            (current + n - 1) % n
+        };
         Some(tabs[next].id)
     }
 
@@ -520,9 +569,17 @@ impl TabStrip {
     pub fn create_space(&mut self, name: &str) -> u32 {
         let id = self.spaces.iter().map(|s| s.id).max().unwrap_or(0) + 1;
         let used: Vec<&str> = self.spaces.iter().map(|s| s.color.as_str()).collect();
-        let color = SPACE_COLORS.iter().find(|c| !used.contains(c)).unwrap_or(&SPACE_COLORS[id as usize % SPACE_COLORS.len()]);
+        let color = SPACE_COLORS
+            .iter()
+            .find(|c| !used.contains(c))
+            .unwrap_or(&SPACE_COLORS[id as usize % SPACE_COLORS.len()]);
         let icon = SPACE_ICONS[(id as usize) % SPACE_ICONS.len()];
-        self.spaces.push(Space { id, name: name.to_owned(), color: (*color).to_owned(), icon: icon.to_owned() });
+        self.spaces.push(Space {
+            id,
+            name: name.to_owned(),
+            color: (*color).to_owned(),
+            icon: icon.to_owned(),
+        });
         id
     }
 
@@ -561,7 +618,9 @@ impl TabStrip {
     /// Removes a space; its tabs move to the nearest other space, which becomes current if the
     /// removed one was. The last space cannot be removed.
     pub fn delete_space(&mut self, id: u32) -> bool {
-        let Some(i) = self.spaces.iter().position(|s| s.id == id) else { return false };
+        let Some(i) = self.spaces.iter().position(|s| s.id == id) else {
+            return false;
+        };
         if self.spaces.len() < 2 {
             return false;
         }
@@ -585,7 +644,9 @@ impl TabStrip {
         if !self.spaces.iter().any(|s| s.id == space) {
             return self.active;
         }
-        let Some(t) = self.get_mut(tab) else { return self.active };
+        let Some(t) = self.get_mut(tab) else {
+            return self.active;
+        };
         if t.space == space {
             return self.active;
         }
@@ -637,7 +698,11 @@ impl TabStrip {
             closed: self.closed.iter().cloned().collect(),
             groups: self.groups.clone(),
             split: None,
-            spaces: if self.spaces.len() == 1 && self.spaces[0] == Space::main() { Vec::new() } else { self.spaces.clone() },
+            spaces: if self.spaces.len() == 1 && self.spaces[0] == Space::main() {
+                Vec::new()
+            } else {
+                self.spaces.clone()
+            },
             active_space: self.active_space,
         }
     }
@@ -656,8 +721,14 @@ impl TabStrip {
             if t.pinned {
                 tab.pinned_url = Some(t.pinned_url.clone().unwrap_or_else(|| t.url.clone()));
             }
-            tab.group = t.group.filter(|g| !t.pinned && snapshot.groups.iter().any(|x| x.id == *g));
-            tab.space = if strip.spaces.iter().any(|s| s.id == t.space) { t.space } else { first_space };
+            tab.group = t
+                .group
+                .filter(|g| !t.pinned && snapshot.groups.iter().any(|x| x.id == *g));
+            tab.space = if strip.spaces.iter().any(|s| s.id == t.space) {
+                t.space
+            } else {
+                first_space
+            };
             tab.tree_collapsed = t.tree_collapsed;
             let at = strip.tabs.len();
             strip.insert_raw(at, tab);
@@ -665,16 +736,30 @@ impl TabStrip {
         // Parents by index; a link to itself or to a later tab is dropped (trees go forward).
         let ids: Vec<TabId> = strip.tabs.iter().map(|t| t.id).collect();
         for (i, t) in snapshot.tabs.iter().enumerate() {
-            let parent = t.parent.filter(|p| *p < i && !strip.tabs[*p].pinned && strip.tabs[*p].space == strip.tabs[i].space).map(|p| ids[p]);
+            let parent = t
+                .parent
+                .filter(|p| {
+                    *p < i && !strip.tabs[*p].pinned && strip.tabs[*p].space == strip.tabs[i].space
+                })
+                .map(|p| ids[p]);
             if !strip.tabs[i].pinned {
                 strip.tabs[i].parent = parent;
             }
         }
-        strip.active_space = if strip.spaces.iter().any(|s| s.id == snapshot.active_space) { snapshot.active_space } else { first_space };
+        strip.active_space = if strip.spaces.iter().any(|s| s.id == snapshot.active_space) {
+            snapshot.active_space
+        } else {
+            first_space
+        };
         if let Some(t) = strip.tabs.get(snapshot.active_index).map(|t| t.id) {
             strip.activate(t);
         }
-        strip.closed = snapshot.closed.iter().take(CLOSED_TAB_LIMIT).cloned().collect();
+        strip.closed = snapshot
+            .closed
+            .iter()
+            .take(CLOSED_TAB_LIMIT)
+            .cloned()
+            .collect();
         strip.groups = snapshot.groups.clone();
         strip.prune_groups();
         strip
@@ -737,7 +822,10 @@ mod tests {
         assert!(s.groups().is_empty());
         assert_eq!(s.len(), 2);
         s.set_pinned(ids[0], true);
-        assert!(s.create_group(ids[0], "x").is_none(), "pinned tabs are not grouped");
+        assert!(
+            s.create_group(ids[0], "x").is_none(),
+            "pinned tabs are not grouped"
+        );
     }
 
     #[test]
@@ -745,13 +833,19 @@ mod tests {
         let (mut s, ids) = strip(&["https://mail.example.com/inbox", "b"]);
         s.set_pinned(ids[0], true);
         let t = s.get_mut(ids[0]).unwrap();
-        assert_eq!(t.pinned_url.as_deref(), Some("https://mail.example.com/inbox"));
+        assert_eq!(
+            t.pinned_url.as_deref(),
+            Some("https://mail.example.com/inbox")
+        );
         t.url = "https://mail.example.com/thread/1".into();
         assert!(!t.away_from_pin());
         t.url = "https://news.example.org/".into();
         assert!(t.away_from_pin());
         let restored = TabStrip::from_snapshot(&s.snapshot());
-        assert_eq!(restored.tabs()[0].pinned_url.as_deref(), Some("https://mail.example.com/inbox"));
+        assert_eq!(
+            restored.tabs()[0].pinned_url.as_deref(),
+            Some("https://mail.example.com/inbox")
+        );
         s.set_pinned(ids[0], false);
         assert_eq!(s.get(ids[0]).unwrap().pinned_url, None);
     }
@@ -925,7 +1019,11 @@ mod tests {
         assert_eq!(s.children_count(ids[0]), 2);
         // Folding hides the branch; activating a hidden tab unfolds it.
         s.activate(g);
-        assert_eq!(s.toggle_tree(ids[0]), Some(ids[0]), "the active tab was inside");
+        assert_eq!(
+            s.toggle_tree(ids[0]),
+            Some(ids[0]),
+            "the active tab was inside"
+        );
         assert!(s.tree_hidden(g));
         s.activate(g);
         assert!(!s.tree_hidden(g));

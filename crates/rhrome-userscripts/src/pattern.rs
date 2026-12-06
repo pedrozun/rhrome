@@ -6,10 +6,16 @@
 /// Chrome-style match pattern: `<scheme>://<host><path>`, e.g. `https://*.example.com/*`.
 pub fn match_pattern(pattern: &str, url: &str) -> bool {
     if pattern == "<all_urls>" {
-        return url.starts_with("http://") || url.starts_with("https://") || url.starts_with("file://");
+        return url.starts_with("http://")
+            || url.starts_with("https://")
+            || url.starts_with("file://");
     }
-    let Ok(parsed) = url::Url::parse(url) else { return false };
-    let Some((scheme, rest)) = pattern.split_once("://") else { return false };
+    let Ok(parsed) = url::Url::parse(url) else {
+        return false;
+    };
+    let Some((scheme, rest)) = pattern.split_once("://") else {
+        return false;
+    };
     let scheme_ok = match scheme {
         "*" => matches!(parsed.scheme(), "http" | "https"),
         s => s == parsed.scheme(),
@@ -99,7 +105,9 @@ mod regex_lite {
     pub fn is_match(pattern: &str, text: &str) -> bool {
         let chars: Vec<char> = pattern.chars().collect();
         let mut pos = 0;
-        let Some(alts) = parse_alts(&chars, &mut pos) else { return false };
+        let Some(alts) = parse_alts(&chars, &mut pos) else {
+            return false;
+        };
         let t: Vec<char> = text.chars().collect();
         (0..=t.len()).any(|start| match_alts(&alts, &t, start, &mut |_| true))
     }
@@ -216,12 +224,19 @@ mod regex_lite {
         Node::Repeat(Box::new(atom), min, max)
     }
 
-    fn match_alts(alts: &[Vec<Node>], t: &[char], i: usize, k: &mut dyn FnMut(usize) -> bool) -> bool {
+    fn match_alts(
+        alts: &[Vec<Node>],
+        t: &[char],
+        i: usize,
+        k: &mut dyn FnMut(usize) -> bool,
+    ) -> bool {
         alts.iter().any(|seq| match_seq(seq, t, i, k))
     }
 
     fn match_seq(seq: &[Node], t: &[char], i: usize, k: &mut dyn FnMut(usize) -> bool) -> bool {
-        let Some((first, rest)) = seq.split_first() else { return k(i) };
+        let Some((first, rest)) = seq.split_first() else {
+            return k(i);
+        };
         match_node(first, t, i, &mut |j| match_seq(rest, t, j, k))
     }
 
@@ -229,9 +244,11 @@ mod regex_lite {
         match n {
             Node::Char(c) => t.get(i) == Some(c) && k(i + 1),
             Node::Any => i < t.len() && k(i + 1),
-            Node::Class(ranges, neg) => t.get(i).is_some_and(|c| {
-                ranges.iter().any(|(lo, hi)| (lo..=hi).contains(&c)) != *neg
-            }) && k(i + 1),
+            Node::Class(ranges, neg) => {
+                t.get(i)
+                    .is_some_and(|c| ranges.iter().any(|(lo, hi)| (lo..=hi).contains(&c)) != *neg)
+                    && k(i + 1)
+            }
             Node::Start => i == 0 && k(i),
             Node::End => i == t.len() && k(i),
             Node::Group(alts) => match_alts(alts, t, i, k),
@@ -266,21 +283,51 @@ mod tests {
 
     #[test]
     fn match_patterns() {
-        assert!(match_pattern("https://*.example.com/*", "https://www.example.com/a"));
-        assert!(match_pattern("https://*.example.com/*", "https://example.com/"));
-        assert!(!match_pattern("https://*.example.com/*", "https://badexample.com/"));
-        assert!(match_pattern("*://example.com/foo*", "http://example.com/foobar?x=1"));
-        assert!(!match_pattern("*://example.com/foo*", "ftp://example.com/foo"));
+        assert!(match_pattern(
+            "https://*.example.com/*",
+            "https://www.example.com/a"
+        ));
+        assert!(match_pattern(
+            "https://*.example.com/*",
+            "https://example.com/"
+        ));
+        assert!(!match_pattern(
+            "https://*.example.com/*",
+            "https://badexample.com/"
+        ));
+        assert!(match_pattern(
+            "*://example.com/foo*",
+            "http://example.com/foobar?x=1"
+        ));
+        assert!(!match_pattern(
+            "*://example.com/foo*",
+            "ftp://example.com/foo"
+        ));
         assert!(match_pattern("<all_urls>", "https://anything/"));
-        assert!(!match_pattern("https://example.com/*", "https://example.org/"));
+        assert!(!match_pattern(
+            "https://example.com/*",
+            "https://example.org/"
+        ));
     }
 
     #[test]
     fn include_globs_and_regex() {
         assert!(include_pattern("*", "https://x/"));
-        assert!(include_pattern("https://*.google.tld/*", "https://www.google.de/search"));
-        assert!(include_pattern(r"/^https://music\.youtube\.com/", "https://music.youtube.com/watch"));
-        assert!(!include_pattern(r"/^https://music\.youtube\.com/", "https://www.youtube.com/"));
-        assert!(include_pattern(r"/^https?://(www\.)?reddit\.com/r/[a-z]+/", "http://reddit.com/r/rust/"));
+        assert!(include_pattern(
+            "https://*.google.tld/*",
+            "https://www.google.de/search"
+        ));
+        assert!(include_pattern(
+            r"/^https://music\.youtube\.com/",
+            "https://music.youtube.com/watch"
+        ));
+        assert!(!include_pattern(
+            r"/^https://music\.youtube\.com/",
+            "https://www.youtube.com/"
+        ));
+        assert!(include_pattern(
+            r"/^https?://(www\.)?reddit\.com/r/[a-z]+/",
+            "http://reddit.com/r/rust/"
+        ));
     }
 }

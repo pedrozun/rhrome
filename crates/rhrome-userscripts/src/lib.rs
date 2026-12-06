@@ -31,7 +31,9 @@ pub fn is_userscript_url(url: &str) -> bool {
 mod tests {
     #[test]
     fn detects_userscript_urls() {
-        assert!(super::is_userscript_url("https://greasyfork.org/scripts/1/code/x.user.js"));
+        assert!(super::is_userscript_url(
+            "https://greasyfork.org/scripts/1/code/x.user.js"
+        ));
         assert!(super::is_userscript_url("https://x/y.USER.JS?v=2"));
         assert!(!super::is_userscript_url("https://x/y.js"));
         assert!(!super::is_userscript_url("javascript:x.user.js"));

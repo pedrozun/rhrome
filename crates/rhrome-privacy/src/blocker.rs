@@ -68,7 +68,10 @@ impl ContentBlocker {
                 .lines()
                 .filter(|l| {
                     let l = l.trim();
-                    !l.is_empty() && !l.starts_with('!') && !l.starts_with('#') && !l.starts_with('[')
+                    !l.is_empty()
+                        && !l.starts_with('!')
+                        && !l.starts_with('#')
+                        && !l.starts_with('[')
                 })
                 .count();
             let _ = before;
@@ -98,7 +101,10 @@ impl ContentBlocker {
 
     /// Whether blocking is disabled for pages on `page_url` (exact host or parent domain).
     pub fn is_allowlisted(&self, page_url: &str) -> bool {
-        let Some(host) = url::Url::parse(page_url).ok().and_then(|u| u.host_str().map(str::to_owned)) else {
+        let Some(host) = url::Url::parse(page_url)
+            .ok()
+            .and_then(|u| u.host_str().map(str::to_owned))
+        else {
             return false;
         };
         let mut h = host.as_str();
@@ -164,7 +170,11 @@ impl ContentBlocker {
         let mut actions: Vec<&String> = res.procedural_actions.iter().collect();
         actions.sort_unstable();
         for json in actions {
-            let Ok(f) = serde_json::from_str::<adblock::cosmetic_filter_cache::ProceduralOrActionFilter>(json) else { continue };
+            let Ok(f) = serde_json::from_str::<
+                adblock::cosmetic_filter_cache::ProceduralOrActionFilter,
+            >(json) else {
+                continue;
+            };
             match f.as_css() {
                 Some((sel, style)) if safe_css(&sel) && safe_css(&style) => {
                     css.push_str(&sel);
@@ -190,9 +200,17 @@ impl ContentBlocker {
 
     /// Generic element hiding (`##.ad-banner` for every site): CSS for the classes and ids the
     /// page uses, minus its exceptions.
-    pub fn generic_css(&self, classes: &[String], ids: &[String], exceptions: &std::collections::HashSet<String>) -> String {
+    pub fn generic_css(
+        &self,
+        classes: &[String],
+        ids: &[String],
+        exceptions: &std::collections::HashSet<String>,
+    ) -> String {
         let mut css = String::new();
-        for sel in self.engine.hidden_class_id_selectors(classes, ids, exceptions) {
+        for sel in self
+            .engine
+            .hidden_class_id_selectors(classes, ids, exceptions)
+        {
             if safe_css(&sel) {
                 css.push_str(&sel);
                 css.push_str("{display:none!important}\n");
@@ -204,7 +222,11 @@ impl ContentBlocker {
 
 /// A selector or declaration that cannot break out of its rule.
 fn safe_css(s: &str) -> bool {
-    !(s.contains('{') || s.contains('}') || s.contains("</") || s.contains("@import") || s.contains("url("))
+    !(s.contains('{')
+        || s.contains('}')
+        || s.contains("</")
+        || s.contains("@import")
+        || s.contains("url("))
 }
 
 fn normalize_hosts(hosts: &[String]) -> HashSet<String> {
@@ -250,12 +272,20 @@ mod tests {
     fn blocks_third_party_trackers() {
         let b = blocker("||tracker.example^$third-party\n");
         assert_eq!(
-            b.check("https://tracker.example/p.gif", "https://news.example/", "image"),
+            b.check(
+                "https://tracker.example/p.gif",
+                "https://news.example/",
+                "image"
+            ),
             Verdict::Block
         );
         // First-party use is allowed.
         assert_eq!(
-            b.check("https://tracker.example/p.gif", "https://tracker.example/", "image"),
+            b.check(
+                "https://tracker.example/p.gif",
+                "https://tracker.example/",
+                "image"
+            ),
             Verdict::Allow
         );
     }
@@ -263,9 +293,16 @@ mod tests {
     #[test]
     fn honours_exceptions() {
         let b = blocker("||ads.example^\n@@||ads.example/allowed.js\n");
-        assert_eq!(b.check("https://ads.example/x.js", "https://a.example/", "script"), Verdict::Block);
         assert_eq!(
-            b.check("https://ads.example/allowed.js", "https://a.example/", "script"),
+            b.check("https://ads.example/x.js", "https://a.example/", "script"),
+            Verdict::Block
+        );
+        assert_eq!(
+            b.check(
+                "https://ads.example/allowed.js",
+                "https://a.example/",
+                "script"
+            ),
             Verdict::Allow
         );
     }
@@ -273,8 +310,14 @@ mod tests {
     #[test]
     fn redirects_to_neutered_resources() {
         let b = blocker("||analytics.example/ga.js$script,redirect=noop.js\n");
-        match b.check("https://analytics.example/ga.js", "https://a.example/", "script") {
-            Verdict::Redirect(data) => assert!(data.starts_with("data:application/javascript;base64,")),
+        match b.check(
+            "https://analytics.example/ga.js",
+            "https://a.example/",
+            "script",
+        ) {
+            Verdict::Redirect(data) => {
+                assert!(data.starts_with("data:application/javascript;base64,"))
+            }
             other => panic!("expected redirect, got {other:?}"),
         }
     }
@@ -283,7 +326,11 @@ mod tests {
     fn strips_tracking_parameters() {
         let b = blocker("$removeparam=utm_source\n");
         assert_eq!(
-            b.check("https://a.example/page?utm_source=x&id=1", "https://b.example/", "xmlhttprequest"),
+            b.check(
+                "https://a.example/page?utm_source=x&id=1",
+                "https://b.example/",
+                "xmlhttprequest"
+            ),
             Verdict::Rewrite("https://a.example/page?id=1".into())
         );
     }
@@ -292,22 +339,42 @@ mod tests {
     fn allowlist_disables_blocking() {
         let mut b = blocker("||ads.example^\n");
         b.set_allowlist(&["shop.example".into()]);
-        assert_eq!(b.check("https://ads.example/a.js", "https://www.shop.example/", "script"), Verdict::Allow);
-        assert_eq!(b.check("https://ads.example/a.js", "https://other.example/", "script"), Verdict::Block);
+        assert_eq!(
+            b.check(
+                "https://ads.example/a.js",
+                "https://www.shop.example/",
+                "script"
+            ),
+            Verdict::Allow
+        );
+        assert_eq!(
+            b.check(
+                "https://ads.example/a.js",
+                "https://other.example/",
+                "script"
+            ),
+            Verdict::Block
+        );
     }
 
     #[test]
     fn cosmetic_filters() {
-        let b = blocker("example.com##.ad-banner\nexample.com##+js(set-constant, adsEnabled, false)\n");
+        let b =
+            blocker("example.com##.ad-banner\nexample.com##+js(set-constant, adsEnabled, false)\n");
         let c = b.cosmetic("https://example.com/article");
         assert!(c.css.contains(".ad-banner{display:none!important}"));
-        assert!(!c.script.is_empty(), "scriptlet should be resolved from bundled resources");
+        assert!(
+            !c.script.is_empty(),
+            "scriptlet should be resolved from bundled resources"
+        );
         assert!(b.cosmetic("https://other.com/").css.is_empty());
     }
 
     #[test]
     fn procedural_and_generic_filters() {
-        let b = blocker("example.com##.post:has-text(Sponsored)\nexample.com##.box:style(margin: 0)\n##.ad-banner\n###sidebar-ad\nexample.com#@#.ad-banner\n");
+        let b = blocker(
+            "example.com##.post:has-text(Sponsored)\nexample.com##.box:style(margin: 0)\n##.ad-banner\n###sidebar-ad\nexample.com#@#.ad-banner\n",
+        );
         let c = b.cosmetic("https://example.com/");
         assert_eq!(c.procedural.len(), 1, "has-text runs in the page");
         assert!(c.procedural[0].contains("has-text"));
@@ -316,13 +383,19 @@ mod tests {
         assert!(css.contains("#sidebar-ad"));
         assert!(!css.contains(".ad-banner"), "excepted on example.com");
         let other = b.cosmetic("https://other.com/");
-        assert!(b.generic_css(&["ad-banner".into()], &[], &other.exceptions).contains(".ad-banner"));
+        assert!(
+            b.generic_css(&["ad-banner".into()], &[], &other.exceptions)
+                .contains(".ad-banner")
+        );
     }
 
     #[test]
     fn parses_hosts_files() {
         let b = blocker("# hosts\n0.0.0.0 bad.example\n0.0.0.0 worse.example\n");
-        assert_eq!(b.check("https://bad.example/x", "https://a.example/", "script"), Verdict::Block);
+        assert_eq!(
+            b.check("https://bad.example/x", "https://a.example/", "script"),
+            Verdict::Block
+        );
     }
 
     #[test]
@@ -331,20 +404,41 @@ mod tests {
         let b = blocker(text);
         assert!(b.rule_count() > 100);
         assert_eq!(
-            b.check("https://www.google-analytics.com/analytics.js", "https://site.example/", "script"),
+            b.check(
+                "https://www.google-analytics.com/analytics.js",
+                "https://site.example/",
+                "script"
+            ),
             Verdict::Block
         );
         assert_eq!(
-            b.check("https://securepubads.g.doubleclick.net/tag/js/gpt.js", "https://site.example/", "script"),
+            b.check(
+                "https://securepubads.g.doubleclick.net/tag/js/gpt.js",
+                "https://site.example/",
+                "script"
+            ),
             Verdict::Block
         );
-        assert_eq!(b.check("https://example.com/app.js", "https://example.com/", "script"), Verdict::Allow);
+        assert_eq!(
+            b.check(
+                "https://example.com/app.js",
+                "https://example.com/",
+                "script"
+            ),
+            Verdict::Allow
+        );
     }
 
     #[test]
     fn ignores_non_web_urls() {
         let b = blocker("*\n");
-        assert_eq!(b.check("rhrome://settings/", "", "document"), Verdict::Allow);
-        assert_eq!(b.check("data:text/plain,hi", "https://a.example/", "image"), Verdict::Allow);
+        assert_eq!(
+            b.check("rhrome://settings/", "", "document"),
+            Verdict::Allow
+        );
+        assert_eq!(
+            b.check("data:text/plain,hi", "https://a.example/", "image"),
+            Verdict::Allow
+        );
     }
 }

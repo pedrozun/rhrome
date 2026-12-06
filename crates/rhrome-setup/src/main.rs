@@ -29,14 +29,22 @@ fn main() {
     let has = |f: &str| args.iter().any(|a| a.eq_ignore_ascii_case(f));
     let silent = has("/S") || has("--silent");
 
-    if let Some(pid) = args.iter().position(|a| a == "--wait-pid").and_then(|i| args.get(i + 1)).and_then(|p| p.parse().ok()) {
+    if let Some(pid) = args
+        .iter()
+        .position(|a| a == "--wait-pid")
+        .and_then(|i| args.get(i + 1))
+        .and_then(|p| p.parse().ok())
+    {
         setup::wait_for_pid(pid);
     }
 
     // Started as uninstall.exe (from Settings, or double-clicked) means uninstall.
     let named_uninstall = std::env::current_exe()
         .ok()
-        .and_then(|p| p.file_stem().map(|s| s.to_string_lossy().eq_ignore_ascii_case("uninstall")))
+        .and_then(|p| {
+            p.file_stem()
+                .map(|s| s.to_string_lossy().eq_ignore_ascii_case("uninstall"))
+        })
         .unwrap_or(false);
 
     if has("--uninstall") || named_uninstall {
@@ -57,7 +65,9 @@ fn main() {
         // An update started by Rhrome keeps the running version to fall back on.
         let rollback = has("--relaunch") && setup::keep_previous(&dir);
         match setup::install(&dir, keep_desktop, &|_, _| {}) {
-            Ok(exe) if has("--relaunch") && rollback => setup::launch_and_confirm(&exe, env!("CARGO_PKG_VERSION")),
+            Ok(exe) if has("--relaunch") && rollback => {
+                setup::launch_and_confirm(&exe, env!("CARGO_PKG_VERSION"))
+            }
             Ok(exe) if has("--relaunch") => setup::launch(&exe),
             Ok(_) => {}
             Err(e) => {
@@ -95,10 +105,14 @@ fn dialog(d: Dialog) -> (i32, bool) {
         .buttons
         .iter()
         .zip(&labels)
-        .map(|((id, _), l)| TASKDIALOG_BUTTON { nButtonID: *id, pszButtonText: PCWSTR(l.as_ptr()) })
+        .map(|((id, _), l)| TASKDIALOG_BUTTON {
+            nButtonID: *id,
+            pszButtonText: PCWSTR(l.as_ptr()),
+        })
         .collect();
     let verify = d.verification.map(|(v, _)| HSTRING::from(v));
-    let mut flags = TDF_ALLOW_DIALOG_CANCELLATION | TDF_USE_COMMAND_LINKS | TDF_POSITION_RELATIVE_TO_WINDOW;
+    let mut flags =
+        TDF_ALLOW_DIALOG_CANCELLATION | TDF_USE_COMMAND_LINKS | TDF_POSITION_RELATIVE_TO_WINDOW;
     if d.verification.is_some_and(|(_, on)| on) {
         flags |= TDF_VERIFICATION_FLAG_CHECKED;
     }
@@ -112,12 +126,22 @@ fn dialog(d: Dialog) -> (i32, bool) {
         cButtons: buttons.len() as u32,
         pButtons: buttons.as_ptr(),
         nDefaultButton: d.buttons.first().map_or(0, |b| b.0),
-        pszVerificationText: verify.as_ref().map_or(PCWSTR::null(), |v| PCWSTR(v.as_ptr())),
+        pszVerificationText: verify
+            .as_ref()
+            .map_or(PCWSTR::null(), |v| PCWSTR(v.as_ptr())),
         ..Default::default()
     };
-    config.Anonymous1.pszMainIcon = if d.error { TD_ERROR_ICON } else { PCWSTR(1 as _) };
+    config.Anonymous1.pszMainIcon = if d.error {
+        TD_ERROR_ICON
+    } else {
+        PCWSTR(1 as _)
+    };
     // SAFETY: hInstance for the custom icon resource id 1.
-    config.hInstance = unsafe { windows::Win32::System::LibraryLoader::GetModuleHandleW(None).unwrap_or_default().into() };
+    config.hInstance = unsafe {
+        windows::Win32::System::LibraryLoader::GetModuleHandleW(None)
+            .unwrap_or_default()
+            .into()
+    };
     let mut button = 0i32;
     let mut checked = windows_core::BOOL::default();
     // SAFETY: config and all strings outlive the modal call.
@@ -145,10 +169,22 @@ fn fallback_uninstall() {
     }
     match setup::uninstall(&setup::uninstall_dir(), remove_data) {
         Ok(()) => {
-            dialog(Dialog { heading: t.uninstalled, body: String::new(), buttons: &[(ID_CLOSE, t.close)], verification: None, error: false });
+            dialog(Dialog {
+                heading: t.uninstalled,
+                body: String::new(),
+                buttons: &[(ID_CLOSE, t.close)],
+                verification: None,
+                error: false,
+            });
         }
         Err(e) => {
-            dialog(Dialog { heading: t.failed, body: e, buttons: &[(ID_CLOSE, t.close)], verification: None, error: true });
+            dialog(Dialog {
+                heading: t.failed,
+                body: e,
+                buttons: &[(ID_CLOSE, t.close)],
+                verification: None,
+                error: true,
+            });
         }
     }
 }
@@ -172,7 +208,11 @@ fn fallback_install() {
             let (b, _) = dialog(Dialog {
                 heading: t.done_heading,
                 body: t.done_body.into(),
-                buttons: &[(ID_LAUNCH, t.launch), (ID_DEFAULT, t.default_browser), (ID_CLOSE, t.close)],
+                buttons: &[
+                    (ID_LAUNCH, t.launch),
+                    (ID_DEFAULT, t.default_browser),
+                    (ID_CLOSE, t.close),
+                ],
                 verification: None,
                 error: false,
             });
@@ -186,7 +226,13 @@ fn fallback_install() {
             }
         },
         Err(e) => {
-            dialog(Dialog { heading: t.failed, body: e, buttons: &[(ID_CLOSE, t.close)], verification: None, error: true });
+            dialog(Dialog {
+                heading: t.failed,
+                body: e,
+                buttons: &[(ID_CLOSE, t.close)],
+                verification: None,
+                error: true,
+            });
         }
     }
 }

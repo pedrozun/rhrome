@@ -63,7 +63,9 @@ impl Storage {
             params![url, title, now],
         )?;
         let url_id: i64 =
-            tx.query_row("SELECT id FROM history_urls WHERE url = ?1", [url], |r| r.get(0))?;
+            tx.query_row("SELECT id FROM history_urls WHERE url = ?1", [url], |r| {
+                r.get(0)
+            })?;
         tx.execute(
             "INSERT INTO history_visits (url_id, visited_at) VALUES (?1, ?2)",
             params![url_id, now],
@@ -89,7 +91,12 @@ impl Storage {
         self.history_page(query, limit, 0)
     }
 
-    pub fn history_page(&self, query: &str, limit: usize, offset: usize) -> Result<Vec<HistoryEntry>> {
+    pub fn history_page(
+        &self,
+        query: &str,
+        limit: usize,
+        offset: usize,
+    ) -> Result<Vec<HistoryEntry>> {
         let mut stmt = self.conn().prepare_cached(&format!(
             "SELECT {COLUMNS} FROM history_urls
              WHERE ?1 = '' OR url LIKE ?2 ESCAPE '\\' OR title LIKE ?2 ESCAPE '\\'
@@ -123,12 +130,16 @@ impl Storage {
              WHERE url LIKE ?1 ESCAPE '\\' OR title LIKE ?1 ESCAPE '\\'
              ORDER BY score DESC LIMIT ?3"
         ))?;
-        let rows = stmt.query_map(params![like_pattern(input), prefix, limit as i64], row_to_entry)?;
+        let rows = stmt.query_map(
+            params![like_pattern(input), prefix, limit as i64],
+            row_to_entry,
+        )?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
 
     pub fn delete_history_entry(&self, id: i64) -> Result<()> {
-        self.conn().execute("DELETE FROM history_urls WHERE id = ?1", [id])?;
+        self.conn()
+            .execute("DELETE FROM history_urls WHERE id = ?1", [id])?;
         Ok(())
     }
 
@@ -149,7 +160,10 @@ impl Storage {
             [],
         )?;
         // Site icons learned from visits in the range go with them; imported bookmark icons stay.
-        tx.execute("DELETE FROM favicons WHERE key LIKE 'h:%' AND updated_at >= ?1", [since])?;
+        tx.execute(
+            "DELETE FROM favicons WHERE key LIKE 'h:%' AND updated_at >= ?1",
+            [since],
+        )?;
         tx.commit()?;
         Ok(removed)
     }
@@ -186,10 +200,17 @@ pub fn url_host(url: &str) -> Option<&str> {
 impl Storage {
     /// Last visit (ms) and total visits per host, from the whole history.
     pub fn host_visits(&self) -> Result<std::collections::HashMap<String, (i64, i64)>> {
-        let mut out: std::collections::HashMap<String, (i64, i64)> = std::collections::HashMap::new();
+        let mut out: std::collections::HashMap<String, (i64, i64)> =
+            std::collections::HashMap::new();
         let conn = self.conn();
         let mut st = conn.prepare("SELECT url, last_visit, visit_count FROM history_urls")?;
-        let rows = st.query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, i64>(1)?, r.get::<_, i64>(2)?)))?;
+        let rows = st.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, i64>(1)?,
+                r.get::<_, i64>(2)?,
+            ))
+        })?;
         for (url, last, count) in rows.flatten() {
             if let Some(h) = url_host(&url) {
                 let e = out.entry(h.to_ascii_lowercase()).or_insert((0, 0));
@@ -208,7 +229,8 @@ mod tests {
     #[test]
     fn records_and_searches() {
         let mut s = Storage::in_memory().unwrap();
-        s.record_visit("https://example.com/", "Example Domain").unwrap();
+        s.record_visit("https://example.com/", "Example Domain")
+            .unwrap();
         s.record_visit("https://example.com/", "").unwrap();
         s.record_visit("https://rust-lang.org/", "Rust").unwrap();
         s.record_visit("rhrome://settings/", "Settings").unwrap();
@@ -226,9 +248,11 @@ mod tests {
     #[test]
     fn suggestions_prefer_prefix() {
         let mut s = Storage::in_memory().unwrap();
-        s.record_visit("https://docs.rs/serde", "serde docs").unwrap();
+        s.record_visit("https://docs.rs/serde", "serde docs")
+            .unwrap();
         for _ in 0..3 {
-            s.record_visit("https://www.reddit.com/r/rust", "rust").unwrap();
+            s.record_visit("https://www.reddit.com/r/rust", "rust")
+                .unwrap();
         }
         let got = s.suggest_history("re", 5).unwrap();
         assert_eq!(got[0].url, "https://www.reddit.com/r/rust");

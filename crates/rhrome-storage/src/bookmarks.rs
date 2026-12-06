@@ -53,7 +53,13 @@ impl Storage {
         self.insert_bookmark(parent_id, "folder", title, None)
     }
 
-    fn insert_bookmark(&self, parent_id: i64, kind: &str, title: &str, url: Option<&str>) -> Result<i64> {
+    fn insert_bookmark(
+        &self,
+        parent_id: i64,
+        kind: &str,
+        title: &str,
+        url: Option<&str>,
+    ) -> Result<i64> {
         self.ensure_folder(parent_id)?;
         let position: i64 = self.conn().query_row(
             "SELECT COALESCE(MAX(position) + 1, 0) FROM bookmarks WHERE parent_id = ?1",
@@ -71,7 +77,9 @@ impl Storage {
     fn ensure_folder(&self, id: i64) -> Result<()> {
         let kind: Option<String> = self
             .conn()
-            .query_row("SELECT kind FROM bookmarks WHERE id = ?1", [id], |r| r.get(0))
+            .query_row("SELECT kind FROM bookmarks WHERE id = ?1", [id], |r| {
+                r.get(0)
+            })
             .optional()?;
         match kind.as_deref() {
             Some("folder") => Ok(()),
@@ -167,9 +175,15 @@ impl Storage {
             .collect();
         siblings.insert(position.min(siblings.len()), id);
         let tx = self.conn_mut().transaction()?;
-        tx.execute("UPDATE bookmarks SET parent_id = ?2 WHERE id = ?1", params![id, parent_id])?;
+        tx.execute(
+            "UPDATE bookmarks SET parent_id = ?2 WHERE id = ?1",
+            params![id, parent_id],
+        )?;
         for (pos, sid) in siblings.iter().enumerate() {
-            tx.execute("UPDATE bookmarks SET position = ?2 WHERE id = ?1", params![sid, pos as i64])?;
+            tx.execute(
+                "UPDATE bookmarks SET position = ?2 WHERE id = ?1",
+                params![sid, pos as i64],
+            )?;
         }
         tx.commit()?;
         Ok(())
@@ -180,7 +194,8 @@ impl Storage {
         if is_root(id) {
             return Err(StorageError::Invalid("root folders cannot be deleted"));
         }
-        self.conn().execute("DELETE FROM bookmarks WHERE id = ?1", [id])?;
+        self.conn()
+            .execute("DELETE FROM bookmarks WHERE id = ?1", [id])?;
         Ok(())
     }
 }
@@ -193,16 +208,27 @@ mod tests {
     fn crud_and_folders() {
         let mut s = Storage::in_memory().unwrap();
         let folder = s.add_bookmark_folder(BOOKMARKS_BAR_ID, "Dev").unwrap();
-        let a = s.add_bookmark(folder, "Rust", "https://rust-lang.org/").unwrap();
-        let b = s.add_bookmark(BOOKMARKS_BAR_ID, "Docs", "https://docs.rs/").unwrap();
+        let a = s
+            .add_bookmark(folder, "Rust", "https://rust-lang.org/")
+            .unwrap();
+        let b = s
+            .add_bookmark(BOOKMARKS_BAR_ID, "Docs", "https://docs.rs/")
+            .unwrap();
 
         assert_eq!(s.bookmark_children(BOOKMARKS_BAR_ID).unwrap().len(), 2);
         s.update_bookmark(a, "Rust lang", None).unwrap();
         assert_eq!(s.bookmark(a).unwrap().title, "Rust lang");
-        assert_eq!(s.bookmark(a).unwrap().url.as_deref(), Some("https://rust-lang.org/"));
+        assert_eq!(
+            s.bookmark(a).unwrap().url.as_deref(),
+            Some("https://rust-lang.org/")
+        );
 
         assert_eq!(s.search_bookmarks("docs", 10).unwrap().len(), 1);
-        assert!(s.find_bookmark_by_url("https://docs.rs/").unwrap().is_some());
+        assert!(
+            s.find_bookmark_by_url("https://docs.rs/")
+                .unwrap()
+                .is_some()
+        );
 
         s.move_bookmark(b, folder, 0).unwrap();
         let kids = s.bookmark_children(folder).unwrap();

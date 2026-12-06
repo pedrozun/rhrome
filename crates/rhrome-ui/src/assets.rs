@@ -100,9 +100,15 @@ pub fn resolve(url: &str) -> Option<Asset> {
     let (body, name) = if let Some(file) = path.strip_prefix("_/") {
         (shared(file)?, file)
     } else {
-        (surface(&host, path)?, if path.is_empty() { "index.html" } else { path })
+        (
+            surface(&host, path)?,
+            if path.is_empty() { "index.html" } else { path },
+        )
     };
-    Some(Asset { mime: mime_for(name), body })
+    Some(Asset {
+        mime: mime_for(name),
+        body,
+    })
 }
 
 /// Strict Content Security Policy for every internal document: only embedded scripts run, no
@@ -117,10 +123,25 @@ mod tests {
 
     #[test]
     fn resolves_assets() {
-        assert!(resolve("rhrome://chrome/").unwrap().mime.starts_with("text/html"));
+        assert!(
+            resolve("rhrome://chrome/")
+                .unwrap()
+                .mime
+                .starts_with("text/html")
+        );
         assert!(resolve("rhrome://settings/").is_some());
-        assert!(resolve("rhrome://settings/page.js").unwrap().mime.starts_with("text/javascript"));
-        assert!(resolve("rhrome://history/_/tokens.css").unwrap().mime.starts_with("text/css"));
+        assert!(
+            resolve("rhrome://settings/page.js")
+                .unwrap()
+                .mime
+                .starts_with("text/javascript")
+        );
+        assert!(
+            resolve("rhrome://history/_/tokens.css")
+                .unwrap()
+                .mime
+                .starts_with("text/css")
+        );
         assert!(resolve("rhrome://newtab/?q=1").is_some());
     }
 

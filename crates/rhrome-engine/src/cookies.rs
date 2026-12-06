@@ -49,7 +49,11 @@ fn to_data(c: &ICoreWebView2Cookie) -> CookieData {
 
 /// Lists the cookies a request to `uri` would carry (every cookie of the profile when
 /// `uri` is empty) and hands the COM objects to `done` on the UI thread.
-fn get_cookies(view: &View, uri: &str, done: impl FnOnce(&ICoreWebView2CookieManager, Vec<ICoreWebView2Cookie>) + 'static) {
+fn get_cookies(
+    view: &View,
+    uri: &str,
+    done: impl FnOnce(&ICoreWebView2CookieManager, Vec<ICoreWebView2Cookie>) + 'static,
+) {
     let Some(m) = manager(view) else { return };
     let m2 = m.clone();
     let handler = GetCookiesCompletedHandler::create(Box::new(move |hr, list| {
@@ -80,7 +84,9 @@ impl View {
     /// Cookies a request to `uri` would carry (the site's own and its parent domain's).
     /// `done` runs on the UI thread; it is not called when the view has no cookie manager.
     pub fn cookies_for(&self, uri: &str, done: impl FnOnce(Vec<CookieData>) + 'static) {
-        get_cookies(self, uri, move |_, list| done(list.iter().map(to_data).collect()));
+        get_cookies(self, uri, move |_, list| {
+            done(list.iter().map(to_data).collect())
+        });
     }
 
     /// Deletes every cookie a request to `uri` would carry; `done` gets how many.
@@ -103,14 +109,19 @@ impl View {
         for c in cookies {
             // SAFETY: COM calls on the UI thread with valid strings.
             let ok = unsafe {
-                m.CreateCookie(&HSTRING::from(&c.name), &HSTRING::from(&c.value), &HSTRING::from(&c.domain), &HSTRING::from(&c.path))
-                    .and_then(|cookie| {
-                        cookie.SetIsSecure(c.secure)?;
-                        cookie.SetIsHttpOnly(c.http_only)?;
-                        cookie.SetSameSite(COREWEBVIEW2_COOKIE_SAME_SITE_KIND(c.same_site))?;
-                        m.AddOrUpdateCookie(&cookie)
-                    })
-                    .is_ok()
+                m.CreateCookie(
+                    &HSTRING::from(&c.name),
+                    &HSTRING::from(&c.value),
+                    &HSTRING::from(&c.domain),
+                    &HSTRING::from(&c.path),
+                )
+                .and_then(|cookie| {
+                    cookie.SetIsSecure(c.secure)?;
+                    cookie.SetIsHttpOnly(c.http_only)?;
+                    cookie.SetSameSite(COREWEBVIEW2_COOKIE_SAME_SITE_KIND(c.same_site))?;
+                    m.AddOrUpdateCookie(&cookie)
+                })
+                .is_ok()
             };
             if ok {
                 added += 1;

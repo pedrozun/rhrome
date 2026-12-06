@@ -56,7 +56,13 @@ pub struct DownloadRecord {
 }
 
 impl Storage {
-    pub fn insert_download(&self, url: &str, path: &str, mime: &str, total_bytes: i64) -> Result<i64> {
+    pub fn insert_download(
+        &self,
+        url: &str,
+        path: &str,
+        mime: &str,
+        total_bytes: i64,
+    ) -> Result<i64> {
         self.conn().execute(
             "INSERT INTO downloads (url, path, mime, total_bytes, state, started_at)
              VALUES (?1, ?2, ?3, ?4, 'in_progress', ?5)",
@@ -78,7 +84,14 @@ impl Storage {
             "UPDATE downloads SET state = ?2, received_bytes = ?3, total_bytes = ?4, path = ?5,
                     finished_at = COALESCE(finished_at, ?6)
              WHERE id = ?1",
-            params![id, state.as_str(), received_bytes, total_bytes, path, finished],
+            params![
+                id,
+                state.as_str(),
+                received_bytes,
+                total_bytes,
+                path,
+                finished
+            ],
         )?;
         Ok(())
     }
@@ -114,7 +127,8 @@ impl Storage {
     }
 
     pub fn delete_download_record(&self, id: i64) -> Result<()> {
-        self.conn().execute("DELETE FROM downloads WHERE id = ?1", [id])?;
+        self.conn()
+            .execute("DELETE FROM downloads WHERE id = ?1", [id])?;
         Ok(())
     }
 
@@ -134,8 +148,11 @@ mod tests {
     #[test]
     fn lifecycle() {
         let s = Storage::in_memory().unwrap();
-        let id = s.insert_download("https://x/f.zip", "C:/d/f.zip", "application/zip", 100).unwrap();
-        s.update_download(id, DownloadState::InProgress, 50, 100, "C:/d/f.zip").unwrap();
+        let id = s
+            .insert_download("https://x/f.zip", "C:/d/f.zip", "application/zip", 100)
+            .unwrap();
+        s.update_download(id, DownloadState::InProgress, 50, 100, "C:/d/f.zip")
+            .unwrap();
         let rec = &s.recent_downloads(10).unwrap()[0];
         assert_eq!(rec.received_bytes, 50);
         assert!(rec.finished_at.is_none());

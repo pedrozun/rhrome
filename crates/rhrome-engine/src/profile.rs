@@ -65,7 +65,12 @@ fn profile(view: &View) -> windows_core::Result<ICoreWebView2Profile> {
 impl View {
     /// Clears engine-held data for this view's profile. `since_ms` is a Unix timestamp in
     /// milliseconds, or `None` for all time.
-    pub fn clear_browsing_data(&self, kinds: BrowsingDataKinds, since_ms: Option<i64>, done: impl FnOnce(bool) + 'static) {
+    pub fn clear_browsing_data(
+        &self,
+        kinds: BrowsingDataKinds,
+        since_ms: Option<i64>,
+        done: impl FnOnce(bool) + 'static,
+    ) {
         if kinds.is_empty() {
             done(true);
             return;
@@ -84,7 +89,12 @@ impl View {
                             .duration_since(std::time::UNIX_EPOCH)
                             .map(|d| d.as_secs_f64())
                             .unwrap_or(0.0);
-                        p2.ClearBrowsingDataInTimeRange(kinds.raw(), ms as f64 / 1000.0, now + 60.0, &handler)
+                        p2.ClearBrowsingDataInTimeRange(
+                            kinds.raw(),
+                            ms as f64 / 1000.0,
+                            now + 60.0,
+                            &handler,
+                        )
                     }
                     None => p2.ClearBrowsingData(kinds.raw(), &handler),
                 }
@@ -137,23 +147,24 @@ impl View {
     }
 
     pub fn list_extensions(&self, done: impl FnOnce(Vec<ExtensionInfo>) + 'static) {
-        let handler = ProfileGetBrowserExtensionsCompletedHandler::create(Box::new(move |hr, list| {
-            let mut out = Vec::new();
-            if let (Ok(()), Some(list)) = (hr, list) {
-                // SAFETY: iterating a live collection on the UI thread.
-                unsafe {
-                    let mut n = 0u32;
-                    let _ = list.Count(&mut n);
-                    for i in 0..n {
-                        if let Ok(ext) = list.GetValueAtIndex(i) {
-                            out.push(ext_info(&ext));
+        let handler =
+            ProfileGetBrowserExtensionsCompletedHandler::create(Box::new(move |hr, list| {
+                let mut out = Vec::new();
+                if let (Ok(()), Some(list)) = (hr, list) {
+                    // SAFETY: iterating a live collection on the UI thread.
+                    unsafe {
+                        let mut n = 0u32;
+                        let _ = list.Count(&mut n);
+                        for i in 0..n {
+                            if let Ok(ext) = list.GetValueAtIndex(i) {
+                                out.push(ext_info(&ext));
+                            }
                         }
                     }
                 }
-            }
-            done(out);
-            Ok(())
-        }));
+                done(out);
+                Ok(())
+            }));
         let r = (|| -> windows_core::Result<()> {
             let p7: ICoreWebView2Profile7 = profile(self)?.cast()?;
             // SAFETY: COM call on the UI thread.
@@ -165,15 +176,20 @@ impl View {
     }
 
     /// Installs an unpacked extension (folder containing `manifest.json`).
-    pub fn add_extension(&self, folder: &str, done: impl FnOnce(Result<ExtensionInfo, String>) + 'static) {
-        let handler = ProfileAddBrowserExtensionCompletedHandler::create(Box::new(move |hr, ext| {
-            done(match (hr, ext) {
-                (Ok(()), Some(ext)) => Ok(ext_info(&ext)),
-                (Err(e), _) => Err(e.message().to_string()),
-                _ => Err("unknown error".into()),
-            });
-            Ok(())
-        }));
+    pub fn add_extension(
+        &self,
+        folder: &str,
+        done: impl FnOnce(Result<ExtensionInfo, String>) + 'static,
+    ) {
+        let handler =
+            ProfileAddBrowserExtensionCompletedHandler::create(Box::new(move |hr, ext| {
+                done(match (hr, ext) {
+                    (Ok(()), Some(ext)) => Ok(ext_info(&ext)),
+                    (Err(e), _) => Err(e.message().to_string()),
+                    _ => Err("unknown error".into()),
+                });
+                Ok(())
+            }));
         let r = (|| -> windows_core::Result<()> {
             let p7: ICoreWebView2Profile7 = profile(self)?.cast()?;
             // SAFETY: COM call on the UI thread.
@@ -212,24 +228,25 @@ impl View {
 
     fn with_extension(&self, id: &str, f: impl FnOnce(ICoreWebView2BrowserExtension) + 'static) {
         let id = id.to_owned();
-        let handler = ProfileGetBrowserExtensionsCompletedHandler::create(Box::new(move |hr, list| {
-            if let (Ok(()), Some(list)) = (hr, list) {
-                // SAFETY: iterating a live collection on the UI thread.
-                unsafe {
-                    let mut n = 0u32;
-                    let _ = list.Count(&mut n);
-                    for i in 0..n {
-                        if let Ok(ext) = list.GetValueAtIndex(i) {
-                            if get_string(|p| ext.Id(p)) == id {
-                                f(ext);
-                                break;
+        let handler =
+            ProfileGetBrowserExtensionsCompletedHandler::create(Box::new(move |hr, list| {
+                if let (Ok(()), Some(list)) = (hr, list) {
+                    // SAFETY: iterating a live collection on the UI thread.
+                    unsafe {
+                        let mut n = 0u32;
+                        let _ = list.Count(&mut n);
+                        for i in 0..n {
+                            if let Ok(ext) = list.GetValueAtIndex(i) {
+                                if get_string(|p| ext.Id(p)) == id {
+                                    f(ext);
+                                    break;
+                                }
                             }
                         }
                     }
                 }
-            }
-            Ok(())
-        }));
+                Ok(())
+            }));
         if let Ok(p7) = profile(self).and_then(|p| p.cast::<ICoreWebView2Profile7>()) {
             // SAFETY: COM call on the UI thread.
             unsafe {

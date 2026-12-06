@@ -14,20 +14,23 @@
 mod cookies;
 mod download;
 mod drop_target;
-pub mod host;
 mod environment;
 mod events;
 mod find;
+pub mod host;
 mod profile;
 mod util;
 mod view;
 
 pub use cookies::CookieData;
 pub use download::{Download, DownloadInfo, DownloadStatus};
-pub use environment::{Engine, EngineOptions, ExitWaiter, ProfileKind, TrackingLevel, browser_version};
+pub use environment::{
+    Engine, EngineOptions, ExitWaiter, ProfileKind, TrackingLevel, browser_version,
+};
 pub use events::{
-    ContextItem, ContextTarget, NavigationDecision, PageMenu, PageMenuItem, PageMenuKind, NavigationRequest, NewWindowRequest, PermissionKind, PermissionRequest,
-    ResourceDecision, ResourceRequest, ViewEvent, ViewHandler, ViewKey,
+    ContextItem, ContextTarget, NavigationDecision, NavigationRequest, NewWindowRequest, PageMenu,
+    PageMenuItem, PageMenuKind, PermissionKind, PermissionRequest, ResourceDecision,
+    ResourceRequest, ViewEvent, ViewHandler, ViewKey,
 };
 pub use profile::{BrowsingDataKinds, ExtensionInfo};
 pub use view::{View, ViewConfig};

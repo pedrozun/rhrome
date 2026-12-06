@@ -2,9 +2,9 @@
 
 use windows::Win32::Foundation::{HWND, RECT};
 use windows::Win32::Graphics::Dwm::{
-    DWM_SYSTEMBACKDROP_TYPE, DWM_WINDOW_CORNER_PREFERENCE, DWMSBT_MAINWINDOW, DWMSBT_NONE, DWMWA_SYSTEMBACKDROP_TYPE,
-    DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DwmExtendFrameIntoClientArea,
-    DwmSetWindowAttribute,
+    DWM_SYSTEMBACKDROP_TYPE, DWM_WINDOW_CORNER_PREFERENCE, DWMSBT_MAINWINDOW, DWMSBT_NONE,
+    DWMWA_SYSTEMBACKDROP_TYPE, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
+    DWMWCP_ROUND, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
 };
 use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
@@ -52,18 +52,39 @@ pub fn apply_backdrop(hwnd: HWND, dark: bool, mica: bool) {
             size_of::<DWM_SYSTEMBACKDROP_TYPE>() as u32,
         );
         let margins = if mica {
-            MARGINS { cxLeftWidth: -1, cxRightWidth: -1, cyTopHeight: -1, cyBottomHeight: -1 }
+            MARGINS {
+                cxLeftWidth: -1,
+                cxRightWidth: -1,
+                cyTopHeight: -1,
+                cyBottomHeight: -1,
+            }
         } else {
-            MARGINS { cxLeftWidth: 0, cxRightWidth: 0, cyTopHeight: 1, cyBottomHeight: 0 }
+            MARGINS {
+                cxLeftWidth: 0,
+                cxRightWidth: 0,
+                cyTopHeight: 1,
+                cyBottomHeight: 0,
+            }
         };
         let _ = DwmExtendFrameIntoClientArea(hwnd, &margins);
         // With the frame extended over the whole window, Windows draws its own title, icon
         // and minimise/maximise/close buttons into the glass, where they show through Rhrome's
         // own buttons. Rhrome draws all of these itself, so tell the theme not to.
-        use windows::Win32::UI::Controls::{SetWindowThemeAttribute, WTA_NONCLIENT, WTA_OPTIONS, WTNCA_NODRAWCAPTION, WTNCA_NODRAWICON, WTNCA_NOSYSMENU};
+        use windows::Win32::UI::Controls::{
+            SetWindowThemeAttribute, WTA_NONCLIENT, WTA_OPTIONS, WTNCA_NODRAWCAPTION,
+            WTNCA_NODRAWICON, WTNCA_NOSYSMENU,
+        };
         let flags = WTNCA_NODRAWCAPTION | WTNCA_NODRAWICON | WTNCA_NOSYSMENU;
-        let opts = WTA_OPTIONS { dwFlags: flags, dwMask: flags };
-        let _ = SetWindowThemeAttribute(hwnd, WTA_NONCLIENT, (&raw const opts).cast(), size_of::<WTA_OPTIONS>() as u32);
+        let opts = WTA_OPTIONS {
+            dwFlags: flags,
+            dwMask: flags,
+        };
+        let _ = SetWindowThemeAttribute(
+            hwnd,
+            WTA_NONCLIENT,
+            (&raw const opts).cast(),
+            size_of::<WTA_OPTIONS>() as u32,
+        );
     }
 }
 
@@ -84,7 +105,14 @@ pub fn round_corners(hwnd: HWND) {
 pub fn shell_open(path: &str) {
     // SAFETY: ShellExecuteW with valid strings.
     unsafe {
-        ShellExecuteW(None, &wide("open"), &wide(path), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+        ShellExecuteW(
+            None,
+            &wide("open"),
+            &wide(path),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        );
     }
 }
 
@@ -93,7 +121,14 @@ pub fn show_in_folder(path: &str) {
     let args = format!("/select,\"{}\"", path.replace('"', ""));
     // SAFETY: ShellExecuteW with valid strings.
     unsafe {
-        ShellExecuteW(None, &wide("open"), &wide("explorer.exe"), &wide(&args), PCWSTR::null(), SW_SHOWNORMAL);
+        ShellExecuteW(
+            None,
+            &wide("open"),
+            &wide("explorer.exe"),
+            &wide(&args),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        );
     }
 }
 
@@ -139,7 +174,9 @@ pub fn system_prefers_dark() -> bool {
 
 /// Restores and activates a browser window (switching to a tab in another window).
 pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) {
-    use windows::Win32::UI::WindowsAndMessaging::{IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindow};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        IsIconic, SW_RESTORE, SetForegroundWindow, ShowWindow,
+    };
     // SAFETY: plain window calls on a window this process owns.
     unsafe {
         if IsIconic(hwnd).as_bool() {
@@ -153,9 +190,16 @@ pub fn bring_to_front(hwnd: windows::Win32::Foundation::HWND) {
 /// vertical "@" variants.
 pub fn font_families() -> Vec<String> {
     use windows::Win32::Foundation::LPARAM;
-    use windows::Win32::Graphics::Gdi::{DEFAULT_CHARSET, EnumFontFamiliesExW, GetDC, LOGFONTW, ReleaseDC, TEXTMETRICW};
+    use windows::Win32::Graphics::Gdi::{
+        DEFAULT_CHARSET, EnumFontFamiliesExW, GetDC, LOGFONTW, ReleaseDC, TEXTMETRICW,
+    };
 
-    unsafe extern "system" fn collect(lf: *const LOGFONTW, _: *const TEXTMETRICW, _: u32, lparam: LPARAM) -> i32 {
+    unsafe extern "system" fn collect(
+        lf: *const LOGFONTW,
+        _: *const TEXTMETRICW,
+        _: u32,
+        lparam: LPARAM,
+    ) -> i32 {
         // SAFETY: lparam is the Vec passed below; lf is valid for the duration of the call.
         unsafe {
             let out = &mut *(lparam.0 as *mut Vec<String>);
@@ -173,7 +217,10 @@ pub fn font_families() -> Vec<String> {
     // SAFETY: screen DC released below; the callback only touches `out`.
     unsafe {
         let dc = GetDC(None);
-        let lf = LOGFONTW { lfCharSet: DEFAULT_CHARSET, ..Default::default() };
+        let lf = LOGFONTW {
+            lfCharSet: DEFAULT_CHARSET,
+            ..Default::default()
+        };
         EnumFontFamiliesExW(dc, &lf, Some(collect), LPARAM(&raw mut out as isize), 0);
         ReleaseDC(None, dc);
     }
@@ -188,7 +235,15 @@ fn hkcu_string(key: &str, name: &str) -> Option<String> {
     let mut size = (buf.len() * 2) as u32;
     // SAFETY: RegGetValueW writes at most `size` bytes into `buf`.
     let r = unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, &windows_core::HSTRING::from(key), &windows_core::HSTRING::from(name), RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr().cast()), Some(&mut size))
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            &windows_core::HSTRING::from(key),
+            &windows_core::HSTRING::from(name),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
     };
     if r.is_err() {
         return None;
@@ -199,8 +254,11 @@ fn hkcu_string(key: &str, name: &str) -> Option<String> {
 
 /// Windows opens https links with Rhrome (the installer registers the RhromeURL class).
 pub fn is_default_browser() -> bool {
-    hkcu_string(r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice", "ProgId")
-        .is_some_and(|p| p.eq_ignore_ascii_case("RhromeURL"))
+    hkcu_string(
+        r"Software\Microsoft\Windows\Shell\Associations\UrlAssociations\https\UserChoice",
+        "ProgId",
+    )
+    .is_some_and(|p| p.eq_ignore_ascii_case("RhromeURL"))
 }
 
 /// Rhrome is registered with Windows as a browser (installed copies; portable ones are not).
@@ -210,9 +268,15 @@ pub fn is_registered_browser() -> bool {
 
 /// Shows the Windows "Open with" dialog for a file and opens it with the chosen program.
 pub fn open_with(owner: Option<HWND>, path: &str) {
-    use windows::Win32::UI::Shell::{OAIF_ALLOW_REGISTRATION, OAIF_EXEC, OPENASINFO, SHOpenWithDialog};
+    use windows::Win32::UI::Shell::{
+        OAIF_ALLOW_REGISTRATION, OAIF_EXEC, OPENASINFO, SHOpenWithDialog,
+    };
     let file = wide(path);
-    let info = OPENASINFO { pcszFile: PCWSTR(file.as_ptr()), pcszClass: PCWSTR::null(), oaifInFlags: OAIF_EXEC | OAIF_ALLOW_REGISTRATION };
+    let info = OPENASINFO {
+        pcszFile: PCWSTR(file.as_ptr()),
+        pcszClass: PCWSTR::null(),
+        oaifInFlags: OAIF_EXEC | OAIF_ALLOW_REGISTRATION,
+    };
     // SAFETY: the strings outlive the call; the dialog is modal to `owner`.
     unsafe {
         let _ = SHOpenWithDialog(owner, &info);

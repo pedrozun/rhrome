@@ -7,22 +7,22 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod cleanup;
 mod commands;
 mod dialogs;
 mod downloads;
-mod extensions;
 mod ext_popup;
-mod cleanup;
+mod extensions;
 mod external;
-mod media;
-mod players;
 mod flyout;
 mod handler;
 mod hot;
 mod https;
 mod internal;
+mod media;
 mod omnibox;
 mod passwords;
+mod players;
 mod queue;
 mod scripts;
 mod session;
@@ -39,8 +39,12 @@ mod window;
 
 use rhrome_core::paths::{ProfilePaths, logs_dir};
 use windows::Win32::System::Ole::OleInitialize;
-use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
-use windows::Win32::UI::WindowsAndMessaging::{DispatchMessageW, GetMessageW, MSG, TranslateMessage};
+use windows::Win32::UI::HiDpi::{
+    DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    DispatchMessageW, GetMessageW, MSG, TranslateMessage,
+};
 
 /// Parsed command line.
 #[derive(Debug, Default, Clone)]
@@ -102,12 +106,20 @@ fn write_crash_report(info: &std::panic::PanicHookInfo<'_>) {
         return;
     }
     // Keep the 20 most recent reports.
-    let mut old: Vec<_> = std::fs::read_dir(&dir).into_iter().flatten().flatten().map(|e| e.path()).collect();
+    let mut old: Vec<_> = std::fs::read_dir(&dir)
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|e| e.path())
+        .collect();
     old.sort();
     while old.len() >= 20 {
         let _ = std::fs::remove_file(old.remove(0));
     }
-    let secs = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    let secs = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
     let thread = std::thread::current();
     let report = format!(
         "Rhrome {version} crash report\nunix time: {secs}\nthread: {thread}\n\n{info}\n\nbacktrace:\n{bt}\n",
@@ -190,9 +202,16 @@ mod tests {
     #[test]
     fn parses_args() {
         let a = LaunchArgs::parse(
-            ["rhrome", "--private", "https://a/", "--profile", "Work", "--evil=1"]
-                .into_iter()
-                .map(String::from),
+            [
+                "rhrome",
+                "--private",
+                "https://a/",
+                "--profile",
+                "Work",
+                "--evil=1",
+            ]
+            .into_iter()
+            .map(String::from),
         );
         assert!(a.private);
         assert_eq!(a.urls, ["https://a/"]);

@@ -135,7 +135,8 @@ impl Storage {
 
     /// Reclaims space after large deletions.
     pub fn vacuum(&self) -> Result<()> {
-        self.conn.execute_batch("PRAGMA wal_checkpoint(TRUNCATE); VACUUM;")?;
+        self.conn
+            .execute_batch("PRAGMA wal_checkpoint(TRUNCATE); VACUUM;")?;
         Ok(())
     }
 }
@@ -201,7 +202,11 @@ mod tests {
             s.write_backup(&bak).unwrap();
         }
         let _ = std::fs::remove_file(dir.path().join("rhrome.db-wal"));
-        std::fs::write(&db, b"definitely not a sqlite database, just garbage bytes......").unwrap();
+        std::fs::write(
+            &db,
+            b"definitely not a sqlite database, just garbage bytes......",
+        )
+        .unwrap();
 
         let (s, outcome) = Storage::open(&db, &bak).unwrap();
         assert!(matches!(outcome, OpenOutcome::RestoredFromBackup { .. }));
@@ -212,9 +217,18 @@ mod tests {
     fn recreates_when_no_backup() {
         let dir = tempfile::tempdir().unwrap();
         let db = dir.path().join("rhrome.db");
-        std::fs::write(&db, b"garbage garbage garbage garbage garbage garbage garbage!!").unwrap();
+        std::fs::write(
+            &db,
+            b"garbage garbage garbage garbage garbage garbage garbage!!",
+        )
+        .unwrap();
         let (_s, outcome) = Storage::open(&db, &dir.path().join("none.bak")).unwrap();
-        assert!(matches!(outcome, OpenOutcome::RecreatedEmpty { corrupt_copy: Some(_) }));
+        assert!(matches!(
+            outcome,
+            OpenOutcome::RecreatedEmpty {
+                corrupt_copy: Some(_)
+            }
+        ));
     }
 
     #[test]

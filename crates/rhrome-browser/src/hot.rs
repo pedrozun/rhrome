@@ -13,7 +13,10 @@ use std::sync::Arc;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Role {
-    Tab { window: WindowId, tab: TabId },
+    Tab {
+        window: WindowId,
+        tab: TabId,
+    },
     Chrome(WindowId),
     Flyout(WindowId),
     /// An extension's popup page (see `ext_popup`).

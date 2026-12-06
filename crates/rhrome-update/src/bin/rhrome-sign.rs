@@ -13,9 +13,14 @@ use rhrome_update::{Manifest, sha256_hex};
 use std::path::Path;
 
 fn load_key(path: &str) -> SigningKey {
-    let text = std::fs::read_to_string(path).unwrap_or_else(|e| fail(&format!("cannot read key {path}: {e}")));
-    let bytes = BASE64_STANDARD.decode(text.trim()).unwrap_or_else(|_| fail("key file is not base64"));
-    let arr: [u8; 32] = bytes.try_into().unwrap_or_else(|_| fail("key must be 32 bytes"));
+    let text = std::fs::read_to_string(path)
+        .unwrap_or_else(|e| fail(&format!("cannot read key {path}: {e}")));
+    let bytes = BASE64_STANDARD
+        .decode(text.trim())
+        .unwrap_or_else(|_| fail("key file is not base64"));
+    let arr: [u8; 32] = bytes
+        .try_into()
+        .unwrap_or_else(|_| fail("key must be 32 bytes"));
     SigningKey::from_bytes(&arr)
 }
 
@@ -28,17 +33,21 @@ fn main() {
     let args: Vec<String> = std::env::args().collect();
     match args.get(1).map(String::as_str) {
         Some("keygen") => {
-            let path = args.get(2).unwrap_or_else(|| fail("usage: rhrome-sign keygen <file>"));
+            let path = args
+                .get(2)
+                .unwrap_or_else(|| fail("usage: rhrome-sign keygen <file>"));
             if Path::new(path).exists() {
                 fail("refusing to overwrite an existing key");
             }
             let mut seed = [0u8; 32];
-            getrandom::getrandom(&mut seed).unwrap_or_else(|e| fail(&format!("no randomness: {e}")));
+            getrandom::getrandom(&mut seed)
+                .unwrap_or_else(|e| fail(&format!("no randomness: {e}")));
             let key = SigningKey::from_bytes(&seed);
             if let Some(dir) = Path::new(path).parent() {
                 let _ = std::fs::create_dir_all(dir);
             }
-            std::fs::write(path, BASE64_STANDARD.encode(seed)).unwrap_or_else(|e| fail(&e.to_string()));
+            std::fs::write(path, BASE64_STANDARD.encode(seed))
+                .unwrap_or_else(|e| fail(&e.to_string()));
             println!("{}", BASE64_STANDARD.encode(key.verifying_key().to_bytes()));
         }
         Some("manifest") => {
@@ -46,25 +55,44 @@ fn main() {
                 fail("usage: rhrome-sign manifest <key> <installer> <version> <out-dir> [notes]");
             }
             let key = load_key(&args[2]);
-            let installer = std::fs::read(&args[3]).unwrap_or_else(|e| fail(&format!("cannot read installer: {e}")));
+            let installer = std::fs::read(&args[3])
+                .unwrap_or_else(|e| fail(&format!("cannot read installer: {e}")));
             let version = args[4].trim_start_matches('v').to_owned();
-            let file = Path::new(&args[3]).file_name().unwrap_or_default().to_string_lossy().into_owned();
+            let file = Path::new(&args[3])
+                .file_name()
+                .unwrap_or_default()
+                .to_string_lossy()
+                .into_owned();
+            // The release the installer is attached to: `v<version>`, or the fixed `beta` tag of the
+            // beta channel (RHROME_RELEASE_TAG=beta).
+            let tag = std::env::var("RHROME_RELEASE_TAG")
+                .ok()
+                .filter(|t| !t.trim().is_empty())
+                .unwrap_or_else(|| format!("v{version}"));
             let manifest = Manifest {
-                url: format!("https://github.com/pedrozun/rhrome/releases/download/v{version}/{file}"),
+                url: format!("https://github.com/pedrozun/rhrome/releases/download/{tag}/{file}"),
                 sha256: sha256_hex(&installer),
                 size: installer.len() as u64,
                 notes: args.get(6).cloned().unwrap_or_default(),
                 published: String::new(),
                 version,
             };
-            let json = serde_json::to_vec_pretty(&manifest).unwrap_or_else(|e| fail(&e.to_string()));
+            let json =
+                serde_json::to_vec_pretty(&manifest).unwrap_or_else(|e| fail(&e.to_string()));
             let sig = BASE64_STANDARD.encode(key.sign(&json).to_bytes());
             let out = Path::new(&args[5]);
             std::fs::create_dir_all(out).unwrap_or_else(|e| fail(&e.to_string()));
-            std::fs::write(out.join("rhrome-update.json"), &json).unwrap_or_else(|e| fail(&e.to_string()));
-            std::fs::write(out.join("rhrome-update.json.sig"), &sig).unwrap_or_else(|e| fail(&e.to_string()));
-            println!("signed manifest for {} ({} bytes, sha256 {})", manifest.version, manifest.size, manifest.sha256);
+            std::fs::write(out.join("rhrome-update.json"), &json)
+                .unwrap_or_else(|e| fail(&e.to_string()));
+            std::fs::write(out.join("rhrome-update.json.sig"), &sig)
+                .unwrap_or_else(|e| fail(&e.to_string()));
+            println!(
+                "signed manifest for {} ({} bytes, sha256 {})",
+                manifest.version, manifest.size, manifest.sha256
+            );
         }
-        _ => fail("usage: rhrome-sign keygen <file> | manifest <key> <installer> <version> <out-dir> [notes]"),
+        _ => fail(
+            "usage: rhrome-sign keygen <file> | manifest <key> <installer> <version> <out-dir> [notes]",
+        ),
     }
 }

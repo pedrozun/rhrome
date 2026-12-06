@@ -122,16 +122,34 @@ mod tests {
 
     #[test]
     fn maps_common_shortcuts() {
-        assert_eq!(map('T' as u32, true, false, false, false), Some(Shortcut::NewTab));
-        assert_eq!(map('T' as u32, true, true, false, false), Some(Shortcut::ReopenClosedTab));
-        assert_eq!(map(0x33, true, false, false, false), Some(Shortcut::SelectTab(3)));
-        assert_eq!(map(VK_LEFT, false, false, true, false), Some(Shortcut::Back));
+        assert_eq!(
+            map('T' as u32, true, false, false, false),
+            Some(Shortcut::NewTab)
+        );
+        assert_eq!(
+            map('T' as u32, true, true, false, false),
+            Some(Shortcut::ReopenClosedTab)
+        );
+        assert_eq!(
+            map(0x33, true, false, false, false),
+            Some(Shortcut::SelectTab(3))
+        );
+        assert_eq!(
+            map(VK_LEFT, false, false, true, false),
+            Some(Shortcut::Back)
+        );
         // Zoom in content is handled by the engine.
         assert_eq!(map(VK_OEM_PLUS, true, false, false, false), None);
-        assert_eq!(map(VK_OEM_PLUS, true, false, false, true), Some(Shortcut::ZoomIn));
+        assert_eq!(
+            map(VK_OEM_PLUS, true, false, false, true),
+            Some(Shortcut::ZoomIn)
+        );
         assert_eq!(map('F' as u32, true, false, false, false), None);
         // …but reset is Rhrome's, so it returns to the default zoom from Settings.
-        assert_eq!(map(0x30, true, false, false, false), Some(Shortcut::ZoomReset));
+        assert_eq!(
+            map(0x30, true, false, false, false),
+            Some(Shortcut::ZoomReset)
+        );
     }
 }
 
@@ -147,32 +165,188 @@ pub struct ActionDef {
 }
 
 pub const ACTIONS: &[ActionDef] = &[
-    ActionDef { id: "new_tab", group: "Tabs", label: "New tab", action: Shortcut::NewTab, defaults: &["Ctrl+T"] },
-    ActionDef { id: "close_tab", group: "Tabs", label: "Close tab", action: Shortcut::CloseTab, defaults: &["Ctrl+W", "Ctrl+F4"] },
-    ActionDef { id: "reopen_tab", group: "Tabs", label: "Reopen closed tab", action: Shortcut::ReopenClosedTab, defaults: &["Ctrl+Shift+T"] },
-    ActionDef { id: "next_tab", group: "Tabs", label: "Next tab", action: Shortcut::NextTab, defaults: &["Ctrl+Tab", "Ctrl+PgDn"] },
-    ActionDef { id: "prev_tab", group: "Tabs", label: "Previous tab", action: Shortcut::PrevTab, defaults: &["Ctrl+Shift+Tab", "Ctrl+PgUp"] },
-    ActionDef { id: "new_window", group: "Windows", label: "New window", action: Shortcut::NewWindow, defaults: &["Ctrl+N"] },
-    ActionDef { id: "new_private_window", group: "Windows", label: "New private window", action: Shortcut::NewPrivateWindow, defaults: &["Ctrl+Shift+N", "Ctrl+Shift+P"] },
-    ActionDef { id: "fullscreen", group: "Windows", label: "Full screen", action: Shortcut::Fullscreen, defaults: &["F11"] },
-    ActionDef { id: "back", group: "Navigation", label: "Back", action: Shortcut::Back, defaults: &["Alt+Left"] },
-    ActionDef { id: "forward", group: "Navigation", label: "Forward", action: Shortcut::Forward, defaults: &["Alt+Right"] },
-    ActionDef { id: "home", group: "Navigation", label: "Home page", action: Shortcut::Home, defaults: &["Alt+Home"] },
-    ActionDef { id: "reload", group: "Navigation", label: "Reload page", action: Shortcut::Reload, defaults: &["F5", "Ctrl+R"] },
-    ActionDef { id: "hard_reload", group: "Navigation", label: "Reload without cache", action: Shortcut::HardReload, defaults: &["Ctrl+F5", "Shift+F5", "Ctrl+Shift+R"] },
-    ActionDef { id: "media_toggle", group: "Media", label: "Play or pause music", action: Shortcut::MediaToggle, defaults: &["Ctrl+Alt+Space"] },
-    ActionDef { id: "media_next", group: "Media", label: "Next track", action: Shortcut::MediaNext, defaults: &["Ctrl+Alt+Right"] },
-    ActionDef { id: "media_prev", group: "Media", label: "Previous track", action: Shortcut::MediaPrev, defaults: &["Ctrl+Alt+Left"] },
-    ActionDef { id: "find", group: "Navigation", label: "Find on page", action: Shortcut::Find, defaults: &["Ctrl+F"] },
-    ActionDef { id: "find_next", group: "Navigation", label: "Next match", action: Shortcut::FindNext, defaults: &["F3", "Ctrl+G"] },
-    ActionDef { id: "find_prev", group: "Navigation", label: "Previous match", action: Shortcut::FindPrev, defaults: &["Shift+F3", "Ctrl+Shift+G"] },
-    ActionDef { id: "address_bar", group: "Navigation", label: "Address bar", action: Shortcut::FocusOmnibox, defaults: &["Ctrl+L", "Alt+D", "F6", "Ctrl+K", "Ctrl+E"] },
-    ActionDef { id: "bookmark_page", group: "Rhrome", label: "Bookmark this page", action: Shortcut::BookmarkPage, defaults: &["Ctrl+D"] },
-    ActionDef { id: "bookmarks_bar", group: "Rhrome", label: "Show or hide bookmarks bar", action: Shortcut::ToggleBookmarksBar, defaults: &["Ctrl+Shift+B"] },
-    ActionDef { id: "bookmarks", group: "Rhrome", label: "Bookmarks", action: Shortcut::Bookmarks, defaults: &["Ctrl+Shift+O"] },
-    ActionDef { id: "history", group: "Rhrome", label: "History", action: Shortcut::History, defaults: &["Ctrl+H"] },
-    ActionDef { id: "downloads", group: "Rhrome", label: "Downloads", action: Shortcut::Downloads, defaults: &["Ctrl+J"] },
-    ActionDef { id: "clear_data", group: "Rhrome", label: "Clear browsing data", action: Shortcut::ClearData, defaults: &["Ctrl+Shift+Delete"] },
+    ActionDef {
+        id: "new_tab",
+        group: "Tabs",
+        label: "New tab",
+        action: Shortcut::NewTab,
+        defaults: &["Ctrl+T"],
+    },
+    ActionDef {
+        id: "close_tab",
+        group: "Tabs",
+        label: "Close tab",
+        action: Shortcut::CloseTab,
+        defaults: &["Ctrl+W", "Ctrl+F4"],
+    },
+    ActionDef {
+        id: "reopen_tab",
+        group: "Tabs",
+        label: "Reopen closed tab",
+        action: Shortcut::ReopenClosedTab,
+        defaults: &["Ctrl+Shift+T"],
+    },
+    ActionDef {
+        id: "next_tab",
+        group: "Tabs",
+        label: "Next tab",
+        action: Shortcut::NextTab,
+        defaults: &["Ctrl+Tab", "Ctrl+PgDn"],
+    },
+    ActionDef {
+        id: "prev_tab",
+        group: "Tabs",
+        label: "Previous tab",
+        action: Shortcut::PrevTab,
+        defaults: &["Ctrl+Shift+Tab", "Ctrl+PgUp"],
+    },
+    ActionDef {
+        id: "new_window",
+        group: "Windows",
+        label: "New window",
+        action: Shortcut::NewWindow,
+        defaults: &["Ctrl+N"],
+    },
+    ActionDef {
+        id: "new_private_window",
+        group: "Windows",
+        label: "New private window",
+        action: Shortcut::NewPrivateWindow,
+        defaults: &["Ctrl+Shift+N", "Ctrl+Shift+P"],
+    },
+    ActionDef {
+        id: "fullscreen",
+        group: "Windows",
+        label: "Full screen",
+        action: Shortcut::Fullscreen,
+        defaults: &["F11"],
+    },
+    ActionDef {
+        id: "back",
+        group: "Navigation",
+        label: "Back",
+        action: Shortcut::Back,
+        defaults: &["Alt+Left"],
+    },
+    ActionDef {
+        id: "forward",
+        group: "Navigation",
+        label: "Forward",
+        action: Shortcut::Forward,
+        defaults: &["Alt+Right"],
+    },
+    ActionDef {
+        id: "home",
+        group: "Navigation",
+        label: "Home page",
+        action: Shortcut::Home,
+        defaults: &["Alt+Home"],
+    },
+    ActionDef {
+        id: "reload",
+        group: "Navigation",
+        label: "Reload page",
+        action: Shortcut::Reload,
+        defaults: &["F5", "Ctrl+R"],
+    },
+    ActionDef {
+        id: "hard_reload",
+        group: "Navigation",
+        label: "Reload without cache",
+        action: Shortcut::HardReload,
+        defaults: &["Ctrl+F5", "Shift+F5", "Ctrl+Shift+R"],
+    },
+    ActionDef {
+        id: "media_toggle",
+        group: "Media",
+        label: "Play or pause music",
+        action: Shortcut::MediaToggle,
+        defaults: &["Ctrl+Alt+Space"],
+    },
+    ActionDef {
+        id: "media_next",
+        group: "Media",
+        label: "Next track",
+        action: Shortcut::MediaNext,
+        defaults: &["Ctrl+Alt+Right"],
+    },
+    ActionDef {
+        id: "media_prev",
+        group: "Media",
+        label: "Previous track",
+        action: Shortcut::MediaPrev,
+        defaults: &["Ctrl+Alt+Left"],
+    },
+    ActionDef {
+        id: "find",
+        group: "Navigation",
+        label: "Find on page",
+        action: Shortcut::Find,
+        defaults: &["Ctrl+F"],
+    },
+    ActionDef {
+        id: "find_next",
+        group: "Navigation",
+        label: "Next match",
+        action: Shortcut::FindNext,
+        defaults: &["F3", "Ctrl+G"],
+    },
+    ActionDef {
+        id: "find_prev",
+        group: "Navigation",
+        label: "Previous match",
+        action: Shortcut::FindPrev,
+        defaults: &["Shift+F3", "Ctrl+Shift+G"],
+    },
+    ActionDef {
+        id: "address_bar",
+        group: "Navigation",
+        label: "Address bar",
+        action: Shortcut::FocusOmnibox,
+        defaults: &["Ctrl+L", "Alt+D", "F6", "Ctrl+K", "Ctrl+E"],
+    },
+    ActionDef {
+        id: "bookmark_page",
+        group: "Rhrome",
+        label: "Bookmark this page",
+        action: Shortcut::BookmarkPage,
+        defaults: &["Ctrl+D"],
+    },
+    ActionDef {
+        id: "bookmarks_bar",
+        group: "Rhrome",
+        label: "Show or hide bookmarks bar",
+        action: Shortcut::ToggleBookmarksBar,
+        defaults: &["Ctrl+Shift+B"],
+    },
+    ActionDef {
+        id: "bookmarks",
+        group: "Rhrome",
+        label: "Bookmarks",
+        action: Shortcut::Bookmarks,
+        defaults: &["Ctrl+Shift+O"],
+    },
+    ActionDef {
+        id: "history",
+        group: "Rhrome",
+        label: "History",
+        action: Shortcut::History,
+        defaults: &["Ctrl+H"],
+    },
+    ActionDef {
+        id: "downloads",
+        group: "Rhrome",
+        label: "Downloads",
+        action: Shortcut::Downloads,
+        defaults: &["Ctrl+J"],
+    },
+    ActionDef {
+        id: "clear_data",
+        group: "Rhrome",
+        label: "Clear browsing data",
+        action: Shortcut::ClearData,
+        defaults: &["Ctrl+Shift+Delete"],
+    },
 ];
 
 const CTRL: u8 = 1;
@@ -264,7 +438,14 @@ impl Bindings {
 
     /// The customisable table first; tab numbers, Escape, zoom in the browser UI and the
     /// keyboard's browser keys keep their fixed meaning.
-    pub fn lookup(&self, vk: u32, ctrl: bool, shift: bool, alt: bool, chrome_surface: bool) -> Option<Shortcut> {
+    pub fn lookup(
+        &self,
+        vk: u32,
+        ctrl: bool,
+        shift: bool,
+        alt: bool,
+        chrome_surface: bool,
+    ) -> Option<Shortcut> {
         let mods = (u8::from(ctrl) * CTRL) | (u8::from(shift) * SHIFT) | (u8::from(alt) * ALT);
         if let Some(s) = self.map.get(&(vk, mods)) {
             return Some(*s);
@@ -277,9 +458,16 @@ impl Bindings {
             _ => {}
         }
         let fixed = map(vk, ctrl, shift, alt, chrome_surface)?;
-        let browser_key = matches!(vk, VK_BROWSER_BACK | VK_BROWSER_FORWARD | VK_BROWSER_REFRESH | VK_BROWSER_HOME);
+        let browser_key = matches!(
+            vk,
+            VK_BROWSER_BACK | VK_BROWSER_FORWARD | VK_BROWSER_REFRESH | VK_BROWSER_HOME
+        );
         match fixed {
-            Shortcut::SelectTab(_) | Shortcut::Escape | Shortcut::ZoomIn | Shortcut::ZoomOut | Shortcut::ZoomReset => Some(fixed),
+            Shortcut::SelectTab(_)
+            | Shortcut::Escape
+            | Shortcut::ZoomIn
+            | Shortcut::ZoomOut
+            | Shortcut::ZoomReset => Some(fixed),
             _ if browser_key => Some(fixed),
             _ => None,
         }
@@ -293,11 +481,26 @@ mod binding_tests {
     #[test]
     fn defaults_match_the_classic_table() {
         let b = Bindings::build(&Default::default());
-        assert_eq!(b.lookup('T' as u32, true, false, false, false), Some(Shortcut::NewTab));
-        assert_eq!(b.lookup('T' as u32, true, true, false, false), Some(Shortcut::ReopenClosedTab));
-        assert_eq!(b.lookup(VK_LEFT, false, false, true, false), Some(Shortcut::Back));
-        assert_eq!(b.lookup(0x33, true, false, false, false), Some(Shortcut::SelectTab(3)));
-        assert_eq!(b.lookup(VK_OEM_PLUS, true, false, false, true), Some(Shortcut::ZoomIn));
+        assert_eq!(
+            b.lookup('T' as u32, true, false, false, false),
+            Some(Shortcut::NewTab)
+        );
+        assert_eq!(
+            b.lookup('T' as u32, true, true, false, false),
+            Some(Shortcut::ReopenClosedTab)
+        );
+        assert_eq!(
+            b.lookup(VK_LEFT, false, false, true, false),
+            Some(Shortcut::Back)
+        );
+        assert_eq!(
+            b.lookup(0x33, true, false, false, false),
+            Some(Shortcut::SelectTab(3))
+        );
+        assert_eq!(
+            b.lookup(VK_OEM_PLUS, true, false, false, true),
+            Some(Shortcut::ZoomIn)
+        );
     }
 
     #[test]
@@ -306,7 +509,10 @@ mod binding_tests {
         o.insert("new_tab".to_string(), vec!["Ctrl+Shift+Y".to_string()]);
         let b = Bindings::build(&o);
         assert_eq!(b.lookup('T' as u32, true, false, false, false), None);
-        assert_eq!(b.lookup('Y' as u32, true, true, false, false), Some(Shortcut::NewTab));
+        assert_eq!(
+            b.lookup('Y' as u32, true, true, false, false),
+            Some(Shortcut::NewTab)
+        );
     }
 
     #[test]

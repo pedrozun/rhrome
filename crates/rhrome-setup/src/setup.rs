@@ -3,7 +3,9 @@
 
 use std::path::{Path, PathBuf};
 use windows::Win32::Foundation::{CloseHandle, WAIT_OBJECT_0};
-use windows::Win32::Storage::FileSystem::{MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH, MoveFileExW};
+use windows::Win32::Storage::FileSystem::{
+    MOVEFILE_REPLACE_EXISTING, MOVEFILE_WRITE_THROUGH, MoveFileExW,
+};
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, IPersistFile};
 use windows::Win32::System::Registry::*;
 use windows::Win32::System::Threading::{OpenProcess, PROCESS_SYNCHRONIZE, WaitForSingleObject};
@@ -19,7 +21,15 @@ const CLIENT_KEY: &str = r"Software\Clients\StartMenuInternet\Rhrome";
 /// Files setup puts into the install folder (plus temporary `.new` copies). Uninstall removes
 /// exactly these and then the folder only if it is empty, so choosing a folder that already
 /// holds other files can never lose them.
-const OWNED_FILES: &[&str] = &["rhrome.exe", "rhrome.new", "rhrome.prev", "uninstall.exe", "uninstall.new", "update-pending", "update-failed"];
+const OWNED_FILES: &[&str] = &[
+    "rhrome.exe",
+    "rhrome.new",
+    "rhrome.prev",
+    "uninstall.exe",
+    "uninstall.new",
+    "update-pending",
+    "update-failed",
+];
 
 pub fn payload_len() -> usize {
     PAYLOAD.len()
@@ -129,12 +139,17 @@ fn known_folder(id: &windows_core::GUID) -> PathBuf {
 }
 
 pub fn default_install_dir() -> PathBuf {
-    known_folder(&FOLDERID_LocalAppData).join("Programs").join("Rhrome")
+    known_folder(&FOLDERID_LocalAppData)
+        .join("Programs")
+        .join("Rhrome")
 }
 
 /// A chosen folder gets its own "Rhrome" subfolder unless it already is one.
 pub fn normalize_install_dir(chosen: &Path) -> PathBuf {
-    if chosen.file_name().is_some_and(|n| n.eq_ignore_ascii_case("rhrome")) {
+    if chosen
+        .file_name()
+        .is_some_and(|n| n.eq_ignore_ascii_case("rhrome"))
+    {
         chosen.to_path_buf()
     } else {
         chosen.join("Rhrome")
@@ -145,7 +160,11 @@ pub fn normalize_install_dir(chosen: &Path) -> PathBuf {
 pub fn uninstall_dir() -> PathBuf {
     if let Ok(me) = std::env::current_exe() {
         if let Some(dir) = me.parent() {
-            if dir.join("rhrome.exe").exists() || me.file_name().is_some_and(|n| n.eq_ignore_ascii_case("uninstall.exe")) {
+            if dir.join("rhrome.exe").exists()
+                || me
+                    .file_name()
+                    .is_some_and(|n| n.eq_ignore_ascii_case("uninstall.exe"))
+            {
                 return dir.to_path_buf();
             }
         }
@@ -162,7 +181,9 @@ pub fn desktop_link() -> PathBuf {
 }
 
 pub fn user_data_dir() -> PathBuf {
-    known_folder(&FOLDERID_LocalAppData).join("Rhrome").join("Rhrome")
+    known_folder(&FOLDERID_LocalAppData)
+        .join("Rhrome")
+        .join("Rhrome")
 }
 
 // ───────────────────────────── Registry ─────────────────────────────
@@ -171,13 +192,29 @@ fn reg_set(path: &str, name: Option<&str>, value: &str) -> Result<(), String> {
     // SAFETY: standard registry calls with valid strings and buffers.
     unsafe {
         let mut key = HKEY::default();
-        RegCreateKeyExW(HKEY_CURRENT_USER, &HSTRING::from(path), None, None, REG_OPTION_NON_VOLATILE, KEY_WRITE, None, &mut key, None)
-            .ok()
-            .map_err(|e| format!("registry {path}: {e}"))?;
+        RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(path),
+            None,
+            None,
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            None,
+            &mut key,
+            None,
+        )
+        .ok()
+        .map_err(|e| format!("registry {path}: {e}"))?;
         let wide: Vec<u16> = value.encode_utf16().chain(std::iter::once(0)).collect();
         let bytes = std::slice::from_raw_parts(wide.as_ptr().cast::<u8>(), wide.len() * 2);
         let name = name.map(HSTRING::from);
-        let r = RegSetValueExW(key, name.as_ref().map_or(PCWSTR::null(), |n| PCWSTR(n.as_ptr())), None, REG_SZ, Some(bytes));
+        let r = RegSetValueExW(
+            key,
+            name.as_ref().map_or(PCWSTR::null(), |n| PCWSTR(n.as_ptr())),
+            None,
+            REG_SZ,
+            Some(bytes),
+        );
         let _ = RegCloseKey(key);
         r.ok().map_err(|e| format!("registry {path}: {e}"))
     }
@@ -187,8 +224,26 @@ fn reg_set_dword(path: &str, name: &str, value: u32) {
     // SAFETY: as above.
     unsafe {
         let mut key = HKEY::default();
-        if RegCreateKeyExW(HKEY_CURRENT_USER, &HSTRING::from(path), None, None, REG_OPTION_NON_VOLATILE, KEY_WRITE, None, &mut key, None).is_ok() {
-            let _ = RegSetValueExW(key, &HSTRING::from(name), None, REG_DWORD, Some(&value.to_le_bytes()));
+        if RegCreateKeyExW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(path),
+            None,
+            None,
+            REG_OPTION_NON_VOLATILE,
+            KEY_WRITE,
+            None,
+            &mut key,
+            None,
+        )
+        .is_ok()
+        {
+            let _ = RegSetValueExW(
+                key,
+                &HSTRING::from(name),
+                None,
+                REG_DWORD,
+                Some(&value.to_le_bytes()),
+            );
             let _ = RegCloseKey(key);
         }
     }
@@ -199,7 +254,15 @@ pub fn reg_dword(path: &str, name: &str) -> Option<u32> {
     let mut size = 4u32;
     // SAFETY: RegGetValueW writes at most `size` bytes into `value`.
     let r = unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(path), &HSTRING::from(name), RRF_RT_REG_DWORD, None, Some((&raw mut value).cast()), Some(&mut size))
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(path),
+            &HSTRING::from(name),
+            RRF_RT_REG_DWORD,
+            None,
+            Some((&raw mut value).cast()),
+            Some(&mut size),
+        )
     };
     r.is_ok().then_some(value)
 }
@@ -209,7 +272,15 @@ fn reg_string(path: &str, name: &str) -> Option<String> {
     let mut size = (buf.len() * 2) as u32;
     // SAFETY: RegGetValueW writes at most `size` bytes into `buf`.
     let r = unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, &HSTRING::from(path), &HSTRING::from(name), RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr().cast()), Some(&mut size))
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(path),
+            &HSTRING::from(name),
+            RRF_RT_REG_SZ,
+            None,
+            Some(buf.as_mut_ptr().cast()),
+            Some(&mut size),
+        )
     };
     if r.is_err() {
         return None;
@@ -229,7 +300,15 @@ fn reg_delete_value(path: &str, name: &str) {
     // SAFETY: as above.
     unsafe {
         let mut key = HKEY::default();
-        if RegOpenKeyExW(HKEY_CURRENT_USER, &HSTRING::from(path), None, KEY_WRITE, &mut key).is_ok() {
+        if RegOpenKeyExW(
+            HKEY_CURRENT_USER,
+            &HSTRING::from(path),
+            None,
+            KEY_WRITE,
+            &mut key,
+        )
+        .is_ok()
+        {
             let _ = RegDeleteValueW(key, &HSTRING::from(name));
             let _ = RegCloseKey(key);
         }
@@ -239,7 +318,9 @@ fn reg_delete_value(path: &str, name: &str) {
 /// Installed version and folder, if Rhrome is installed for this user.
 pub fn installed() -> Option<(String, PathBuf)> {
     // A leftover entry whose program is gone (deleted by hand) does not count.
-    let dir = reg_string(UNINSTALL_KEY, "InstallLocation").map(PathBuf::from).filter(|d| d.join("rhrome.exe").exists())?;
+    let dir = reg_string(UNINSTALL_KEY, "InstallLocation")
+        .map(PathBuf::from)
+        .filter(|d| d.join("rhrome.exe").exists())?;
     let version = reg_string(UNINSTALL_KEY, "DisplayVersion").unwrap_or_default();
     Some((version, dir))
 }
@@ -250,7 +331,10 @@ fn register(dir: &Path, exe: &Path, uninstaller: &Path) -> Result<(), String> {
     let icon = format!("{exe_s},0");
     let open = format!("\"{exe_s}\" \"%1\"");
 
-    for (class, desc) in [("RhromeURL", "Rhrome URL"), ("RhromeHTML", "Rhrome HTML Document")] {
+    for (class, desc) in [
+        ("RhromeURL", "Rhrome URL"),
+        ("RhromeHTML", "Rhrome HTML Document"),
+    ] {
         let base = format!(r"Software\Classes\{class}");
         reg_set(&base, None, desc)?;
         reg_set(&base, Some("FriendlyTypeName"), desc)?;
@@ -262,16 +346,32 @@ fn register(dir: &Path, exe: &Path, uninstaller: &Path) -> Result<(), String> {
     }
     reg_set(CLIENT_KEY, None, "Rhrome")?;
     reg_set(&format!(r"{CLIENT_KEY}\DefaultIcon"), None, &icon)?;
-    reg_set(&format!(r"{CLIENT_KEY}\shell\open\command"), None, &format!("\"{exe_s}\""))?;
+    reg_set(
+        &format!(r"{CLIENT_KEY}\shell\open\command"),
+        None,
+        &format!("\"{exe_s}\""),
+    )?;
     let caps = format!(r"{CLIENT_KEY}\Capabilities");
     reg_set(&caps, Some("ApplicationName"), "Rhrome")?;
-    reg_set(&caps, Some("ApplicationDescription"), "Rhrome – a fast, privacy-focused browser")?;
+    reg_set(
+        &caps,
+        Some("ApplicationDescription"),
+        "Rhrome – a fast, privacy-focused browser",
+    )?;
     reg_set(&caps, Some("ApplicationIcon"), &icon)?;
     for scheme in ["http", "https"] {
-        reg_set(&format!(r"{caps}\URLAssociations"), Some(scheme), "RhromeURL")?;
+        reg_set(
+            &format!(r"{caps}\URLAssociations"),
+            Some(scheme),
+            "RhromeURL",
+        )?;
     }
     for ext in [".htm", ".html", ".xhtml", ".svg", ".pdf"] {
-        reg_set(&format!(r"{caps}\FileAssociations"), Some(ext), "RhromeHTML")?;
+        reg_set(
+            &format!(r"{caps}\FileAssociations"),
+            Some(ext),
+            "RhromeHTML",
+        )?;
     }
     reg_set(r"Software\RegisteredApplications", Some("Rhrome"), &caps)?;
 
@@ -279,13 +379,33 @@ fn register(dir: &Path, exe: &Path, uninstaller: &Path) -> Result<(), String> {
     reg_set(UNINSTALL_KEY, Some("DisplayVersion"), VERSION)?;
     reg_set(UNINSTALL_KEY, Some("Publisher"), "Rhrome")?;
     reg_set(UNINSTALL_KEY, Some("DisplayIcon"), &icon)?;
-    reg_set(UNINSTALL_KEY, Some("InstallLocation"), &dir.to_string_lossy())?;
-    reg_set(UNINSTALL_KEY, Some("URLInfoAbout"), "https://github.com/pedrozun/rhrome")?;
-    reg_set(UNINSTALL_KEY, Some("UninstallString"), &format!("\"{}\" --uninstall", uninstaller.to_string_lossy()))?;
-    reg_set(UNINSTALL_KEY, Some("QuietUninstallString"), &format!("\"{}\" --uninstall /S", uninstaller.to_string_lossy()))?;
+    reg_set(
+        UNINSTALL_KEY,
+        Some("InstallLocation"),
+        &dir.to_string_lossy(),
+    )?;
+    reg_set(
+        UNINSTALL_KEY,
+        Some("URLInfoAbout"),
+        "https://github.com/pedrozun/rhrome",
+    )?;
+    reg_set(
+        UNINSTALL_KEY,
+        Some("UninstallString"),
+        &format!("\"{}\" --uninstall", uninstaller.to_string_lossy()),
+    )?;
+    reg_set(
+        UNINSTALL_KEY,
+        Some("QuietUninstallString"),
+        &format!("\"{}\" --uninstall /S", uninstaller.to_string_lossy()),
+    )?;
     reg_set_dword(UNINSTALL_KEY, "NoModify", 1);
     reg_set_dword(UNINSTALL_KEY, "NoRepair", 1);
-    reg_set_dword(UNINSTALL_KEY, "EstimatedSize", (PAYLOAD.len() / 1024) as u32);
+    reg_set_dword(
+        UNINSTALL_KEY,
+        "EstimatedSize",
+        (PAYLOAD.len() / 1024) as u32,
+    );
     // SAFETY: notifies Explorer that associations changed.
     unsafe { SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, None, None) };
     Ok(())
@@ -306,11 +426,21 @@ fn unregister() {
 fn create_shortcut(link: &Path, target: &Path) -> Result<(), String> {
     // SAFETY: standard IShellLinkW usage; COM is initialised by the caller's thread.
     unsafe {
-        let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_APARTMENTTHREADED);
-        let shell: IShellLinkW = CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).map_err(|e| e.to_string())?;
-        shell.SetPath(&HSTRING::from(target.as_os_str())).map_err(|e| e.to_string())?;
-        shell.SetDescription(&HSTRING::from("Rhrome")).map_err(|e| e.to_string())?;
-        shell.SetIconLocation(&HSTRING::from(target.as_os_str()), 0).map_err(|e| e.to_string())?;
+        let _ = windows::Win32::System::Com::CoInitializeEx(
+            None,
+            windows::Win32::System::Com::COINIT_APARTMENTTHREADED,
+        );
+        let shell: IShellLinkW =
+            CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER).map_err(|e| e.to_string())?;
+        shell
+            .SetPath(&HSTRING::from(target.as_os_str()))
+            .map_err(|e| e.to_string())?;
+        shell
+            .SetDescription(&HSTRING::from("Rhrome"))
+            .map_err(|e| e.to_string())?;
+        shell
+            .SetIconLocation(&HSTRING::from(target.as_os_str()), 0)
+            .map_err(|e| e.to_string())?;
         if let Some(dir) = target.parent() {
             let _ = shell.SetWorkingDirectory(&HSTRING::from(dir.as_os_str()));
         }
@@ -318,7 +448,8 @@ fn create_shortcut(link: &Path, target: &Path) -> Result<(), String> {
         if let Some(parent) = link.parent() {
             let _ = std::fs::create_dir_all(parent);
         }
-        file.Save(&HSTRING::from(link.as_os_str()), true).map_err(|e| e.to_string())
+        file.Save(&HSTRING::from(link.as_os_str()), true)
+            .map_err(|e| e.to_string())
     }
 }
 
@@ -329,7 +460,11 @@ fn replace_file(dest: &Path, bytes: &[u8]) -> Result<(), String> {
     for attempt in 0..32 {
         // SAFETY: valid paths; MOVEFILE_REPLACE_EXISTING overwrites the old executable.
         let moved = unsafe {
-            MoveFileExW(&HSTRING::from(tmp.as_os_str()), &HSTRING::from(dest.as_os_str()), MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)
+            MoveFileExW(
+                &HSTRING::from(tmp.as_os_str()),
+                &HSTRING::from(dest.as_os_str()),
+                MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH,
+            )
         };
         if moved.is_ok() {
             return Ok(());
@@ -429,7 +564,9 @@ pub fn install(dir: &Path, desktop: bool, progress: &dyn Fn(u32, &str)) -> Resul
 }
 
 fn same_dir(a: &Path, b: &Path) -> bool {
-    a.to_string_lossy().trim_end_matches('\\').eq_ignore_ascii_case(b.to_string_lossy().trim_end_matches('\\'))
+    a.to_string_lossy()
+        .trim_end_matches('\\')
+        .eq_ignore_ascii_case(b.to_string_lossy().trim_end_matches('\\'))
 }
 
 /// Removes Rhrome from `dir`. The running uninstaller and the then-empty folder are deleted
@@ -458,14 +595,21 @@ pub fn uninstall(dir: &Path, remove_data: bool) -> Result<(), String> {
 /// Deletes the setup window's temporary WebView2 folder once this process has exited.
 pub fn cleanup_later(path: &Path) {
     if path.exists() {
-        run_hidden(&format!("ping 127.0.0.1 -n 4 > nul & rmdir /s /q \"{}\"", path.display()));
+        run_hidden(&format!(
+            "ping 127.0.0.1 -n 4 > nul & rmdir /s /q \"{}\"",
+            path.display()
+        ));
     }
 }
 
 fn run_hidden(cmd: &str) {
     use std::os::windows::process::CommandExt;
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    let _ = std::process::Command::new("cmd").arg("/c").raw_arg(cmd).creation_flags(CREATE_NO_WINDOW).spawn();
+    let _ = std::process::Command::new("cmd")
+        .arg("/c")
+        .raw_arg(cmd)
+        .creation_flags(CREATE_NO_WINDOW)
+        .spawn();
 }
 
 pub fn launch(exe: &Path) {
@@ -479,7 +623,14 @@ pub fn launch(exe: &Path) {
 pub fn open_default_apps() {
     // SAFETY: opening a Settings URI.
     unsafe {
-        ShellExecuteW(None, &HSTRING::from("open"), &HSTRING::from("ms-settings:defaultapps?registeredAppUser=Rhrome"), PCWSTR::null(), PCWSTR::null(), SW_SHOWNORMAL);
+        ShellExecuteW(
+            None,
+            &HSTRING::from("open"),
+            &HSTRING::from("ms-settings:defaultapps?registeredAppUser=Rhrome"),
+            PCWSTR::null(),
+            PCWSTR::null(),
+            SW_SHOWNORMAL,
+        );
     }
 }
 

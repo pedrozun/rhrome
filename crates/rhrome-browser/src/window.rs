@@ -15,7 +15,8 @@ use std::collections::HashMap;
 use std::time::Instant;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::Graphics::Gdi::{
-    BeginPaint, CreateSolidBrush, DeleteObject, EndPaint, FillRect, HBRUSH, PAINTSTRUCT, ScreenToClient,
+    BeginPaint, CreateSolidBrush, DeleteObject, EndPaint, FillRect, HBRUSH, PAINTSTRUCT,
+    ScreenToClient,
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::HiDpi::GetSystemMetricsForDpi;
@@ -179,7 +180,9 @@ impl BrowserWindow {
     }
 
     pub fn active_view(&self) -> Option<View> {
-        self.active_tab().and_then(|t| self.tabs.get(&t)).and_then(|t| t.view.clone())
+        self.active_tab()
+            .and_then(|t| self.tabs.get(&t))
+            .and_then(|t| t.view.clone())
     }
 
     pub fn is_maximized(&self) -> bool {
@@ -192,7 +195,11 @@ impl BrowserWindow {
         if !self.side_tabs || !self.sidebar_ready || self.fullscreen.active() {
             return 0;
         }
-        let css = if self.sidebar_collapsed { SIDEBAR_COLLAPSED } else { self.sidebar_width };
+        let css = if self.sidebar_collapsed {
+            SIDEBAR_COLLAPSED
+        } else {
+            self.sidebar_width
+        };
         (css * dpi_scale(self.hwnd)).round() as i32
     }
 
@@ -202,15 +209,29 @@ impl BrowserWindow {
         let scale = dpi_scale(self.hwnd);
         let fullscreen = self.fullscreen.active();
         let top = 0;
-        let chrome_px = if fullscreen { 0 } else { (self.chrome_height * scale).round() as i32 };
+        let chrome_px = if fullscreen {
+            0
+        } else {
+            (self.chrome_height * scale).round() as i32
+        };
         if let Some(chrome) = &self.chrome {
             chrome.set_visible(!fullscreen && self.chrome_ready);
-            chrome.set_bounds(RECT { left: 0, top, right: rc.right, bottom: top + chrome_px });
+            chrome.set_bounds(RECT {
+                left: 0,
+                top,
+                right: rc.right,
+                bottom: top + chrome_px,
+            });
         }
         let side = self.sidebar_px();
         if let Some(sidebar) = &self.sidebar {
             sidebar.set_visible(side > 0);
-            sidebar.set_bounds(RECT { left: 0, top: top + chrome_px, right: side, bottom: rc.bottom });
+            sidebar.set_bounds(RECT {
+                left: 0,
+                top: top + chrome_px,
+                right: side,
+                bottom: rc.bottom,
+            });
         }
         if let Some(tab) = self.active_tab() {
             if let Some(view) = self.tabs.get(&tab).and_then(|t| t.view.clone()) {
@@ -235,9 +256,19 @@ impl BrowserWindow {
         let gap = (SPLIT_GAP * dpi_scale(self.hwnd)).round() as i32;
         let width = (c.right - c.left - gap).max(2);
         let lw = ((f64::from(width)) * s.ratio).round() as i32;
-        let left = RECT { right: c.left + lw, ..c };
-        let right = RECT { left: c.left + lw + gap, ..c };
-        let divider = RECT { left: left.right, right: right.left, ..c };
+        let left = RECT {
+            right: c.left + lw,
+            ..c
+        };
+        let right = RECT {
+            left: c.left + lw + gap,
+            ..c
+        };
+        let divider = RECT {
+            left: left.right,
+            right: right.left,
+            ..c
+        };
         Some((left, right, divider))
     }
 
@@ -276,7 +307,10 @@ impl BrowserWindow {
 
     /// The point (client coordinates) is on the split divider.
     pub fn on_divider(&self, x: i32, y: i32) -> bool {
-        self.split_visible() && self.split_rects().is_some_and(|(_, _, d)| x >= d.left - 2 && x <= d.right + 2 && y >= d.top && y <= d.bottom)
+        self.split_visible()
+            && self.split_rects().is_some_and(|(_, _, d)| {
+                x >= d.left - 2 && x <= d.right + 2 && y >= d.top && y <= d.bottom
+            })
     }
 
     /// Dragging the divider to `x` (client coordinates) sets the split ratio.
@@ -292,9 +326,18 @@ impl BrowserWindow {
     pub fn content_rect(&self) -> RECT {
         let rc = win::client_rect(self.hwnd);
         let scale = dpi_scale(self.hwnd);
-        let chrome_px = if self.fullscreen.active() { 0 } else { (self.chrome_height * scale).round() as i32 };
+        let chrome_px = if self.fullscreen.active() {
+            0
+        } else {
+            (self.chrome_height * scale).round() as i32
+        };
         let top = chrome_px;
-        RECT { left: self.sidebar_px(), top, right: rc.right, bottom: rc.bottom }
+        RECT {
+            left: self.sidebar_px(),
+            top,
+            right: rc.right,
+            bottom: rc.bottom,
+        }
     }
 
     pub fn post_chrome(&self, json: &str) {
@@ -337,7 +380,8 @@ impl BrowserWindow {
                     ..Default::default()
                 };
                 let _ = windows::Win32::Graphics::Gdi::GetMonitorInfoW(monitor, &mut mi);
-                let style = self.fullscreen.saved_style & !((WS_CAPTION.0 | WS_THICKFRAME.0) as isize);
+                let style =
+                    self.fullscreen.saved_style & !((WS_CAPTION.0 | WS_THICKFRAME.0) as isize);
                 SetWindowLongPtrW(self.hwnd, GWL_STYLE, style);
                 let r = mi.rcMonitor;
                 let _ = SetWindowPos(
@@ -376,7 +420,8 @@ pub fn register_class() {
     // SAFETY: class registration with a static window procedure.
     unsafe {
         let instance = GetModuleHandleW(None).unwrap_or_default();
-        let icon = LoadIconW(Some(instance.into()), windows_core::PCWSTR(1 as _)).unwrap_or_default();
+        let icon =
+            LoadIconW(Some(instance.into()), windows_core::PCWSTR(1 as _)).unwrap_or_default();
         let class = WNDCLASSEXW {
             cbSize: size_of::<WNDCLASSEXW>() as u32,
             style: CS_HREDRAW | CS_VREDRAW | CS_DBLCLKS,
@@ -389,13 +434,20 @@ pub fn register_class() {
             ..Default::default()
         };
         let name = wide(CLASS);
-        let class = WNDCLASSEXW { lpszClassName: windows_core::PCWSTR(name.as_ptr()), ..class };
+        let class = WNDCLASSEXW {
+            lpszClassName: windows_core::PCWSTR(name.as_ptr()),
+            ..class
+        };
         RegisterClassExW(&class);
     }
 }
 
 /// Creates the native window (hidden until the first layout).
-pub fn create_native(id: WindowId, title: &str, placement: Option<(i32, i32, i32, i32, bool)>) -> HWND {
+pub fn create_native(
+    id: WindowId,
+    title: &str,
+    placement: Option<(i32, i32, i32, i32, bool)>,
+) -> HWND {
     // SAFETY: CreateWindowExW with a registered class; the id is stored for routing.
     unsafe {
         let instance = GetModuleHandleW(None).unwrap_or_default();
@@ -423,7 +475,15 @@ pub fn create_native(id: WindowId, title: &str, placement: Option<(i32, i32, i32
         .unwrap_or_default();
         SetWindowLongPtrW(hwnd, GWLP_USERDATA, id.0 as isize);
         // Force WM_NCCALCSIZE so the custom frame takes effect immediately.
-        let _ = SetWindowPos(hwnd, None, 0, 0, 0, 0, SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER);
+        let _ = SetWindowPos(
+            hwnd,
+            None,
+            0,
+            0,
+            0,
+            0,
+            SWP_FRAMECHANGED | SWP_NOMOVE | SWP_NOSIZE | SWP_NOZORDER,
+        );
         hwnd
     }
 }
@@ -431,7 +491,14 @@ pub fn create_native(id: WindowId, title: &str, placement: Option<(i32, i32, i32
 pub fn show_native(hwnd: HWND, maximized: bool) {
     // SAFETY: valid window handle.
     unsafe {
-        let _ = ShowWindow(hwnd, if maximized { SW_SHOWMAXIMIZED } else { SW_SHOWNORMAL });
+        let _ = ShowWindow(
+            hwnd,
+            if maximized {
+                SW_SHOWMAXIMIZED
+            } else {
+                SW_SHOWNORMAL
+            },
+        );
         let _ = windows::Win32::Graphics::Gdi::UpdateWindow(hwnd);
         let _ = SetForegroundWindow(hwnd);
     }
@@ -488,7 +555,8 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                 params.rgrc[0].top = original_top;
                 if IsZoomed(hwnd).as_bool() {
                     let dpi = windows::Win32::UI::HiDpi::GetDpiForWindow(hwnd);
-                    let frame = GetSystemMetricsForDpi(SM_CYFRAME, dpi) + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+                    let frame = GetSystemMetricsForDpi(SM_CYFRAME, dpi)
+                        + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
                     params.rgrc[0].top += frame;
                 }
                 return r;
@@ -524,7 +592,12 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                 })
                 .unwrap_or(([0x14, 0x1a, 0x22], false));
                 let brush = if mica {
-                    HBRUSH(windows::Win32::Graphics::Gdi::GetStockObject(windows::Win32::Graphics::Gdi::BLACK_BRUSH).0)
+                    HBRUSH(
+                        windows::Win32::Graphics::Gdi::GetStockObject(
+                            windows::Win32::Graphics::Gdi::BLACK_BRUSH,
+                        )
+                        .0,
+                    )
                 } else {
                     frame_brush(rgb)
                 };
@@ -538,7 +611,11 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                 let mut pt = POINT::default();
                 let _ = GetCursorPos(&mut pt);
                 let _ = ScreenToClient(hwnd, &mut pt);
-                let on = id.and_then(|i| app::with(|a| a.window(i).is_some_and(|w| w.on_divider(pt.x, pt.y)))).unwrap_or(false);
+                let on = id
+                    .and_then(|i| {
+                        app::with(|a| a.window(i).is_some_and(|w| w.on_divider(pt.x, pt.y)))
+                    })
+                    .unwrap_or(false);
                 if on {
                     let _ = SetCursor(LoadCursorW(None, IDC_SIZEWE).ok());
                     return LRESULT(1);
@@ -546,14 +623,21 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                 return DefWindowProcW(hwnd, msg, wparam, lparam);
             }
             WM_LBUTTONDOWN => {
-                let (x, y) = ((lparam.0 & 0xffff) as i16 as i32, ((lparam.0 >> 16) & 0xffff) as i16 as i32);
-                let started = id.and_then(|i| app::with(|a| match a.window_mut(i) {
-                    Some(w) if w.on_divider(x, y) => {
-                        w.split_drag = true;
-                        true
-                    }
-                    _ => false,
-                })).unwrap_or(false);
+                let (x, y) = (
+                    (lparam.0 & 0xffff) as i16 as i32,
+                    ((lparam.0 >> 16) & 0xffff) as i16 as i32,
+                );
+                let started = id
+                    .and_then(|i| {
+                        app::with(|a| match a.window_mut(i) {
+                            Some(w) if w.on_divider(x, y) => {
+                                w.split_drag = true;
+                                true
+                            }
+                            _ => false,
+                        })
+                    })
+                    .unwrap_or(false);
                 if started {
                     let _ = windows::Win32::UI::Input::KeyboardAndMouse::SetCapture(hwnd);
                 }
@@ -632,7 +716,9 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
             }
             WM_CLOSE => {
                 if let Some(id) = id {
-                    queue::push(Queued::WithApp(Box::new(move |a| a.request_close_window(id))));
+                    queue::push(Queued::WithApp(Box::new(move |a| {
+                        a.request_close_window(id)
+                    })));
                 }
                 return LRESULT(0);
             }
@@ -667,7 +753,13 @@ pub fn placement(hwnd: HWND) -> (i32, i32, i32, i32, bool) {
         let _ = GetWindowPlacement(hwnd, &mut wp);
     }
     let r = wp.rcNormalPosition;
-    (r.left, r.top, r.right - r.left, r.bottom - r.top, wp.showCmd == SW_SHOWMAXIMIZED.0 as u32)
+    (
+        r.left,
+        r.top,
+        r.right - r.left,
+        r.bottom - r.top,
+        wp.showCmd == SW_SHOWMAXIMIZED.0 as u32,
+    )
 }
 
 pub fn window_action(hwnd: HWND, action: rhrome_ui::protocol::WindowAction) {
@@ -679,7 +771,14 @@ pub fn window_action(hwnd: HWND, action: rhrome_ui::protocol::WindowAction) {
                 let _ = ShowWindow(hwnd, SW_MINIMIZE);
             }
             WindowAction::Maximize => {
-                let _ = ShowWindow(hwnd, if IsZoomed(hwnd).as_bool() { SW_RESTORE } else { SW_MAXIMIZE });
+                let _ = ShowWindow(
+                    hwnd,
+                    if IsZoomed(hwnd).as_bool() {
+                        SW_RESTORE
+                    } else {
+                        SW_MAXIMIZE
+                    },
+                );
             }
             WindowAction::Close => {
                 let _ = PostMessageW(Some(hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));

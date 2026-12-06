@@ -5,7 +5,8 @@ use std::sync::mpsc;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{
     CoreWebView2CustomSchemeRegistration, CoreWebView2EnvironmentOptions,
-    CreateCoreWebView2CompositionControllerCompletedHandler, CreateCoreWebView2EnvironmentCompletedHandler,
+    CreateCoreWebView2CompositionControllerCompletedHandler,
+    CreateCoreWebView2EnvironmentCompletedHandler,
 };
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::Com::IStream;
@@ -56,7 +57,8 @@ impl TrackingLevel {
 /// The installed runtime version, or `None` if WebView2 is not installed.
 pub fn browser_version() -> Option<String> {
     // SAFETY: plain FFI call with a null folder (use the installed evergreen runtime).
-    let v = get_string(|p| unsafe { GetAvailableCoreWebView2BrowserVersionString(PCWSTR::null(), p) });
+    let v =
+        get_string(|p| unsafe { GetAvailableCoreWebView2BrowserVersionString(PCWSTR::null(), p) });
     (!v.is_empty()).then_some(v)
 }
 
@@ -102,13 +104,23 @@ impl Engine {
 
         let data_dir = HSTRING::from(options.user_data_dir.as_os_str());
         let (tx, rx) = mpsc::channel();
-        let handler = CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(move |hr, env| {
-            let _ = tx.send(hr.and_then(|_| env.ok_or_else(|| windows_core::Error::from(windows::Win32::Foundation::E_POINTER))));
-            Ok(())
-        }));
+        let handler =
+            CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(move |hr, env| {
+                let _ = tx.send(hr.and_then(|_| {
+                    env.ok_or_else(|| {
+                        windows_core::Error::from(windows::Win32::Foundation::E_POINTER)
+                    })
+                }));
+                Ok(())
+            }));
         // SAFETY: valid arguments; completion is delivered on this thread via the message pump.
         unsafe {
-            CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &data_dir, &env_options, &handler)?;
+            CreateCoreWebView2EnvironmentWithOptions(
+                PCWSTR::null(),
+                &data_dir,
+                &env_options,
+                &handler,
+            )?;
         }
         let env = webview2_com::wait_with_pump(rx)??;
         Ok(Self { env })
@@ -121,12 +133,14 @@ impl Engine {
         profile: ProfileKind,
         done: impl FnOnce(Result<ICoreWebView2CompositionController>) + 'static,
     ) {
-        let handler = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(move |hr, controller| {
-            done(hr.map_err(EngineError::from).and_then(|_| {
-                controller.ok_or_else(|| EngineError::WebView2("no controller".into()))
-            }));
-            Ok(())
-        }));
+        let handler = CreateCoreWebView2CompositionControllerCompletedHandler::create(Box::new(
+            move |hr, controller| {
+                done(hr.map_err(EngineError::from).and_then(|_| {
+                    controller.ok_or_else(|| EngineError::WebView2("no controller".into()))
+                }));
+                Ok(())
+            },
+        ));
         let result = (|| -> windows_core::Result<()> {
             let env10: ICoreWebView2Environment10 = self.env.cast()?;
             // SAFETY: COM calls on the UI thread with valid arguments.
@@ -198,7 +212,10 @@ impl Engine {
             )
             .ok()?;
         }
-        Some(ExitWaiter { _env: self.env.clone(), done })
+        Some(ExitWaiter {
+            _env: self.env.clone(),
+            done,
+        })
     }
 }
 
@@ -206,7 +223,8 @@ impl ExitWaiter {
     /// Pumps messages until the browser process has exited or `timeout` passes.
     pub fn wait(&self, timeout: std::time::Duration) -> bool {
         use windows::Win32::UI::WindowsAndMessaging::{
-            DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, TranslateMessage,
+            DispatchMessageW, MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT,
+            TranslateMessage,
         };
         let start = std::time::Instant::now();
         while !self.done.get() {
@@ -216,7 +234,12 @@ impl ExitWaiter {
             }
             // SAFETY: standard message pumping on the UI thread.
             unsafe {
-                MsgWaitForMultipleObjects(None, false, left.as_millis().min(100) as u32, QS_ALLINPUT);
+                MsgWaitForMultipleObjects(
+                    None,
+                    false,
+                    left.as_millis().min(100) as u32,
+                    QS_ALLINPUT,
+                );
                 let mut msg = MSG::default();
                 while PeekMessageW(&mut msg, None, 0, 0, PM_REMOVE).as_bool() {
                     let _ = TranslateMessage(&msg);

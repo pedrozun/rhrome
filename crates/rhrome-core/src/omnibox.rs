@@ -51,7 +51,9 @@ fn explicit_scheme(text: &str) -> Option<Option<String>> {
     let scheme = &text[..colon];
     if scheme.is_empty()
         || !scheme.starts_with(|c: char| c.is_ascii_alphabetic())
-        || !scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
+        || !scheme
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c))
     {
         return None;
     }
@@ -182,7 +184,10 @@ mod tests {
         assert_eq!(classify("localhost:8080"), nav("http://localhost:8080/"));
         assert_eq!(classify("192.168.1.1"), nav("http://192.168.1.1/"));
         assert_eq!(classify("8.8.8.8"), nav("https://8.8.8.8/"));
-        assert_eq!(classify("example.com:8443/x"), nav("https://example.com:8443/x"));
+        assert_eq!(
+            classify("example.com:8443/x"),
+            nav("https://example.com:8443/x")
+        );
         assert_eq!(classify("rhrome://settings"), nav("rhrome://settings"));
         assert_eq!(classify("about:blank"), nav("about:blank"));
         assert_eq!(classify("пример.рф"), nav("https://xn--e1afmkfd.xn--p1ai/"));
@@ -193,15 +198,24 @@ mod tests {
         assert_eq!(classify("rust lifetimes"), search("rust lifetimes"));
         assert_eq!(classify("hello"), search("hello"));
         assert_eq!(classify("3.14"), search("3.14"));
-        assert_eq!(classify("what is example.com"), search("what is example.com"));
+        assert_eq!(
+            classify("what is example.com"),
+            search("what is example.com")
+        );
         assert_eq!(classify("c++:templates"), search("c++:templates"));
         assert_eq!(classify("   "), None);
     }
 
     #[test]
     fn never_runs_javascript() {
-        assert_eq!(classify("javascript:alert(1)"), search("javascript:alert(1)"));
-        assert_eq!(classify("JavaScript:alert(1)"), search("JavaScript:alert(1)"));
+        assert_eq!(
+            classify("javascript:alert(1)"),
+            search("javascript:alert(1)")
+        );
+        assert_eq!(
+            classify("JavaScript:alert(1)"),
+            search("JavaScript:alert(1)")
+        );
     }
 
     #[test]

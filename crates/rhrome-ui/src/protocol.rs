@@ -29,7 +29,9 @@ pub struct Envelope {
 pub enum Command {
     // ── Surfaces ──────────────────────────────────────────────
     Ready,
-    Window { action: WindowAction },
+    Window {
+        action: WindowAction,
+    },
     ShowFlyout {
         kind: FlyoutKind,
         anchor: Anchor,
@@ -37,10 +39,15 @@ pub enum Command {
         tab_id: Option<u64>,
     },
     CloseFlyout,
-    FlyoutSize { width: f64, height: f64 },
+    FlyoutSize {
+        width: f64,
+        height: f64,
+    },
     /// An entry of the main (⋮) menu that runs a browser action: find, bookmark this tab,
     /// clear browsing data, exit, or one of the address bar quick actions.
-    MenuAction { id: String },
+    MenuAction {
+        id: String,
+    },
     /// Show an extension's popup under its toolbar button (`anchor`), or under the puzzle
     /// button when picked from the extensions menu (no anchor).
     ExtensionPopup {
@@ -49,7 +56,10 @@ pub enum Command {
         anchor: Option<Anchor>,
     },
     /// Pin or unpin an extension's button on the toolbar.
-    ExtensionPin { id: String, pinned: bool },
+    ExtensionPin {
+        id: String,
+        pinned: bool,
+    },
     /// Collapse/expand the vertical tabs sidebar.
     SidebarToggle,
     /// Live resize of the sidebar (CSS px); `commit` on drag end saves the width.
@@ -59,7 +69,10 @@ pub enum Command {
         commit: bool,
     },
     /// Height of the tab strip + toolbar (+ bookmarks bar) and where the omnibox is.
-    ChromeMetrics { height: f64, omnibox: Anchor },
+    ChromeMetrics {
+        height: f64,
+        omnibox: Anchor,
+    },
 
     // ── Tabs ─────────────────────────────────────────────────
     NewTab {
@@ -70,8 +83,12 @@ pub enum Command {
         #[serde(default)]
         private: bool,
     },
-    CloseTab { id: u64 },
-    ActivateTab { id: u64 },
+    CloseTab {
+        id: u64,
+    },
+    ActivateTab {
+        id: u64,
+    },
     /// Find in page: search (empty text clears), step through matches, close the bar.
     Find {
         text: String,
@@ -83,15 +100,25 @@ pub enum Command {
         forward: bool,
     },
     FindClose,
-    MoveTab { id: u64, index: usize },
-    PinTab { id: u64, pinned: bool },
+    MoveTab {
+        id: u64,
+        index: usize,
+    },
+    PinTab {
+        id: u64,
+        pinned: bool,
+    },
     /// Split view: show `tab` next to the active tab (the active tab itself: next to a new
     /// tab); swap the sides; end the split.
-    SplitOpen { tab: u64 },
+    SplitOpen {
+        tab: u64,
+    },
     SplitSwap,
     SplitClose,
     /// Spaces: switch, create (optionally moving a tab there), change, delete, move a tab.
-    SpaceSwitch { id: u32 },
+    SpaceSwitch {
+        id: u32,
+    },
     SpaceCreate {
         #[serde(default)]
         tab: Option<u64>,
@@ -107,19 +134,34 @@ pub enum Command {
         #[serde(default)]
         icon: Option<String>,
     },
-    SpaceDelete { id: u32 },
+    SpaceDelete {
+        id: u32,
+    },
     /// Media players found on this PC (for "Open in media player").
     MediaPlayers,
     /// An entry of the page context menu was chosen.
-    PageMenuSelect { id: i32 },
+    PageMenuSelect {
+        id: i32,
+    },
     /// Per-site zoom back to the default.
-    SiteZoomReset { host: String },
+    SiteZoomReset {
+        host: String,
+    },
     /// Tree tabs: fold or unfold a tab's children; close a tab with all its children.
-    TabTreeToggle { id: u64 },
-    CloseBranch { id: u64 },
-    TabToSpace { tab: u64, space: u32 },
+    TabTreeToggle {
+        id: u64,
+    },
+    CloseBranch {
+        id: u64,
+    },
+    TabToSpace {
+        tab: u64,
+        space: u32,
+    },
     /// Tab groups: start a group with a tab, move a tab in or out, change, ungroup, close.
-    GroupCreate { tab: u64 },
+    GroupCreate {
+        tab: u64,
+    },
     GroupSet {
         tab: u64,
         #[serde(default)]
@@ -134,15 +176,22 @@ pub enum Command {
         #[serde(default)]
         collapsed: Option<bool>,
     },
-    GroupUngroup { id: u32 },
-    GroupClose { id: u32 },
+    GroupUngroup {
+        id: u32,
+    },
+    GroupClose {
+        id: u32,
+    },
     /// Pinned tab: go back to its pinned page, or (`reset`) make the current page its own.
     PinnedHome {
         id: u64,
         #[serde(default)]
         reset: bool,
     },
-    MuteTab { id: u64, muted: bool },
+    MuteTab {
+        id: u64,
+        muted: bool,
+    },
     /// Closes the page of a background tab to free memory; it reloads when opened.
     /// With `others`, every background tab except `id` that isn't playing sound.
     DiscardTab {
@@ -150,14 +199,24 @@ pub enum Command {
         #[serde(default)]
         others: bool,
     },
-    DuplicateTab { id: u64 },
-    ReloadTab { id: u64 },
-    CloseOtherTabs { id: u64 },
-    CloseTabsRight { id: u64 },
+    DuplicateTab {
+        id: u64,
+    },
+    ReloadTab {
+        id: u64,
+    },
+    CloseOtherTabs {
+        id: u64,
+    },
+    CloseTabsRight {
+        id: u64,
+    },
     ReopenClosedTab,
 
     // ── Navigation ───────────────────────────────────────────
-    Navigate { input: String },
+    Navigate {
+        input: String,
+    },
     OpenUrl {
         url: String,
         #[serde(default)]
@@ -171,25 +230,42 @@ pub enum Command {
     },
     Stop,
     Home,
-    OmniboxInput { text: String },
-    OmniboxHighlight { index: usize },
-    OmniboxCommit { index: usize },
+    OmniboxInput {
+        text: String,
+    },
+    OmniboxHighlight {
+        index: usize,
+    },
+    OmniboxCommit {
+        index: usize,
+    },
     OmniboxClose,
-    Zoom { delta: i32 },
+    Zoom {
+        delta: i32,
+    },
     Print,
     Devtools,
     TaskManager,
     ToggleBookmark,
 
     // ── Prompts & panels ─────────────────────────────────────
-    PermissionResponse { prompt_id: u64, allow: bool, remember: bool },
+    PermissionResponse {
+        prompt_id: u64,
+        allow: bool,
+        remember: bool,
+    },
     ConfirmResponse {
         accepted: bool,
         #[serde(default)]
         dont_ask_again: bool,
     },
-    ShieldToggleSite { enabled: bool },
-    DownloadAction { id: u64, action: DownloadAction },
+    ShieldToggleSite {
+        enabled: bool,
+    },
+    DownloadAction {
+        id: u64,
+        action: DownloadAction,
+    },
     DownloadsClear,
     /// Media hub: `action` is toggle, play, pause, next, prev, volume (`value` 0..1) or focus.
     MediaControl {
@@ -230,7 +306,9 @@ pub enum Command {
 
     // ── Data for internal pages ──────────────────────────────
     GetSettings,
-    SetSettings { settings: Value },
+    SetSettings {
+        settings: Value,
+    },
     ResetSettings,
     HistoryQuery {
         #[serde(default)]
@@ -238,11 +316,22 @@ pub enum Command {
         #[serde(default)]
         offset: usize,
     },
-    HistoryDelete { id: i64 },
-    HistoryClear { range: String },
+    HistoryDelete {
+        id: i64,
+    },
+    HistoryClear {
+        range: String,
+    },
     BookmarksGet,
-    BookmarkAdd { parent: i64, title: String, url: String },
-    BookmarkAddFolder { parent: i64, title: String },
+    BookmarkAdd {
+        parent: i64,
+        title: String,
+        url: String,
+    },
+    BookmarkAddFolder {
+        parent: i64,
+        title: String,
+    },
     BookmarkUpdate {
         id: i64,
         title: String,
@@ -257,7 +346,9 @@ pub enum Command {
         #[serde(default)]
         remember: bool,
     },
-    BookmarkDelete { id: i64 },
+    BookmarkDelete {
+        id: i64,
+    },
     /// New tab shortcuts (their own list, not bookmarks).
     ShortcutAdd {
         title: String,
@@ -265,8 +356,14 @@ pub enum Command {
         #[serde(default)]
         folder: Option<i64>,
     },
-    ShortcutUpdate { id: i64, title: String, url: String },
-    ShortcutDelete { id: i64 },
+    ShortcutUpdate {
+        id: i64,
+        title: String,
+        url: String,
+    },
+    ShortcutDelete {
+        id: i64,
+    },
     /// Reorder; with `into` set, move into that folder (or, `into: 0`, out to the top level).
     ShortcutMove {
         id: i64,
@@ -275,7 +372,11 @@ pub enum Command {
         into: Option<i64>,
     },
     /// Drop tile `id` onto tile `onto`: they make a folder.
-    ShortcutFolder { id: i64, onto: i64, title: String },
+    ShortcutFolder {
+        id: i64,
+        onto: i64,
+        title: String,
+    },
     /// New tab look, from its Customize panel.
     NewtabPrefs {
         background: String,
@@ -297,15 +398,31 @@ pub enum Command {
     DownloadsGet,
     ClearData(ClearDataRequest),
     PermissionsGet,
-    PermissionSet { origin: String, kind: String, state: String },
+    PermissionSet {
+        origin: String,
+        kind: String,
+        state: String,
+    },
     /// Site page (rhrome://site/?host=…): everything Rhrome knows and keeps about one site.
-    SiteGet { host: String },
+    SiteGet {
+        host: String,
+    },
     /// Cookies of a site (names, domains), read through any normal tab.
-    SiteCookiesFor { host: String },
-    SiteShield { host: String, enabled: bool },
-    SiteKeepSignedIn { host: String, keep: bool },
+    SiteCookiesFor {
+        host: String,
+    },
+    SiteShield {
+        host: String,
+        enabled: bool,
+    },
+    SiteKeepSignedIn {
+        host: String,
+        keep: bool,
+    },
     /// Deletes the site's cookies and storage (local storage, IndexedDB, caches, workers).
-    SiteForget { host: String },
+    SiteForget {
+        host: String,
+    },
     /// Cookies the active tab's site can read (names and domains, no values).
     SiteCookies,
     /// Deletes the active tab's site cookies and storage, then reloads it.
@@ -314,8 +431,13 @@ pub enum Command {
         #[serde(default)]
         force: bool,
     },
-    FilterListAdd { name: String, url: String },
-    FilterListRemove { id: String },
+    FilterListAdd {
+        name: String,
+        url: String,
+    },
+    FilterListRemove {
+        id: String,
+    },
     ShieldStats,
     MediaProbe,
     About,
@@ -327,7 +449,9 @@ pub enum Command {
     UpdateState,
     ChooseDownloadFolder,
     RestoreSession,
-    BlockedProceed { url: String },
+    BlockedProceed {
+        url: String,
+    },
     /// HTTPS-First fallback: open the `http://` page; `remember` keeps the site as an exception.
     HttpProceed {
         url: String,
@@ -335,9 +459,14 @@ pub enum Command {
         remember: bool,
     },
     /// Removes a site from the HTTPS-First exceptions.
-    HttpForget { host: String },
+    HttpForget {
+        host: String,
+    },
     /// Fingerprinting defence on or off for one site.
-    SiteFingerprint { host: String, enabled: bool },
+    SiteFingerprint {
+        host: String,
+        enabled: bool,
+    },
 
     // ── Userscripts & extensions ─────────────────────────────
     ScriptsGet,
@@ -349,7 +478,9 @@ pub enum Command {
     },
     ScriptInstallCancel,
     /// Fetch userscripts from links (GitHub, GitLab, Gist, Greasy Fork, raw URLs…).
-    ScriptInstallUrls { urls: Vec<String> },
+    ScriptInstallUrls {
+        urls: Vec<String>,
+    },
     /// Pick one or more `.user.js` files.
     ScriptInstallFiles,
     ScriptsCheckUpdates,
@@ -359,7 +490,9 @@ pub enum Command {
         #[serde(default)]
         query: String,
     },
-    PasswordReveal { id: i64 },
+    PasswordReveal {
+        id: i64,
+    },
     PasswordSave {
         #[serde(default)]
         id: Option<i64>,
@@ -371,19 +504,30 @@ pub enum Command {
         #[serde(default)]
         note: String,
     },
-    PasswordDelete { id: i64 },
-    PasswordNeverRemove { origin: String },
+    PasswordDelete {
+        id: i64,
+    },
+    PasswordNeverRemove {
+        origin: String,
+    },
     PasswordsImport,
     PasswordsExport,
-    PasswordFill { id: i64 },
+    PasswordFill {
+        id: i64,
+    },
     PasswordPromptResponse {
         action: String,
         #[serde(default)]
         username: Option<String>,
     },
-    ScriptToggle { id: String, enabled: bool },
+    ScriptToggle {
+        id: String,
+        enabled: bool,
+    },
     /// Settings page is recording a shortcut: let every key reach it.
-    ShortcutCapture { on: bool },
+    ShortcutCapture {
+        on: bool,
+    },
     ScriptSites {
         id: String,
         #[serde(default)]
@@ -391,16 +535,31 @@ pub enum Command {
         #[serde(default)]
         never: Vec<String>,
     },
-    ScriptRemove { id: String },
-    ScriptCreate { source: String },
-    ScriptSource { id: String },
+    ScriptRemove {
+        id: String,
+    },
+    ScriptCreate {
+        source: String,
+    },
+    ScriptSource {
+        id: String,
+    },
     ExtensionsGet,
     ExtensionInstall,
     /// Install from a Chrome Web Store / Edge Add-ons page URL or an extension id.
-    ExtensionInstallFromStore { url: String },
-    ExtensionToggle { id: String, enabled: bool },
-    ExtensionRemove { id: String },
-    ExtensionOpen { id: String },
+    ExtensionInstallFromStore {
+        url: String,
+    },
+    ExtensionToggle {
+        id: String,
+        enabled: bool,
+    },
+    ExtensionRemove {
+        id: String,
+    },
+    ExtensionOpen {
+        id: String,
+    },
 }
 
 impl Command {
@@ -524,16 +683,32 @@ pub enum Event {
         error: Option<String>,
     },
     /// Full window state for the tab strip and toolbar.
-    State { state: Value },
-    Favicon { id: u64, data: String },
-    Suggestions { items: Value },
+    State {
+        state: Value,
+    },
+    Favicon {
+        id: u64,
+        data: String,
+    },
+    Suggestions {
+        items: Value,
+    },
     /// Content for the flyout surface.
-    Flyout { kind: FlyoutKind, data: Value },
+    Flyout {
+        kind: FlyoutKind,
+        data: Value,
+    },
     /// Appearance and preferences changed (broadcast to every surface).
-    Settings { settings: Value },
-    Downloads { items: Value },
+    Settings {
+        settings: Value,
+    },
+    Downloads {
+        items: Value,
+    },
     /// Media hub list changed.
-    Media { items: Value },
+    Media {
+        items: Value,
+    },
     /// Focus the omnibox (Ctrl+L / F6 / new tab).
     FocusOmnibox,
     /// Open the find bar and focus it (Ctrl+F); `step` moves through matches (F3).
@@ -544,12 +719,19 @@ pub enum Event {
     /// Leave the address bar and show the page's address again (after a quick action).
     FocusContent,
     /// Copy text to the clipboard and confirm (the address-bar calculator).
-    CopyText { text: String },
+    CopyText {
+        text: String,
+    },
     /// Find in page result: active match (1-based, 0 = none) and total.
-    FindResult { active: i32, count: i32 },
+    FindResult {
+        active: i32,
+        count: i32,
+    },
     /// A download started; the chrome may open its downloads panel.
     DownloadStarted,
-    Toast { message: String },
+    Toast {
+        message: String,
+    },
 }
 
 impl Event {
@@ -568,9 +750,16 @@ mod tests {
 
     #[test]
     fn parses_commands() {
-        let e: Envelope = serde_json::from_str(r#"{"rid":3,"cmd":"history_query","query":"rust"}"#).unwrap();
+        let e: Envelope =
+            serde_json::from_str(r#"{"rid":3,"cmd":"history_query","query":"rust"}"#).unwrap();
         assert_eq!(e.rid, Some(3));
-        assert_eq!(e.command, Command::HistoryQuery { query: "rust".into(), offset: 0 });
+        assert_eq!(
+            e.command,
+            Command::HistoryQuery {
+                query: "rust".into(),
+                offset: 0
+            }
+        );
 
         let e: Envelope = serde_json::from_str(
             r#"{"cmd":"show_flyout","kind":"menu","anchor":{"x":1,"y":2,"width":3,"height":4}}"#,
@@ -578,7 +767,8 @@ mod tests {
         .unwrap();
         assert!(e.command.is_chrome_only());
 
-        let e: Envelope = serde_json::from_str(r#"{"cmd":"clear_data","range":"all","cookies":true}"#).unwrap();
+        let e: Envelope =
+            serde_json::from_str(r#"{"cmd":"clear_data","range":"all","cookies":true}"#).unwrap();
         match e.command {
             Command::ClearData(r) => assert!(r.cookies && !r.history),
             other => panic!("{other:?}"),
@@ -593,7 +783,13 @@ mod tests {
 
     #[test]
     fn serialises_events() {
-        let j = Event::Reply { rid: 1, ok: true, data: Value::Null, error: None }.to_json();
+        let j = Event::Reply {
+            rid: 1,
+            ok: true,
+            data: Value::Null,
+            error: None,
+        }
+        .to_json();
         assert_eq!(j, r#"{"type":"reply","rid":1,"ok":true}"#);
     }
 }

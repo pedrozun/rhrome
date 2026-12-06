@@ -40,11 +40,19 @@ pub fn date_of(unix_secs: u64) -> String {
 }
 
 fn today() -> String {
-    date_of(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0))
+    date_of(
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0),
+    )
 }
 
 fn host_of(url: &str) -> Option<String> {
-    url::Url::parse(url).ok().and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_ascii_lowercase()))
+    url::Url::parse(url).ok().and_then(|u| {
+        u.host_str()
+            .map(|h| h.trim_start_matches("www.").to_ascii_lowercase())
+    })
 }
 
 impl BlockStats {
@@ -93,7 +101,10 @@ impl BlockStats {
 
     /// The last `n` days, oldest first, with zero for days without blocks.
     pub fn last_days(&self, n: usize) -> Vec<(String, u64)> {
-        let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or(0);
         (0..n as u64)
             .rev()
             .map(|back| {
@@ -119,8 +130,16 @@ mod tests {
     #[test]
     fn counts_and_ranks() {
         let mut s = BlockStats::default();
-        s.record_on("https://a.tracker/x", "https://www.news.example/", "2026-11-25");
-        s.record_on("https://a.tracker/y", "https://news.example/a", "2026-11-25");
+        s.record_on(
+            "https://a.tracker/x",
+            "https://www.news.example/",
+            "2026-11-25",
+        );
+        s.record_on(
+            "https://a.tracker/y",
+            "https://news.example/a",
+            "2026-11-25",
+        );
         s.record_on("https://b.tracker/z", "https://shop.example/", "2026-11-24");
         assert_eq!(s.session_blocked, 3);
         assert_eq!(s.top_trackers(1), vec![("a.tracker".to_string(), 2)]);

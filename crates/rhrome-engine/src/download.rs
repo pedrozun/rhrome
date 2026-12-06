@@ -119,7 +119,9 @@ impl Download {
                 COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED => DownloadStatus::Completed,
                 COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED => match reason {
                     COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED => DownloadStatus::Paused,
-                    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED => DownloadStatus::Cancelled,
+                    COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED => {
+                        DownloadStatus::Cancelled
+                    }
                     _ => DownloadStatus::Failed,
                 },
                 _ => DownloadStatus::InProgress,

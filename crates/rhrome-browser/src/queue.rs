@@ -8,7 +8,9 @@
 
 use crate::app::App;
 use rhrome_core::ids::DownloadId;
-use rhrome_engine::{Download, DownloadInfo, NewWindowRequest, PermissionRequest, ViewEvent, ViewKey};
+use rhrome_engine::{
+    Download, DownloadInfo, NewWindowRequest, PermissionRequest, ViewEvent, ViewKey,
+};
 use std::cell::{Cell, RefCell};
 use std::collections::VecDeque;
 use std::sync::mpsc;
@@ -20,16 +22,30 @@ pub const WM_RHROME_WORKER: u32 = WM_APP + 2;
 
 pub enum Queued {
     View(ViewKey, ViewEvent),
-    Message { key: ViewKey, source: String, json: String },
+    Message {
+        key: ViewKey,
+        source: String,
+        json: String,
+    },
     NewWindow(ViewKey, NewWindowRequest),
     Permission(ViewKey, PermissionRequest),
     Download(ViewKey, Download),
     DownloadUpdate(DownloadId, DownloadInfo),
     Shortcut(ViewKey, crate::shortcuts::Shortcut),
-    InstallScript { key: ViewKey, url: String },
-    ShowBlocked { key: ViewKey, url: String },
+    InstallScript {
+        key: ViewKey,
+        url: String,
+    },
+    ShowBlocked {
+        key: ViewKey,
+        url: String,
+    },
     /// A page wants to open a link in another application.
-    ExternalUri { key: ViewKey, uri: String, origin: String },
+    ExternalUri {
+        key: ViewKey,
+        uri: String,
+        origin: String,
+    },
     /// Runs with exclusive access to the browser state.
     WithApp(Box<dyn FnOnce(&mut App)>),
     /// Runs with no state borrowed (modal dialogs, message boxes).
@@ -45,7 +61,11 @@ impl Queued {
                 format!("view {}", s.split(['(', ' ', '{']).next().unwrap_or(""))
             }
             Self::Message { json, .. } => {
-                let cmd = json.split("\"cmd\":\"").nth(1).and_then(|r| r.split('"').next()).unwrap_or("?");
+                let cmd = json
+                    .split("\"cmd\":\"")
+                    .nth(1)
+                    .and_then(|r| r.split('"').next())
+                    .unwrap_or("?");
                 format!("ui {cmd}")
             }
             Self::NewWindow(..) => "new window".into(),
@@ -149,7 +169,12 @@ impl WorkerSender {
         if self.tx.send(result).is_ok() {
             // SAFETY: PostMessage is thread-safe; the target is our message window.
             unsafe {
-                let _ = PostMessageW(Some(HWND(self.hwnd as *mut _)), WM_RHROME_WORKER, WPARAM(0), LPARAM(0));
+                let _ = PostMessageW(
+                    Some(HWND(self.hwnd as *mut _)),
+                    WM_RHROME_WORKER,
+                    WPARAM(0),
+                    LPARAM(0),
+                );
             }
         }
     }
