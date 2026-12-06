@@ -246,6 +246,32 @@ button {
   box-shadow: var(--shadow);
   border-radius: var(--r-md);
 }
+/* Chrome's spacing in the tab strip (Chromium tab_style.cc, tab.cc): 6px between two tab
+   shapes with the 2px separator in their middle, 8px from a shape's edge to the favicon and
+   to the 16px close button, and the hover highlight as wide as the tab's shape. */
+#tabstrip .tab {
+  margin: 0 3px;
+}
+#tabstrip .tab:not(.pinned):not(.narrow) {
+  padding: 0 8px;
+}
+#tabstrip .tab.ghost {
+  margin: 0;
+}
+#tabstrip .tab:not(.active) + .tab:not(.active)::before {
+  left: -4px;
+  top: 9px;
+  bottom: 9px;
+  width: 2px;
+  border-radius: 1px;
+}
+#tabstrip #tabs .tab:not(.active):not(.ghost):not(.dragging):hover::after {
+  inset: 3px 0 4px;
+}
+#tabstrip .tab .close {
+  width: 16px;
+  height: 16px;
+}
 
 .tab .fav {
   width: 16px;

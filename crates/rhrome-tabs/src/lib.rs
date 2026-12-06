@@ -13,8 +13,9 @@ pub use session::{ClosedTab, SavedGroup, SavedGroupTab, SessionSnapshot, Space, 
 pub const SPACE_COLORS: [&str; 8] = ["blue", "green", "orange", "pink", "purple", "teal", "yellow", "grey"];
 pub const SPACE_ICONS: [&str; 12] = ["home", "briefcase", "music", "code", "gamepad", "book", "star", "globe", "sparkle", "wave", "user", "moon"];
 
-/// Group colours: Chrome's nine, in Chrome's order (a new group takes the least used one).
-pub const GROUP_COLORS: [&str; 9] = ["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"];
+/// Group colours: Chrome's nine, in the order Chrome's editor shows them and a new group picks
+/// them (`TabGroupModel::GetColorOrdering`: the least used one, blue first).
+pub const GROUP_COLORS: [&str; 9] = ["blue", "purple", "pink", "red", "orange", "yellow", "green", "cyan", "grey"];
 
 /// A known group colour, or `None`. "teal" (Mizu's name, stored by older versions) is cyan.
 pub fn group_color(name: &str) -> Option<&'static str> {
@@ -879,12 +880,12 @@ mod tests {
         let (mut s, ids) = strip(&["a", "b", "c", "d"]);
         let g1 = s.create_group(ids[0], "").unwrap();
         let g2 = s.create_group(ids[1], "").unwrap();
-        assert_eq!(s.group(g1).unwrap().color, "grey");
-        assert_eq!(s.group(g2).unwrap().color, "blue");
-        // Recolouring the first group to red frees grey for the next one.
+        assert_eq!(s.group(g1).unwrap().color, "blue");
+        assert_eq!(s.group(g2).unwrap().color, "purple");
+        // Recolouring the first group to red frees blue for the next one.
         s.group_mut(g1).unwrap().color = "red".into();
         let g3 = s.create_group(ids[2], "").unwrap();
-        assert_eq!(s.group(g3).unwrap().color, "grey");
+        assert_eq!(s.group(g3).unwrap().color, "blue");
         assert_eq!(group_color("teal"), Some("cyan"), "Mizu's teal is Chrome's cyan");
         assert_eq!(group_color("magenta"), None);
     }

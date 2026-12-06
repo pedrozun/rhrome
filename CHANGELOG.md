@@ -9,6 +9,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.3] — 2026-12-06 · Oxide (beta)
+
+The third beta: tabs spaced like Chrome's and the group editor on Alt+Shift+P. Only copies on the **Beta** update
+channel receive it.
+
+### Changed
+- **Tabs are spaced like Chrome's**: 6px between two tabs with the separator in the middle, and 8px from a tab's
+  edge to its icon and to its close button (the × no longer sits against the next tab).
+- **New tab groups pick colours in Chrome's order**: blue, purple, pink, red, orange, yellow, green, cyan, grey (the
+  least used one first), and the group editor lists them in that order.
+
+### Fixed
+- **Alt+Shift+P opens the group editor**, as in Chrome: the editor (name, colours, options) opened and closed again
+  at once, because the new tab took the focus when it finished loading.
+
 ## [0.5.5-beta.2] — 2026-12-06 · Oxide (beta)
 
 The second beta: Chrome's tab groups and tab search. Only copies on the **Beta** update channel receive it.

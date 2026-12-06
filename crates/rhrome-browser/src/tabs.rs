@@ -309,7 +309,12 @@ impl App {
         if active {
             view.set_bounds(content);
             view.set_visible(true);
-            view.focus();
+            // A menu or editor opened while the page was being created (the group editor of
+            // Alt+Shift+P, as in Chrome) keeps the focus: taking it would close it. The page
+            // gets the focus when that closes (`on_window_activated`).
+            if w.flyout.kind.is_none() {
+                view.focus();
+            }
         } else if in_split {
             view.set_bounds(content);
             view.set_visible(true);
