@@ -237,7 +237,7 @@ function render() {
   const tick = () => {
     const now = new Date();
     clock.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    const day = now.toLocaleDateString(i18n.lang === 'ru' ? 'ru-RU' : 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
+    const day = now.toLocaleDateString({ ru: 'ru-RU', pt: 'pt-BR' }[i18n.lang] || 'en-US', { weekday: 'long', day: 'numeric', month: 'long' });
     const hello = i18n.tr(greeting());
     date.textContent = `${data.name ? `${hello}, ${data.name}` : hello} · ${day}`;
   };

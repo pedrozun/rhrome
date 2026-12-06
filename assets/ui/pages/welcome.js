@@ -164,7 +164,7 @@ function screen() {
 function langSwitch() {
   const g = s.general;
   const row = h('div', { class: 'wl-lang' }, icon('globe', { size: 14 }));
-  for (const [v, label] of [['auto', 'Like Windows'], ['en', 'English'], ['ru', 'Русский']]) {
+  for (const [v, label] of [['auto', 'Like Windows'], ['en', 'English'], ['pt', 'Português'], ['ru', 'Русский']]) {
     const b = h('button', { class: (g.language || 'auto') === v ? 'on' : '', text: label, translate: v === 'auto' ? null : 'no' });
     b.addEventListener('click', () => {
       if ((g.language || 'auto') === v) return;

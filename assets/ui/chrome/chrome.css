@@ -468,6 +468,10 @@ button {
   width: 15px;
   height: 15px;
 }
+#site img {
+  width: 16px;
+  height: 16px;
+}
 
 #address {
   flex: 1;

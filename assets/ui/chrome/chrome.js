@@ -174,7 +174,8 @@ function toast(message) {
 function favNode(t) {
   if (t.loading) return h('div', { class: 'spinner' });
   if (t.crashed) return icon('warning');
-  if (t.internal) return icon('drop');
+  // Rhrome's own pages carry its logo, like Chrome's pages carry Chrome's.
+  if (t.internal) return h('img', { src: '/_/logo.svg', alt: '' });
   const data = favicons.get(t.id);
   if (data) return h('img', { src: data, alt: '' });
   const letter = (hostOf(t.url) || t.title || '?').charAt(0).toUpperCase();
@@ -846,7 +847,7 @@ function renderNav() {
   if (site !== lastSite) {
     lastSite = site;
     els.site.className = site;
-    els.site.replaceChildren(icon(SITE_ICONS[site] || 'globe'));
+    els.site.replaceChildren(site === 'internal' ? h('img', { src: '/_/logo.svg', alt: '' }) : icon(SITE_ICONS[site] || 'globe'));
     els.site.title = {
       secure: 'Connection is secure',
       insecure: 'Connection is not secure',
