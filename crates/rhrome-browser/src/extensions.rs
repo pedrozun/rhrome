@@ -191,9 +191,7 @@ pub fn open_popup(app: &mut App, window: WindowId, id: String, anchor: Option<rh
     app.close_ext_popup(window);
     let Some(item) = app.ext_items.iter().find(|e| e.id == id).cloned() else { return };
     let Some(page) = item.popup else {
-        // Without a popup Chrome tells the extension it was clicked, which the engine cannot
-        // do; its options page is the most useful thing to show instead.
-        let _ = open(app, window, id);
+        click_without_popup(app, window, id);
         return;
     };
     let devtools = app.settings.advanced.developer_tools;
@@ -455,22 +453,35 @@ pub fn remove(app: &mut App, key: ViewKey, rid: Option<u64>, id: String) -> CmdR
     Ok(None)
 }
 
-/// Opens the extension's options page (or its popup page) in a tab.
+/// Opens the extension's options page (or its popup page) in a tab: the "Options" button of
+/// the extensions page.
 pub fn open(app: &mut App, window: WindowId, id: String) -> CmdResult {
+    open_target(app, window, id, false)
+}
+
+/// What clicking the toolbar button of an extension without a popup does. Chrome would send the
+/// extension its click event, which the engine cannot do: Rhrome opens what the click handler
+/// opens when that can be read from the extension's code, else its options page or home page,
+/// else it says why nothing happens.
+pub fn click_without_popup(app: &mut App, window: WindowId, id: String) {
+    let _ = open_target(app, window, id, true);
+}
+
+fn open_target(app: &mut App, window: WindowId, id: String, clicked: bool) -> CmdResult {
     let view = require_view(app)?;
     let root = app.paths.extensions();
     let id_for_url = id.clone();
     view.list_extensions(move |exts| {
         let Some(ext) = exts.into_iter().find(|e| e.id == id) else { return };
-        let manifest = find_ext(&root, &ext.id, &ext.name).map(|(_, m)| m);
+        let found = find_ext(&root, &ext.id, &ext.name);
+        let on_click = if clicked { found.as_ref().and_then(|(dir, m)| click_url(dir, m)) } else { None };
+        let manifest = found.map(|(_, m)| m);
         let page = manifest.as_ref().and_then(options_page);
         let homepage = manifest.as_ref().and_then(|m| m["homepage_url"].as_str()).filter(|u| u.starts_with("https://")).map(str::to_owned);
         queue::with_app(move |a| {
-            let target = match (page, homepage) {
-                (Some(page), _) => Some(format!("chrome-extension://{id_for_url}/{}", page.trim_start_matches('/'))),
-                (None, Some(home)) => Some(home),
-                (None, None) => None,
-            };
+            let target = on_click
+                .or_else(|| page.map(|page| format!("chrome-extension://{id_for_url}/{}", page.trim_start_matches('/'))))
+                .or(homepage);
             match target {
                 Some(url) => {
                     a.open_tab(window, url, crate::tabs::OpenOptions::foreground());
@@ -487,6 +498,39 @@ pub fn open(app: &mut App, window: WindowId, id: String) -> CmdResult {
         });
     });
     Ok(Some(Value::Null))
+}
+
+/// The address a simple extension's toolbar click opens. Many register `action.onClicked` with
+/// a handler that only opens a fixed page (`chrome.tabs.create({ url: "https://…" })`); that
+/// address is read from the background script. None when the code does not follow that pattern.
+fn click_url(dir: &Path, manifest: &Value) -> Option<String> {
+    let bg = &manifest["background"];
+    let mut files: Vec<&str> = bg["service_worker"].as_str().into_iter().collect();
+    files.extend(bg["scripts"].as_array().into_iter().flatten().filter_map(Value::as_str));
+    files.into_iter().filter(|f| !f.contains("..")).find_map(|f| {
+        let src = std::fs::read_to_string(dir.join(f.trim_start_matches('/'))).ok().filter(|s| s.len() <= 4 * 1024 * 1024)?;
+        click_url_in(&src)
+    })
+}
+
+/// The first `http(s)://` string literal in a `tabs.create(` call that follows
+/// `onClicked.addListener` (within a short distance, so it belongs to that handler).
+fn click_url_in(src: &str) -> Option<String> {
+    let window = |text: &str, len: usize| -> String {
+        let mut end = text.len().min(len);
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        text[..end].to_owned()
+    };
+    let handler = window(&src[src.find("onClicked.addListener")?..], 1500);
+    let call = window(&handler[handler.find("tabs.create(")?..], 300);
+    let start = ["\"http", "'http", "`http"].iter().filter_map(|q| call.find(q)).min()?;
+    let quote = call[start..].chars().next()?;
+    let rest = &call[start + 1..];
+    let url = &rest[..rest.find(quote)?];
+    let ok = (url.starts_with("https://") || url.starts_with("http://")) && url.len() < 2048 && !url.contains(char::is_whitespace) && !url.contains("${");
+    ok.then(|| url.to_owned())
 }
 
 fn options_page(manifest: &Value) -> Option<String> {
@@ -877,6 +921,21 @@ mod toolbar_tests {
 #[cfg(test)]
 mod id_tests {
     use super::*;
+
+    #[test]
+    fn reads_the_page_a_click_handler_opens() {
+        // Dólar Hoje's background script.
+        let src = r#"attachBehaviors: function(){
+    chrome.action.onClicked.addListener(() => {
+      chrome.tabs.create({ url: "https://dolarhoje.com" });
+    });"#;
+        assert_eq!(click_url_in(src).as_deref(), Some("https://dolarhoje.com"));
+        assert_eq!(click_url_in("chrome.browserAction.onClicked.addListener(function(){chrome.tabs.create({url:'http://a.example/x'})})").as_deref(), Some("http://a.example/x"));
+        // Computed addresses and handlers that do something else are not guessed.
+        assert_eq!(click_url_in("chrome.action.onClicked.addListener(t => chrome.tabs.create({ url: chrome.runtime.getURL('p.html') }))"), None);
+        assert_eq!(click_url_in("chrome.action.onClicked.addListener(t => chrome.tabs.create({ url: `https://x.example/${t.id}` }))"), None);
+        assert_eq!(click_url_in("const u = 'https://x.example'; chrome.tabs.create({ url: u });"), None);
+    }
 
     #[test]
     fn id_comes_from_the_manifest_key() {

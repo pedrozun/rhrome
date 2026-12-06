@@ -350,7 +350,9 @@ Tampermonkey/Greasemonkey format. Menu → **Scripts & extensions** (`rhrome://s
 - Chromium **Manifest V3** extensions only; Firefox add-ons are not supported. They don't run in private windows.
 - **Toolbar, like Chrome:** the puzzle button right of the address bar lists your extensions. Click one to open its
   popup, or the pin to give it its own button on the toolbar. **Manage extensions** opens the full list.
-- An extension without a popup opens its options page instead (the engine cannot send it Chrome's "clicked" event).
+- An extension without a popup: the engine cannot send it Chrome's "clicked" event, so Rhrome opens the page its click
+  handler opens (read from its code, e.g. Dólar Hoje opens dolarhoje.com), else its options page. The number an
+  extension shows on its button (its badge) is not shown yet.
 
 ---
 

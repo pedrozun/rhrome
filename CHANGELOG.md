@@ -15,6 +15,9 @@ own history, kept as it was written (so they still say "Mizu"). Rhrome's version
 - **Tabs that could not be clicked:** after tabs opened, closed or slid into place, clicking some of them (or their ×)
   acted like clicking the title bar — it dragged the window, and a double click restored it from maximised. The
   window now drags only from empty space (the band above the tabs and the free space after them), as in Chrome.
+- **Extensions whose button only opens a page** (such as Dólar Hoje → dolarhoje.com) did nothing but show a notice.
+  The engine cannot deliver the click to them, so Rhrome now reads the address their click handler opens and opens
+  it itself. Extensions whose click does something else still show the notice.
 
 ## [0.5.4] — 2026-12-06 · Oxide
 

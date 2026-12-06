@@ -334,7 +334,7 @@ async function extensionsView() {
     storeCard,
     card,
     h('div', { class: 'row-actions' }, install),
-    h('p', { class: 'muted', text: 'Rhrome runs Chromium Manifest V3 extensions through its engine. Their buttons are in the puzzle menu next to the address bar, where you can pin them. Extensions that only work through the button’s click or badge (with no popup or options page) can’t be used yet. You can also install an unpacked folder’s manifest.json, or a .zip / .crx file. Rhrome Shield already blocks ads without any extension.' }),
+    h('p', { class: 'muted', text: 'Rhrome runs Chromium Manifest V3 extensions through its engine. Their buttons are in the puzzle menu next to the address bar, where you can pin them. The number an extension shows on its button (its badge) can’t be shown yet, and a button without a popup works when its click opens a page. You can also install an unpacked folder’s manifest.json, or a .zip / .crx file. Rhrome Shield already blocks ads without any extension.' }),
   ];
 }
 
