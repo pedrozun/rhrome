@@ -33,20 +33,21 @@ Mizu becomes Rhrome and the window looks like Chrome's.
 - ✅ Chrome's colours (light and dark), tab strip, round toolbar buttons, outlined address bar.
 - ✅ Rhrome Shield where Chrome shows pinned extensions, with a badge.
 - ✅ Bookmarks bar like Chrome's: site icons, icon-only bookmarks, folder drop-downs; icons imported from Chrome.
-- 🔜 The ⋮ menu with Chrome's items, order and shortcuts.
-- 🔜 Portuguese (Brazil) interface.
-- 🔜 Own logo.
+- ✅ The ⋮ menu with Chrome's items, order and shortcuts.
+- ✅ Portuguese (Brazil) interface.
+- ✅ Own logo.
+- ✅ First pass at Chrome's pages: new tab (logo, search box, tiles with site icons) and settings (Chrome's sections
+  and order).
 
 **Done when:** a screenshot of Rhrome next to Chrome shows the same frame, toolbar, bookmarks bar and menu, in light
 and dark mode; all checks pass.
 
 ## 0.5.x — Chrome's pages
 
-- Settings laid out like `chrome://settings`: left navigation (You, Autofill and passwords, Privacy and security,
-  Performance, Appearance, Search engine, Default browser, On startup, Languages, Downloads, Accessibility, System,
-  Reset settings), search box on top. Mizu-only options move to an "Rhrome" section.
+- Settings in full like `chrome://settings`: split "On startup and languages" into Default browser, On startup and
+  Languages; add Accessibility and Reset settings; the rows themselves worded like Chrome's.
 - History, Downloads and Bookmarks pages with Chrome's layout.
-- New tab page like Chrome's: logo, search box, shortcut tiles, customise button.
+- New tab: a "Customize Rhrome" side panel like Chrome's (background, shortcuts, colours).
 - Mizu extras (vertical tabs, spaces, media hub, split view, Japanese palettes) off or hidden by default.
 
 ## 0.6 — "Alloy": Chrome's behaviour

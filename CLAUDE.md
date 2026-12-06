@@ -121,5 +121,9 @@ Siga [docs/DEVELOPMENT.md → Releasing](docs/DEVELOPMENT.md#releasing). Resumo:
   público existir.
 - **Chave de assinatura:** `RELEASE_PUBLIC_KEY` em `crates/rhrome-update/src/lib.rs` ainda é a da Onibi Lab. Gere uma
   chave própria com `rhrome-sign keygen` antes do primeiro release, e nunca faça commit dela.
-- **Logo:** `assets/icons/rhrome.png`, `rhrome.ico` e `assets/ui/shared/logo.svg` ainda são os do Mizu.
+- **Logo:** o disco cor de ferrugem com um R é uma proposta. `assets/ui/shared/logo.svg` é o original;
+  `scripts/make-icons.ps1` gera `rhrome.png` e `rhrome.ico` com o mesmo desenho. Se mudar um, mude o outro.
+- **Prévia da interface:** a pasta de rascunho de uma sessão anterior tinha um servidor (`serve.mjs` + `fake.js`) que
+  servia `assets/ui` com um bridge falso. Se precisar de novo, recrie: Node servindo `chrome/`, `flyout/` e `pages/`,
+  com `window.chrome.webview` falso respondendo `ready`, `get_settings` e `newtab_data`.
 - **Licença:** mantenha os créditos à Onibi Lab (tela Sobre, `Cargo.toml`, README) e a licença MPL-2.0.

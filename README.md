@@ -34,7 +34,6 @@ cargo test --workspace
 
 ## Pendências
 
-- **Logo:** `assets/icons/rhrome.png`, `assets/icons/rhrome.ico` e `assets/ui/shared/logo.svg` ainda são os do Mizu.
 - **Atualizações automáticas:** as URLs usam o marcador `CHANGE_ME/rhrome`, e a chave pública em
   `crates/rhrome-update/src/lib.rs` é a da Onibi Lab. Para publicar versões, você precisa criar um repositório e
   gerar uma chave própria (`rhrome-sign`). Até lá, a busca por atualizações falha sem afetar o resto.

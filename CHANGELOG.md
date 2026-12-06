@@ -23,8 +23,19 @@ The first Rhrome version: Mizu becomes Rhrome, and starts to look and work like 
 - **Rhrome Shield** moved out of the address bar to where Chrome shows pinned extensions; the number of blocked
   requests shows as a badge.
 - Window translucency (Mica) is off by default, like Chrome's flat frame. Settings → Appearance turns it on.
+- **Chrome's ⋮ menu:** New tab, New window, New private window; Passwords, History, Downloads, Bookmarks, Extensions,
+  Rhrome Shield, Delete browsing data; Zoom; Print, Find, More tools; Help, Settings and **Exit**, each with its
+  shortcut. Bookmarks, More tools and Help open their entries in place.
+- **New tab page like Chrome's:** the Rhrome logo, a search box and shortcut tiles with the sites' own icons. The
+  clock, greeting, now playing and backgrounds are still there under Customize, off by default.
+- **Settings laid out like Chrome's:** Autofill and passwords, Privacy and security, Performance, Appearance, Search
+  engine, On startup and languages, Downloads and System, in Chrome's order; Rhrome's own sections (Shield, Tabs,
+  Media, Shortcuts, Experiments) follow under "Rhrome".
+- **New logo:** a rust-coloured disc with an R.
 
 ### Added
+- **Portuguese (Brazil)** interface, with Chrome's Brazilian wording (guia, favoritos, janela anônima). It is chosen
+  automatically when Windows is in Portuguese, or in Settings → On startup and languages.
 - **Bookmarks bar like Chrome's:** site icons, and bookmarks without a name show only their icon. Clicking a folder
   opens a drop-down list instead of the bookmarks page; subfolders open inside it, long folders scroll, and
   **Open all** opens every link in it.
