@@ -38,18 +38,32 @@ function item(iconName, label, onClick, opts = {}) {
 }
 const sep = () => h('div', { class: 'sep' });
 
-// ── Main menu ────────────────────────────────────────────────
-// Big tiles for what you open most, zoom as a compact control, then a short list.
-function tile(iconName, label, onClick, kbd) {
-  const b = h('button', { class: 'm-tile', title: kbd ? `${i18n.tr(label)} (${kbd})` : label }, h('span', { class: 'm-tile-icon' }, icon(iconName)), h('span', { class: 'm-tile-label', text: label }));
-  b.addEventListener('click', () => {
+// ── Main menu (⋮): Chrome's entries, order and shortcuts ────
+// Rows with an icon, the label and the shortcut in grey on the right; "Bookmarks", "More tools"
+// and "Help" open their entries in place (a popup cannot show a side submenu).
+function citem(iconName, label, onClick, kbd, opts = {}) {
+  const lead = iconName ? icon(iconName) : h('span', { class: 'ci-space' });
+  const el = h('button', { class: 'item ci' }, lead, h('span', { class: 'label', text: label }), kbd ? h('span', { class: 'ck', text: kbd }) : null);
+  el.addEventListener('click', () => {
     onClick();
-    close();
+    if (!opts.keepOpen) close();
   });
-  return b;
+  return el;
+}
+
+function csub(iconName, label, children) {
+  const kids = h('div', { class: 'cm-sub', hidden: true }, ...children);
+  const head = h('button', { class: 'item ci cm-subhead' }, icon(iconName), h('span', { class: 'label', text: label }), icon('chevron-right', { class: 'cm-chev' }));
+  head.addEventListener('click', () => {
+    kids.hidden = !kids.hidden;
+    head.classList.toggle('open', !kids.hidden);
+    reportSize();
+  });
+  return [head, kids];
 }
 
 function renderMenu(d) {
+  const act = (id) => () => rhrome.send('menu_action', { id });
   const zoomDefault = d.zoom_default || 100;
   const zoomVal = h('span', { class: 'val', text: `${d.zoom || zoomDefault}%` });
   const zoomBtn = (name, delta, title) => {
@@ -77,51 +91,42 @@ function renderMenu(d) {
   });
   return h(
     'div',
-    { class: 'menu main-menu' },
-    h('div', { class: 'm-tiles' },
-      tile('plus', 'Tab', () => rhrome.send('new_tab'), 'Ctrl+T'),
-      tile('window', 'Window', () => rhrome.send('new_window', { private: false }), 'Ctrl+N'),
-      tile('private', 'Private', () => rhrome.send('new_window', { private: true }), 'Ctrl+Shift+N')),
-    h('div', { class: 'zoom-row' }, icon('zoom-in'), h('span', { class: 'label', text: 'Zoom' }),
+    { class: 'menu cmenu' },
+    citem('plus', 'New tab', () => rhrome.send('new_tab'), 'Ctrl+T'),
+    citem('window', 'New window', () => rhrome.send('new_window', { private: false }), 'Ctrl+N'),
+    citem('private', 'New private window', () => rhrome.send('new_window', { private: true }), 'Ctrl+Shift+N'),
+    sep(),
+    citem('key', 'Passwords', () => open('rhrome://passwords/')),
+    citem('history', 'History', () => open('rhrome://history/'), 'Ctrl+H'),
+    citem('download', 'Downloads', () => open('rhrome://downloads/'), 'Ctrl+J'),
+    ...csub('star', 'Bookmarks', [
+      citem(null, 'Bookmark this tab…', act('bookmark_page'), 'Ctrl+D'),
+      citem(d.bookmarks_bar ? 'check' : null, 'Show bookmarks bar', act('bookmarks-bar'), 'Ctrl+Shift+B'),
+      citem(null, 'Bookmark manager', () => open('rhrome://bookmarks/'), 'Ctrl+Shift+O'),
+      d.private ? null : citem(null, 'Import bookmarks and settings…', () => open('rhrome://import/')),
+    ]),
+    citem('puzzle', 'Extensions', () => open('rhrome://scripts/')),
+    citem('shield', 'Rhrome Shield', () => open('rhrome://shield/')),
+    citem('trash', 'Delete browsing data…', act('clear_data'), 'Ctrl+Shift+Del'),
+    sep(),
+    h('div', { class: 'zoom-row cm-zoom' }, icon('zoom-in'), h('span', { class: 'label', text: 'Zoom' }),
       h('div', { class: 'zoom-ctl' }, zoomBtn('zoom-out', -1, 'Zoom out (Ctrl+−)'), zoomVal, zoomBtn('zoom-in', 1, 'Zoom in (Ctrl++)')), fs),
-    h('div', { class: 'm-tiles small' },
-      tile('history', 'History', () => open('rhrome://history/'), 'Ctrl+H'),
-      tile('download', 'Downloads', () => open('rhrome://downloads/'), 'Ctrl+J'),
-      tile('bookmark', 'Bookmarks', () => open('rhrome://bookmarks/'), 'Ctrl+Shift+O'),
-      tile('key', 'Passwords', () => open('rhrome://passwords/'))),
     sep(),
-    d.private ? null : item('sparkle', 'New space', () => rhrome.send('space_create', {})),
-    item('puzzle', 'Scripts & extensions', () => open('rhrome://scripts/')),
-    item('shield', 'Rhrome Shield', () => open('rhrome://shield/')),
-    item('print', 'Print…', () => rhrome.send('print'), { kbd: 'Ctrl+P' }),
-    d.devtools ? item('devtools', 'Developer tools', () => rhrome.send('devtools'), { kbd: 'F12' }) : null,
-    item('gauge', 'Task manager', () => rhrome.send('task_manager'), { kbd: 'Shift+Esc' }),
+    citem('print', 'Print…', () => rhrome.send('print'), 'Ctrl+P'),
+    citem('search', 'Find…', act('find'), 'Ctrl+F'),
+    ...csub('more', 'More tools', [
+      citem(null, 'Task manager', () => rhrome.send('task_manager'), 'Shift+Esc'),
+      d.devtools ? citem(null, 'Developer tools', () => rhrome.send('devtools'), 'F12') : null,
+      // Rhrome extra (from Mizu), kept out of Chrome's main list.
+      d.private ? null : citem(null, 'New space', () => rhrome.send('space_create', {})),
+    ]),
     sep(),
-    h('div', { class: 'm-foot' },
-      (() => {
-        const b = h('button', { class: 'm-foot-main' }, icon('settings'), h('span', { text: 'Settings' }));
-        b.addEventListener('click', () => {
-          open('rhrome://settings/');
-          close();
-        });
-        return b;
-      })(),
-      (() => {
-        const b = h('button', { class: 'mini', title: 'What\u2019s new' }, icon('sparkle'));
-        b.addEventListener('click', () => {
-          open('rhrome://whatsnew/');
-          close();
-        });
-        return b;
-      })(),
-      (() => {
-        const b = h('button', { class: 'mini', title: 'About Rhrome' }, icon('info'));
-        b.addEventListener('click', () => {
-          open('rhrome://about/');
-          close();
-        });
-        return b;
-      })()),
+    ...csub('info', 'Help', [
+      citem(null, 'About Rhrome', () => open('rhrome://about/')),
+      citem(null, 'What’s new', () => open('rhrome://whatsnew/')),
+    ]),
+    citem('settings', 'Settings', () => open('rhrome://settings/')),
+    citem('close', 'Exit', act('exit')),
   );
 }
 

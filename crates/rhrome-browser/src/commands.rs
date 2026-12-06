@@ -276,6 +276,24 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
             app.apply_settings_to_surfaces();
             ok()
         }
+        Command::MenuAction { id } => {
+            if let Some(w) = app.window_mut(window) {
+                w.flyout.hide();
+            }
+            match id.as_str() {
+                "bookmark_page" => run_shortcut(app, window, Shortcut::BookmarkPage),
+                "clear_data" => run_shortcut(app, window, Shortcut::ClearData),
+                // Chrome's "Exit": close every window (each asks first if it has many tabs).
+                "exit" => {
+                    let ids: Vec<WindowId> = app.windows.iter().map(|w| w.id).collect();
+                    for id in ids {
+                        app.request_close_window(id);
+                    }
+                }
+                other => quick_action(app, window, key, other),
+            }
+            ok()
+        }
         Command::CloseFlyout => {
             // Closing the page menu without a choice.
             app.page_menu = None;

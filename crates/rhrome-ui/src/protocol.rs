@@ -38,6 +38,9 @@ pub enum Command {
     },
     CloseFlyout,
     FlyoutSize { width: f64, height: f64 },
+    /// An entry of the main (⋮) menu that runs a browser action: find, bookmark this tab,
+    /// clear browsing data, exit, or one of the address bar quick actions.
+    MenuAction { id: String },
     /// Collapse/expand the vertical tabs sidebar.
     SidebarToggle,
     /// Live resize of the sidebar (CSS px); `commit` on drag end saves the width.
@@ -399,6 +402,7 @@ impl Command {
             self,
             Self::Window { .. }
                 | Self::ShowFlyout { .. }
+                | Self::MenuAction { .. }
                 | Self::FlyoutSize { .. }
                 | Self::SidebarToggle
                 | Self::SidebarResize { .. }
