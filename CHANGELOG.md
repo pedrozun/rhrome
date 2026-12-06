@@ -31,7 +31,7 @@ The first Rhrome version: Mizu becomes Rhrome, and starts to look and work like 
 - **Settings laid out like Chrome's:** Autofill and passwords, Privacy and security, Performance, Appearance, Search
   engine, On startup and languages, Downloads and System, in Chrome's order; Rhrome's own sections (Shield, Tabs,
   Media, Shortcuts, Experiments) follow under "Rhrome".
-- **New logo:** a rust-coloured disc with an R.
+- **New logo:** an R built on a gear, on a blue-to-indigo tile, in the interface and as the program icon.
 
 ### Added
 - **Portuguese (Brazil)** interface, with Chrome's Brazilian wording (guia, favoritos, janela anônima). It is chosen
