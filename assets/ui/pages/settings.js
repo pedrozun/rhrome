@@ -753,8 +753,8 @@ function media() {
       })),
     ),
     card('Picture in picture', null,
-      toggle('Picture-in-picture button on videos', 'Hover a video to pop it out into a floating window that stays on top. Alt+Shift+P works even with the button off.', () => m.pip_button, (v) => (m.pip_button = v)),
-      setting('Button position', null, seg([['top-right', 'Top right'], ['top-left', 'Top left']], m.pip_position || 'top-right', (v) => {
+      toggle('Picture-in-picture button on videos', 'Hover a video to pop it out into a floating window that stays on top. Alt+Shift+V works even with the button off.', () => m.pip_button, (v) => (m.pip_button = v)),
+      setting('Button position', null, seg([['top-left', 'Top left'], ['top-right', 'Top right'], ['bottom-left', 'Bottom left'], ['bottom-right', 'Bottom right']], m.pip_position || 'top-right', (v) => {
         m.pip_position = v;
         save();
       })),
@@ -881,7 +881,7 @@ const FIXED_SHORTCUTS = [
   ['Print', ['Ctrl+P']],
   ['Zoom in / out', ['Ctrl+Plus', 'Ctrl+Minus']],
   ['Reset zoom', ['Ctrl+0']],
-  ['Picture in picture', ['Alt+Shift+P']],
+  ['Picture in picture', ['Alt+Shift+V']],
   ['Developer tools', ['F12']],
 ];
 
@@ -1043,14 +1043,6 @@ function labs() {
   const l = s.labs;
   return [
     card(null, null, h('div', { class: 'labs-note' }, icon('sparkle', { size: 18 }), h('span', { text: 'These features are still being tested. If something misbehaves, turn it off again — nothing else changes.' }))),
-    card('Pages',
-      null,
-      toggle('Dark mode for every site', 'With the dark theme, the engine darkens light websites itself; with the light theme sites stay as they are. Some pages may look odd. Requires restart.', () => !!l.force_dark_pages, (v) => (l.force_dark_pages = v)),
-      toggle('Thin scrollbars', 'Slim scrollbars that widen when you point at them, like Windows 11. Requires restart.', () => !!l.overlay_scrollbars, (v) => (l.overlay_scrollbars = v)),
-    ),
-    card('Downloads', null,
-      toggle('Parallel downloading', 'Large files download over several connections at once, which can be faster. Requires restart.', () => !!l.parallel_downloads, (v) => (l.parallel_downloads = v)),
-    ),
     card('Tabs', null,
       toggle('Double-click closes a tab', null, () => !!l.double_click_closes_tab, (v) => (l.double_click_closes_tab = v)),
       toggle('Mouse wheel switches tabs', 'Scroll over the tab strip to move between tabs (with side tabs, hold Shift).', () => !!l.wheel_switches_tabs, (v) => (l.wheel_switches_tabs = v)),

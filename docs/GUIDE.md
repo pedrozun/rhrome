@@ -54,7 +54,7 @@ Everything you can do in Rhrome, grouped by task. Short on time? Read [Quick sta
 | sign out of one site / forget it | lock icon → **Site settings** → **Forget this site** |
 | stay signed in to a site forever | lock icon → **Site settings** → **Keep me signed in** |
 | control music in other tabs | the **music button** in the toolbar ([more](#media-panel)) |
-| pop a video out | hover it → **PiP**, or **Alt+Shift+P** ([more](#picture-in-picture)) |
+| pop a video out | hover it → **PiP**, or **Alt+Shift+V** ([more](#picture-in-picture)) |
 | open a video in VLC or mpv | right-click the video → **Open video in …** ([more](#open-in-a-media-player)) |
 | change a keyboard shortcut | Settings → **Shortcuts** ([more](#keyboard-shortcuts)) |
 | change colours | Settings → **Appearance** ([more](#make-it-yours)) |
@@ -104,12 +104,26 @@ With side tabs, a tab opened from a page (a link, Ctrl+click) sits **under** it,
 - Closing a tab moves its children up a level.
 - Turn it off: Settings → Tabs → **Tree tabs**.
 
+### Tab search
+
+The **⌄** button at the far left of the tab strip, or **Ctrl+Shift+A**, lists the open tabs of every window (most
+recently used first) and the recently closed tabs and groups. Type to filter; ↑/↓ and Enter switch to a tab, × closes
+it, and a closed tab or group comes back with a click.
+
 ### Tab groups
 
-- Right-click a tab → **Add to new group** (or to an existing group).
-- **Click** the group's chip to collapse or expand it; **right-click** it to name it, pick a colour, ungroup or close
-  its tabs.
+Groups work like Chrome's.
+
+- **Alt+Shift+P** opens a new tab in a new group; or right-click a tab → **Add tab to new group** (or to an existing
+  group). A new group opens its editor so you can name it.
+- **Click** the group's label to collapse or expand it; **right-click** it to name it, pick one of the nine colours,
+  open a new tab in it, close, ungroup or delete it.
 - Drag a tab between grouped tabs to add it, or out of the group to remove it.
+- Chrome's keys: **Alt+Shift+C** new tab in the current group, **Alt+Shift+W** close the group, **Alt+Shift+X** /
+  **Alt+Shift+Z** next / previous group.
+- The **Tab groups** button (the grid at the start of the bookmarks bar) lists your groups: click one to go to it;
+  its arrow shows the group's entries and tabs.
+  **Close group** keeps the group there, with its pages, to reopen later; **Delete group** removes it for good.
 
 ### Spaces
 
@@ -316,7 +330,7 @@ the track and cover, previous / play-pause / next, a volume slider and **Go to t
 
 ### Picture in picture
 
-Hover a video and press **PiP**, or press **Alt+Shift+P**. The floating window has previous/next video and 10-second
+Hover a video and press **PiP**, or press **Alt+Shift+V**. The floating window has previous/next video and 10-second
 skip buttons. Settings → Media: button on/off, position, compact button.
 
 ### Open in a media player
@@ -376,9 +390,6 @@ Tampermonkey/Greasemonkey format. Menu → **Scripts & extensions** (`rhrome://s
 
 Settings → **Experimental**: features being tried out — they may change or go away, and turning one off undoes it.
 
-- **Dark mode for every site** — with the dark theme, the engine darkens light pages (restart).
-- **Thin scrollbars** — slim, Windows 11–style scrollbars (restart).
-- **Parallel downloading** — big files over several connections (restart).
 - **Double-click closes a tab** and **Mouse wheel switches tabs** (with side tabs, hold Shift).
 
 ---
@@ -408,6 +419,9 @@ by another action move to the new one. The arrow resets one action; **Reset all 
 | New tab | Ctrl+T |
 | Close tab | Ctrl+W, Ctrl+F4 |
 | Reopen closed tab | Ctrl+Shift+T |
+| Search tabs | Ctrl+Shift+A |
+| New tab group / new tab in the group | Alt+Shift+P / Alt+Shift+C |
+| Close the group / next / previous group | Alt+Shift+W / Alt+Shift+X / Alt+Shift+Z |
 | Next / previous tab | Ctrl+Tab, Ctrl+PgDn / Ctrl+Shift+Tab, Ctrl+PgUp |
 | Tab 1…8 / last tab | Ctrl+1…8 / Ctrl+9 |
 | New window | Ctrl+N |
@@ -423,7 +437,7 @@ by another action move to the new one. The arrow resets one action; **Reset all 
 | Find on page / next / previous | Ctrl+F / F3, Ctrl+G / Shift+F3, Ctrl+Shift+G |
 | Zoom in / out / reset | Ctrl+plus / Ctrl+minus / Ctrl+0 |
 | Print | Ctrl+P |
-| Picture in picture | Alt+Shift+P |
+| Picture in picture | Alt+Shift+V |
 
 | Rhrome | |
 |---|---|

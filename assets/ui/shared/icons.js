@@ -79,6 +79,10 @@ const ICONS = {
   import: [['path', { d: 'M12 4v11' }], ['path', { d: 'M7.5 10.5L12 15l4.5-4.5' }], ['path', { d: 'M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3' }]],
   export: [['path', { d: 'M12 15V4' }], ['path', { d: 'M7.5 8.5L12 4l4.5 4.5' }], ['path', { d: 'M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3' }]],
   tabs: [['rect', { x: 3.5, y: 6.5, width: 17, height: 13, rx: 2 }], ['path', { d: 'M3.5 10.5h17M8 6.5V4.5h8v2' }]],
+  // Chrome's "Tab groups" button: four rounded tiles.
+  'tab-groups': [['rect', { x: 4, y: 4, width: 7, height: 7, rx: 2 }], ['rect', { x: 13, y: 4, width: 7, height: 7, rx: 2 }], ['rect', { x: 4, y: 13, width: 7, height: 7, rx: 2 }], ['rect', { x: 13, y: 13, width: 7, height: 7, rx: 2 }]],
+  // "Create new tab group": a tile with a plus, a second one behind it.
+  'group-add': [['rect', { x: 7.5, y: 3.5, width: 13, height: 13, rx: 2 }], ['path', { d: 'M4 7.5V18a2 2 0 0 0 2 2h10.5' }], ['path', { d: 'M14 7v6M11 10h6' }]],
   gauge: [['path', { d: 'M4.5 16a7.5 7.5 0 1 1 15 0' }], ['path', { d: 'M12 16l3.5-4.5' }]],
   keyboard: [['rect', { x: 2.5, y: 6, width: 19, height: 12, rx: 2.5 }], ['path', { d: 'M6 9.5h.01M9.5 9.5h.01M13 9.5h.01M16.5 9.5h.01M6 12.5h.01M18 12.5h.01M9.5 12.5h5M8 15h8' }]],
   briefcase: [['rect', { x: 3.5, y: 7.5, width: 17, height: 12, rx: 2.5 }], ['path', { d: 'M9 7.5V6a1.5 1.5 0 0 1 1.5-1.5h3A1.5 1.5 0 0 1 15 6v1.5M3.5 12.5h17' }]],

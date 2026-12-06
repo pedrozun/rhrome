@@ -415,12 +415,68 @@ impl App {
     }
 
     pub fn reopen_closed_tab(&mut self, window: WindowId) {
+        self.reopen_closed_tab_at(window, 0);
+    }
+
+    /// Reopens one entry of the window's closed-tab list (tab search's "Recently closed").
+    pub fn reopen_closed_tab_at(&mut self, window: WindowId, index: usize) {
         let Some(w) = self.window_mut(window) else { return };
-        let Some(id) = w.strip.reopen_closed() else { return };
+        let Some(id) = w.strip.reopen_closed_at(index) else { return };
         let url = w.strip.get(id).map(|t| t.url.clone()).unwrap_or_default();
         w.tabs.insert(id, TabState::new(Some(url)));
         hot::register(id.0, Role::Tab { window, tab: id }, w.private);
         self.activate_tab(window, id);
+    }
+
+    // ───────────────────────────── Tab groups ─────────────────────────────
+
+    /// "Close group" (`keep`: it stays in the "Tab groups" menu) or "Delete group". A window
+    /// that would be left without tabs gets a new tab first, like Chrome.
+    pub fn close_group(&mut self, window: WindowId, id: u32, keep: bool) {
+        let Some(w) = self.window_mut(window) else { return };
+        let tabs = if keep { w.strip.close_group(id) } else { w.strip.delete_group(id) };
+        if tabs.is_empty() {
+            return;
+        }
+        w.state_dirty = true;
+        if w.strip.len() == tabs.len() {
+            self.open_tab(window, InternalPage::NewTab.url(), OpenOptions::foreground());
+        }
+        for t in tabs {
+            self.close_tab(window, t);
+        }
+        self.session_dirty = true;
+    }
+
+    /// Opens a closed group from the "Tab groups" menu again, at the end of the strip.
+    pub fn reopen_group(&mut self, window: WindowId, index: usize) {
+        let Some(w) = self.window_mut(window) else { return };
+        let Some(ids) = w.strip.reopen_group(index) else { return };
+        for &id in &ids {
+            let url = w.strip.get(id).map(|t| t.url.clone()).unwrap_or_default();
+            w.tabs.insert(id, TabState::new(Some(url)));
+            hot::register(id.0, Role::Tab { window, tab: id }, w.private);
+        }
+        w.state_dirty = true;
+        if let Some(&first) = ids.first() {
+            self.activate_tab(window, first);
+        }
+        self.session_dirty = true;
+    }
+
+    /// The window holding a tab (tab ids are unique across windows).
+    pub fn window_of_tab(&self, tab: TabId) -> Option<WindowId> {
+        self.windows.iter().find(|w| w.tabs.contains_key(&tab)).map(|w| w.id)
+    }
+
+    /// Starts a group and asks the strip to open its editor on the group's chip.
+    pub fn create_group(&mut self, window: WindowId, tab: TabId) -> Option<u32> {
+        let w = self.window_mut(window)?;
+        let g = w.strip.create_group(tab, "")?;
+        w.state_dirty = true;
+        w.post_chrome(&Event::GroupEdit { id: g }.to_json());
+        self.session_dirty = true;
+        Some(g)
     }
 
     pub fn navigate_active(&mut self, window: WindowId, url: &str) {

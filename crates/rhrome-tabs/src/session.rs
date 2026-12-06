@@ -62,6 +62,24 @@ pub struct TabGroup {
     pub collapsed: bool,
 }
 
+/// A group that was closed (its tabs with it) and can be opened again from the bookmarks
+/// bar's "Tab groups" menu, like Chrome's saved groups.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedGroup {
+    #[serde(default)]
+    pub name: String,
+    #[serde(default)]
+    pub color: String,
+    pub tabs: Vec<SavedGroupTab>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedGroupTab {
+    pub url: String,
+    #[serde(default)]
+    pub title: String,
+}
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct ClosedTab {
     pub url: String,
@@ -83,6 +101,9 @@ pub struct WindowSnapshot {
     pub closed: Vec<ClosedTab>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub groups: Vec<TabGroup>,
+    /// Closed groups that can be reopened, most recent first.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub closed_groups: Vec<SavedGroup>,
     /// Split view: (left tab index, right tab index, ratio).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub split: Option<(usize, usize, f64)>,

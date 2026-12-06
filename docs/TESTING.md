@@ -103,7 +103,7 @@ Use a fresh profile. Tick each line.
 - [ ] YouTube 1080p/4K, fullscreen, no pre-roll ads; Twitch live.
 - [ ] `rhrome://media`: H.264/VP9/AV1 "Hardware" on capable GPUs.
 - [ ] Media panel: play/pause/next, volume per site, media keys, one sound at a time.
-- [ ] Picture in picture: button, Alt+Shift+P, next/previous and skip buttons.
+- [ ] Picture in picture: button, Alt+Shift+V, next/previous and skip buttons.
 - [ ] With VLC or mpv installed: right-click a video → **Open video in …**.
 
 ### Scripts, extensions, shortcuts

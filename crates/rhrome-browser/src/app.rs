@@ -150,20 +150,6 @@ fn engine_args(settings: &Settings) -> Vec<String> {
         // sites get no cookies, first-party sign-ins keep working.
         args.push("--test-third-party-cookie-phaseout".into());
     }
-    // Experimental engine features go into one --enable-features switch.
-    let labs = &settings.labs;
-    let features: Vec<&str> = [
-        // Sites follow Rhrome's theme: forced darkening only while the theme is dark.
-        (labs.force_dark_pages && crate::theme::is_dark(settings), "WebContentsForceDark"),
-        (labs.overlay_scrollbars, "OverlayScrollbar,msOverlayScrollbarWinStyle,msOverlayScrollbarWinStyleAnimation"),
-        (labs.parallel_downloads, "ParallelDownloading"),
-    ]
-    .into_iter()
-    .filter_map(|(on, f)| on.then_some(f))
-    .collect();
-    if !features.is_empty() {
-        args.push(format!("--enable-features={}", features.join(",")));
-    }
     args
 }
 

@@ -42,6 +42,9 @@ impl Settings {
         if !["standard", "strict", "off"].contains(&self.privacy.fingerprinting.as_str()) {
             self.privacy.fingerprinting = "standard".into();
         }
+        if !PIP_POSITIONS.contains(&self.media.pip_position.as_str()) {
+            self.media.pip_position = MediaSettings::default().pip_position;
+        }
         if !["stable", "beta"].contains(&self.general.update_channel.as_str()) {
             self.general.update_channel = "stable".into();
         }
@@ -254,7 +257,7 @@ impl Default for AppearanceSettings {
             // Chrome's frame is a flat colour; Mica stays one switch away in Settings.
             translucency: false,
             show_bookmarks_bar: true,
-            show_home_button: false,
+            show_home_button: true,
             zoom_percent: 100,
             site_zoom: std::collections::BTreeMap::new(),
             rhrome_page_menu: true,
@@ -565,14 +568,17 @@ pub enum AutoplayPolicy {
     RequireInteraction,
 }
 
+/// Corners of a video the picture-in-picture button can sit in.
+pub const PIP_POSITIONS: [&str; 4] = ["top-right", "top-left", "bottom-right", "bottom-left"];
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct MediaSettings {
     /// Requires restart.
     pub autoplay: AutoplayPolicy,
-    /// Show a picture-in-picture button on videos (Alt+Shift+P always works).
+    /// Show a picture-in-picture button on videos (Alt+Shift+V always works).
     pub pip_button: bool,
-    /// Where the button sits on the video: "top-right" or "top-left".
+    /// The video corner the button sits in: one of [`PIP_POSITIONS`].
     pub pip_position: String,
     /// Icon-only button.
     pub pip_compact: bool,
@@ -631,12 +637,6 @@ impl Default for AdvancedSettings {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 #[serde(default)]
 pub struct LabsSettings {
-    /// The engine darkens light websites. Requires restart.
-    pub force_dark_pages: bool,
-    /// Thin scrollbars that widen on hover, like Windows 11. Requires restart.
-    pub overlay_scrollbars: bool,
-    /// Large downloads in several parallel connections. Requires restart.
-    pub parallel_downloads: bool,
     /// Double-clicking a tab closes it.
     pub double_click_closes_tab: bool,
     /// The mouse wheel over the tab strip switches tabs.

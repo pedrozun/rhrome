@@ -40,7 +40,7 @@ Autoplay can be restricted in Settings → Media; that takes effect after a rest
 
 ## Picture in picture
 
-When you hover a video, Rhrome shows a small "PiP" button, and Alt+Shift+P pops out the playing video. Rhrome uses the
+When you hover a video, Rhrome shows a small "PiP" button, and Alt+Shift+V pops out the playing video. Rhrome uses the
 engine's standard Picture-in-Picture API, so it also works on sites that hide their own button. You can turn the
 button off in Settings → Media.
 

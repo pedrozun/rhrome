@@ -135,7 +135,22 @@ pub enum Command {
         collapsed: Option<bool>,
     },
     GroupUngroup { id: u32 },
+    /// "Close group": its tabs close and the group stays in the "Tab groups" menu.
     GroupClose { id: u32 },
+    /// "Delete group": its tabs close and the group is gone.
+    GroupDelete { id: u32 },
+    /// "Create new tab group" (Alt+Shift+P): a new tab in a new group, then its editor.
+    GroupNew,
+    /// "New tab in group".
+    GroupNewTab { id: u32 },
+    /// The "Tab groups" menu: go to an open group, reopen or forget a closed one.
+    GroupFocus { id: u32 },
+    GroupReopen { index: usize },
+    GroupForget { index: usize },
+    /// Tab search: switch to or close a tab of any window, reopen a recently closed tab.
+    TabSearchSwitch { id: u64 },
+    TabSearchClose { id: u64 },
+    ReopenClosedAt { index: usize },
     /// Pinned tab: go back to its pinned page, or (`reset`) make the current page its own.
     PinnedHome {
         id: u64,
@@ -464,6 +479,10 @@ pub enum FlyoutKind {
     Media,
     /// Menu of a tab group (`tab_id` carries the group id).
     GroupMenu,
+    /// The bookmarks bar's "Tab groups" menu: create a group, open groups, closed groups.
+    TabGroups,
+    /// Chrome's tab search (Ctrl+Shift+A): open tabs of every window and recently closed ones.
+    TabSearch,
     /// Spaces: switch, name, colour, icon, add, delete.
     SpaceMenu,
     /// A web page's context menu, drawn by Rhrome.
@@ -550,6 +569,10 @@ pub enum Event {
     /// A download started; the chrome may open its downloads panel.
     DownloadStarted,
     Toast { message: String },
+    /// Open the editor of a group that was just created (its chip shows it like Chrome).
+    GroupEdit { id: u32 },
+    /// Open tab search from its button (Ctrl+Shift+A).
+    TabSearchShow,
 }
 
 impl Event {

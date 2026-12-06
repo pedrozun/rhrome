@@ -332,3 +332,35 @@ svg.icon.filled {
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
+/* ── Tab group colours: Chrome's nine, for light and dark themes ─────────────
+   --g fills the group's chip and underline; --g-ink is the chip's text on it. */
+.g-grey { --g: #5f6368; --g-ink: #fff; }
+.g-blue { --g: #1a73e8; --g-ink: #fff; }
+.g-red { --g: #d93025; --g-ink: #fff; }
+.g-yellow { --g: #f9ab00; --g-ink: #202124; }
+.g-green { --g: #188038; --g-ink: #fff; }
+.g-pink { --g: #d01884; --g-ink: #fff; }
+.g-purple { --g: #a142f4; --g-ink: #fff; }
+.g-cyan { --g: #007b83; --g-ink: #fff; }
+.g-orange { --g: #fa903e; --g-ink: #202124; }
+[data-theme="dark"] .g-grey { --g: #dadce0; }
+[data-theme="dark"] .g-blue { --g: #8ab4f8; }
+[data-theme="dark"] .g-red { --g: #f28b82; }
+[data-theme="dark"] .g-yellow { --g: #fdd663; }
+[data-theme="dark"] .g-green { --g: #81c995; }
+[data-theme="dark"] .g-pink { --g: #ff8bcb; }
+[data-theme="dark"] .g-purple { --g: #d7aefb; }
+[data-theme="dark"] .g-cyan { --g: #78d9ec; }
+[data-theme="dark"] .g-orange { --g: #fcad70; }
+[data-theme="dark"] .g-grey,
+[data-theme="dark"] .g-blue,
+[data-theme="dark"] .g-red,
+[data-theme="dark"] .g-yellow,
+[data-theme="dark"] .g-green,
+[data-theme="dark"] .g-pink,
+[data-theme="dark"] .g-purple,
+[data-theme="dark"] .g-cyan,
+[data-theme="dark"] .g-orange {
+  --g-ink: #202124;
+}

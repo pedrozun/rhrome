@@ -8,7 +8,7 @@ use rhrome_userscripts::{GmMessage, ScriptMeta, build_injection};
 use std::hash::{BuildHasher, Hasher};
 
 /// Picture-in-picture: a small button over videos (in a closed shadow root so pages cannot
-/// style or script it) and Alt+Shift+P. Clicking or pressing keys is a real user gesture, which
+/// style or script it) and Alt+Shift+V. Clicking or pressing keys is a real user gesture, which
 /// the Picture-in-Picture API requires. `disablePictureInPicture` is overridden, like Firefox.
 const PIP_SCRIPT: &str = r#"(()=>{const C=__RHROME_PIP__;if(!('requestPictureInPicture' in HTMLVideoElement.prototype))return;
 let host=null,btn=null,target=null,hideT=0,raf=0,px=0,py=0;
@@ -19,7 +19,7 @@ set(s,{viewBox:'0 0 24 24',width:'16',height:'16',fill:'none',stroke:'currentCol
 s.append(set(document.createElementNS(NS,'rect'),{x:'2.5',y:'4.5',width:'19',height:'15',rx:'2.5'}),set(document.createElementNS(NS,'rect'),{x:'12',y:'11.5',width:'7',height:'5.5',rx:'1.2',fill:'currentColor',stroke:'none'}));return s;}
 function ui(){if(host&&host.isConnected)return;host=document.createElement('rhrome-pip');const root=host.attachShadow({mode:'closed'});
 const st=document.createElement('style');st.textContent=':host{all:initial;position:fixed;z-index:2147483647;display:none}button{all:initial;display:flex;align-items:center;gap:6px;padding:'+(C.compact?'7px':'6px 11px 6px 9px')+';border-radius:999px;background:rgba(18,24,32,.84);color:#fff;font:600 12px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 2px 12px rgba(0,0,0,.4);opacity:.94;transition:opacity .15s,transform .15s}button:hover{opacity:1;transform:scale(1.06)}';
-btn=document.createElement('button');btn.title='Picture in picture (Alt+Shift+P)';btn.append(icon());
+btn=document.createElement('button');btn.title='Picture in picture (Alt+Shift+V)';btn.append(icon());
 if(!C.compact){const t=document.createElement('span');t.textContent='PiP';btn.append(t);}
 btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();toggle(target);},true);
 for(const ev of ['mousedown','mouseup','pointerdown','pointerup','dblclick'])btn.addEventListener(ev,e=>e.stopPropagation(),true);
@@ -27,7 +27,9 @@ host.addEventListener('mouseenter',()=>clearTimeout(hideT));
 root.append(st,btn);(document.body||document.documentElement).appendChild(host);}
 function hide(ms){clearTimeout(hideT);hideT=setTimeout(()=>{if(host)host.style.display='none';target=null;},ms);}
 function place(v){const r=v.getBoundingClientRect();if(r.width<200||r.height<120){hide(0);return;}ui();clearTimeout(hideT);target=v;host.style.display='block';
-const w=btn.offsetWidth||64;host.style.top=Math.max(8,r.top+12)+'px';host.style.left=(C.position==='top-left'?Math.max(8,r.left+12):Math.max(8,r.right-w-12))+'px';}
+// Bottom corners stay above the players' own control bar (YouTube's is about 48px tall).
+const w=btn.offsetWidth||64,bh=btn.offsetHeight||28,left=C.position.endsWith('-left'),bottom=C.position.startsWith('bottom-');
+host.style.top=(bottom?Math.max(8,Math.min(innerHeight-8,r.bottom)-bh-64):Math.max(8,r.top+12))+'px';host.style.left=(left?Math.max(8,r.left+12):Math.max(8,r.right-w-12))+'px';}
 async function toggle(v){try{if(document.pictureInPictureElement){await document.exitPictureInPicture();return;}if(!v)return;
 v.disablePictureInPicture=false;v.removeAttribute('disablepictureinpicture');await v.requestPictureInPicture();}catch(e){console.warn('[Rhrome PiP]',e);}}
 function best(){const vs=[...document.querySelectorAll('video')].filter(v=>v.readyState>0);vs.sort((a,b)=>(!b.paused)-(!a.paused)||b.clientWidth*b.clientHeight-a.clientWidth*a.clientHeight);return vs[0];}
@@ -37,7 +39,7 @@ return [...document.querySelectorAll('video')].find(v=>{const r=v.getBoundingCli
 function check(){raf=0;const v=videoAt(px,py);if(v)place(v);else if(target)hide(700);}
 if(C.button){document.addEventListener('mousemove',e=>{px=e.clientX;py=e.clientY;if(!raf)raf=requestAnimationFrame(check);},{capture:true,passive:true});
 document.addEventListener('scroll',()=>{if(host&&host.style.display!=='none')hide(0);},{capture:true,passive:true});}
-document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&e.code==='KeyP'){e.preventDefault();toggle(best());}},true);
+document.addEventListener('keydown',e=>{if(e.altKey&&e.shiftKey&&e.code==='KeyV'){e.preventDefault();toggle(best());}},true);
 // Buttons in the picture-in-picture window: previous/next video and 10-second skips.
 function clickFirst(sels){for(const s of sels){const el=document.querySelector(s);if(el&&el.offsetParent!==null&&!el.disabled&&el.getAttribute('aria-disabled')!=='true'){el.click();return true;}}return false;}
 function otherVideo(v,dir){const vs=[...document.querySelectorAll('video')].filter(x=>x.readyState>0&&x!==v);if(!vs.length)return null;const all=[...document.querySelectorAll('video')];const i=all.indexOf(v);
@@ -341,7 +343,7 @@ fn fetch(url: &str) -> Result<String, String> {
 
 /// Settings the picture-in-picture script reads (`__RHROME_PIP__`).
 pub fn pip_config(m: &rhrome_settings::MediaSettings) -> String {
-    let position = if m.pip_position == "top-left" { "top-left" } else { "top-right" };
+    let position = if rhrome_settings::PIP_POSITIONS.contains(&m.pip_position.as_str()) { m.pip_position.as_str() } else { "top-right" };
     serde_json::json!({ "button": m.pip_button, "position": position, "compact": m.pip_compact, "controls": m.pip_controls }).to_string()
 }
 

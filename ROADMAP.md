@@ -54,7 +54,12 @@ and dark mode; all checks pass.
 
 ## 0.6 — "Alloy": Chrome's behaviour
 
-- Tab search button and list (Ctrl+Shift+A), tab hover cards, tab groups styled like Chrome's.
+- ✅ Tab search button and list (Ctrl+Shift+A): open tabs of every window and recently closed ones.
+- Tab hover cards.
+- ✅ Tab groups like Chrome's: Chrome's nine colours, filled group chips, the group editor, the "Tab groups" button
+  on the bookmarks bar (create, go to or reopen a group, its tabs) and Chrome's group shortcuts (Alt+Shift+P, C, W,
+  X, Z). Still missing: moving a group to a new window, and extensions creating groups (`chrome.tabGroups`, which
+  WebView2 cannot do on its own).
 - Profiles with an avatar button in the toolbar.
 - Side panel (reading list, bookmarks, history).
 - Every Chrome keyboard shortcut works the same way.

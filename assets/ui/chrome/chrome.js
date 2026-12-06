@@ -88,6 +88,7 @@ if (!SIDEBAR) document.getElementById('tabstrip').insertBefore(els.space, els.ta
 
 // ── Static buttons ───────────────────────────────────────────
 $('new-tab').append(icon('plus'));
+$('tab-search').append(icon('chevron-down'));
 $('back').append(icon('back'));
 $('forward').append(icon('forward'));
 $('reload').append(icon('reload'));
@@ -353,23 +354,57 @@ function closeTab(el) {
 let lastOrder = '';
 let lastGroupSig = '';
 
-// The chip that names a group: click to collapse or expand, right-click for its menu (name,
-// colour, ungroup, close). Quick repeated clicks only toggle.
+// The chip that names a group (Chrome's group header): click to collapse or expand,
+// right-click for its editor (name, colour, new tab, close, ungroup, delete).
 function groupChip(g) {
   const count = (state.tabs || []).filter((t) => t.group === g.id).length;
-  const chip = h('div', { class: `gchip g-${g.color}${g.collapsed ? ' collapsed' : ''}`, title: g.name || i18n.tr('Tab group'), role: 'button', dataset: { group: String(g.id) } },
+  const cls = `gchip g-${g.color}${g.collapsed ? ' collapsed' : ''}${g.name ? '' : ' unnamed'}`;
+  const chip = h('div', { class: cls, title: g.name || i18n.tr('Unnamed group'), role: 'button', translate: 'no', dataset: { group: String(g.id) } },
     h('span', { class: 'gchip-dot' }),
     g.name ? h('span', { class: 'gchip-name', text: g.name }) : null,
     g.collapsed ? h('span', { class: 'gchip-count', text: String(count) }) : null);
   chip.addEventListener('click', () => rhrome.send('group_update', { id: g.id, collapsed: !g.collapsed }));
-  const menu = (e) => {
+  chip.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    const r = chip.getBoundingClientRect();
-    rhrome.send('show_flyout', { kind: 'group_menu', anchor: { x: r.left, y: r.bottom, width: r.width, height: 1 }, tab_id: g.id });
-  };
-  chip.addEventListener('contextmenu', menu);
+    groupEditor(chip, g.id);
+  });
   return chip;
 }
+
+function groupEditor(chip, id) {
+  const r = chip.getBoundingClientRect();
+  rhrome.send('show_flyout', { kind: 'group_menu', anchor: { x: r.left, y: r.bottom, width: r.width, height: 1 }, tab_id: id });
+}
+
+// A group just made (Alt+Shift+P, "Add tab to new group") opens its editor, like Chrome. The
+// request can come before the state that holds the group, so it waits for a render; only the
+// surface that shows the tabs (strip or sidebar) answers.
+let pendingGroupEdit = null;
+function openPendingGroupEdit() {
+  if (!pendingGroupEdit) return;
+  if (Date.now() > pendingGroupEdit.until) {
+    pendingGroupEdit = null;
+    return;
+  }
+  const chip = els.tabs.querySelector(`.gchip[data-group="${pendingGroupEdit.id}"]`);
+  if (!chip || !chip.offsetParent) return;
+  pendingGroupEdit = null;
+  chip.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  groupEditor(chip, Number(chip.dataset.group));
+}
+// Chrome's tab search: the ⌄ at the far left of the strip, or Ctrl+Shift+A.
+const tabSearchBtn = $('tab-search');
+tabSearchBtn.addEventListener('click', () => flyout('tab_search', tabSearchBtn));
+rhrome.on('tab_search_show', () => {
+  if (SIDEBAR) return;
+  // With side tabs the strip has no tabs: open it under the start of the toolbar instead.
+  flyout('tab_search', tabSearchBtn.offsetParent ? tabSearchBtn : els.toolbar.firstElementChild);
+});
+
+rhrome.on('group_edit', (m) => {
+  pendingGroupEdit = { id: m.id, until: Date.now() + 2000 };
+  openPendingGroupEdit();
+});
 
 // Spaces: the strip shows the current space's tabs only.
 const spaceTabs = () => (state?.tabs || []).filter((t) => (t.space ?? 0) === (state.active_space ?? 0));
@@ -487,6 +522,7 @@ function renderTabs() {
     update();
   }
   rendered = true;
+  openPendingGroupEdit();
   if (VERTICAL) els.tabs.classList.toggle('has-tree', tabs.some((t) => (t.kids || 0) > 0));
   if (!VERTICAL) {
     updateStripOverflow();
@@ -958,6 +994,10 @@ function renderBookmarks() {
   if (els.bookmarks._sig === sig) return;
   els.bookmarks._sig = sig;
   els.bookmarks.replaceChildren();
+  // Chrome's "Tab groups" button: create a group, go to one, or reopen a closed one.
+  const groupsBtn = h('button', { class: 'bm bm-groups icon-only', title: i18n.tr('Tab groups') }, icon('tab-groups'));
+  groupsBtn.addEventListener('click', () => flyout('tab_groups', groupsBtn));
+  els.bookmarks.append(groupsBtn, h('div', { class: 'bm-divider' }));
   for (const b of items) {
     const isFolder = b.kind === 'folder';
     // Like Chrome: an untitled bookmark (or one titled with its own address) shows only its icon.
@@ -1046,6 +1086,7 @@ function render() {
     if (document.activeElement === els.address) els.address.select();
   }
   document.documentElement.toggleAttribute('data-private', !!state.private);
+  document.documentElement.toggleAttribute('data-maximized', !!state.maximized);
   const badge = $('private-badge');
   badge.hidden = !state.private;
   if (state.private && !badge.childElementCount) badge.append(icon('private'), h('span', { text: 'Private' }));

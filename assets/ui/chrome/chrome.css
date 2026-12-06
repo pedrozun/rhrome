@@ -69,6 +69,20 @@ button {
   -webkit-app-region: drag;
   app-region: drag;
 }
+/* Maximised, the top edge of the screen belongs to the tabs, as in Chrome: the band above
+   them stops dragging and each tab reaches up to the edge with a transparent top border, so
+   throwing the mouse to the top of the screen still hits the tab under it. The elliptical
+   radius keeps the visible top corners at 8px inside that border. */
+[data-maximized] .drag-top {
+  display: none;
+}
+[data-maximized] #tabs .tab:not(.dragging) {
+  --tab-reach: calc(var(--tabstrip-h) - var(--tab-h));
+  height: var(--tabstrip-h);
+  border-top: var(--tab-reach) solid transparent;
+  background-clip: padding-box;
+  border-radius: 8px 8px 0 0 / calc(8px + var(--tab-reach)) calc(8px + var(--tab-reach)) 0 0;
+}
 
 #private-badge {
   display: flex;
@@ -364,9 +378,16 @@ button {
   app-region: drag;
 }
 
+/* The window buttons reach the top of the window, as in Chrome: they sit above the drag band
+   and cut themselves out of it (they never animate, so the cut-out stays exact). The thin
+   resize border along the top of a restored window is decided before this, natively. */
 #caption {
   display: flex;
   align-self: stretch;
+  position: relative;
+  z-index: 3;
+  -webkit-app-region: no-drag;
+  app-region: no-drag;
 }
 #caption button {
   width: 46px;
@@ -692,6 +713,17 @@ button {
 }
 .bm.icon-only {
   padding: 0 7px;
+}
+/* Chrome's "Tab groups" button at the start of the bar, then a divider. */
+.bm-groups {
+  padding: 0 7px;
+}
+.bm-divider {
+  flex: none;
+  width: 1px;
+  height: 16px;
+  margin: 0 6px 0 4px;
+  background: var(--line-2);
 }
 
 .omni-btn.install {
@@ -1249,44 +1281,48 @@ body.collapsed .vt-collapse svg.icon {
   visibility: hidden;
 }
 
-/* ── Tab group colours ────────────────────────────────────── */
-.g-blue { --g: #3b82f6; }
-.g-green { --g: #22a06b; }
-.g-orange { --g: #f08c2e; }
-.g-pink { --g: #e5508f; }
-.g-purple { --g: #8b5cf6; }
-.g-teal { --g: #14a3a3; }
-.g-yellow { --g: #d4a514; }
-.g-grey { --g: #8a94a6; }
-
-/* Group chips in the tab strip / sidebar */
+/* Group chips, like Chrome's group header: a rounded label filled with the group's colour
+   (its name in the contrasting ink), or a small coloured square for an unnamed group. */
 .gchip {
   flex: none;
   display: flex;
   align-items: center;
   gap: 6px;
-  height: calc(var(--tab-h) - 8px);
-  align-self: flex-end;
-  margin: 0 2px 4px 4px;
-  padding: 0 10px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--g) 22%, transparent);
-  color: color-mix(in srgb, var(--g) 70%, var(--ink));
-  font: 600 12px/1 var(--font);
+  height: 22px;
+  min-width: 22px;
+  align-self: center;
+  margin: 0 4px 0 6px;
+  padding: 0 8px;
+  border-radius: 6px;
+  background: var(--g);
+  color: var(--g-ink);
+  font: 500 12px/1 var(--font);
   cursor: pointer;
   user-select: none;
   -webkit-app-region: no-drag;
   app-region: no-drag;
-  transition: background var(--t-fast);
+  transition: filter var(--t-fast);
 }
 .gchip:hover {
-  background: color-mix(in srgb, var(--g) 32%, transparent);
+  filter: brightness(1.08);
+}
+.gchip.unnamed {
+  width: 16px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0;
+  border-radius: 4px;
+  justify-content: center;
+}
+.gchip.unnamed.collapsed {
+  width: auto;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
 }
 .gchip-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--g);
+  display: none;
 }
 .gchip-name {
   max-width: 120px;
@@ -1295,16 +1331,10 @@ body.collapsed .vt-collapse svg.icon {
   white-space: nowrap;
 }
 .gchip-count {
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  border-radius: 8px;
-  display: grid;
-  place-items: center;
-  background: var(--g);
-  color: #fff;
-  font-size: 10.5px;
+  font-size: 11px;
+  opacity: 0.85;
 }
+/* The group's line under its tabs, as in Chrome. */
 .tab.grouped {
   box-shadow: inset 0 -2px 0 var(--g);
 }
@@ -1315,10 +1345,26 @@ body.collapsed .vt-collapse svg.icon {
 #vt .gchip {
   flex: 0 0 100%;
   align-self: auto;
+  width: auto;
   height: 28px;
   margin: 6px 0 2px;
+  padding: 0 10px;
   border-radius: var(--r-md);
   justify-content: flex-start;
+  background: color-mix(in srgb, var(--g) 22%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+#vt .gchip:hover {
+  filter: none;
+  background: color-mix(in srgb, var(--g) 32%, transparent);
+}
+#vt .gchip-dot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--g);
 }
 #vt #tabs > .tab.grouped:not(.pinned) {
   box-shadow: inset 3px 0 0 var(--g);
@@ -1521,4 +1567,16 @@ body.collapsed #vt .tab .twisty {
   background: var(--accent-soft);
   color: var(--accent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+/* ── Tab search (Chrome's ⌄ at the far left of the strip) ────── */
+#tab-search {
+  flex: none;
+  align-self: flex-end;
+  width: 28px;
+  height: 28px;
+  margin: 0 4px 3px 0;
+}
+.app-window #tab-search {
+  display: none !important;
 }

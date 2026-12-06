@@ -80,6 +80,19 @@ mod tests {
     }
 
     #[test]
+    fn pip_position_takes_any_corner() {
+        let mut s = Settings::default();
+        for corner in PIP_POSITIONS {
+            s.media.pip_position = corner.into();
+            s.sanitize();
+            assert_eq!(s.media.pip_position, corner);
+        }
+        s.media.pip_position = "middle".into();
+        s.sanitize();
+        assert_eq!(s.media.pip_position, "top-right");
+    }
+
+    #[test]
     fn missing_file_gives_defaults() {
         let dir = tempfile::tempdir().unwrap();
         assert_eq!(load(&dir.path().join("nope.toml")), Settings::default());

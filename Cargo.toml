@@ -4,7 +4,7 @@ members = ["crates/*"]
 default-members = ["crates/rhrome-browser"]
 
 [workspace.package]
-version = "0.5.5-beta.1"
+version = "0.5.5-beta.2"
 edition = "2024"
 rust-version = "1.85"
 authors = ["Rhrome contributors", "Onibi Lab (original Mizu authors)"]

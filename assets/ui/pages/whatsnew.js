@@ -55,7 +55,7 @@ const RELEASES = [
     ['upload', 'Updates that undo themselves', 'If a new version doesn’t start, Rhrome goes back to the previous one and tells you. A beta channel gets versions earlier.', 'rhrome://settings/#general'],
     ['gauge', 'Faster loading', 'Rhrome connects to a site while you type its address, loads pinned tabs in the background, and the loading bar shows real progress.', 'rhrome://settings/#performance'],
     ['sliders', 'Clearer settings', 'Grouped into Browser, Protection and More, with Shield, Privacy and Passwords on their own pages.', 'rhrome://settings/'],
-    ['sparkle', 'Experimental', 'Dark mode for every site, thin scrollbars, parallel downloading and more to try.', 'rhrome://settings/#labs'],
+    ['sparkle', 'Experimental', 'Double-click closes a tab, the mouse wheel switches tabs, and more to try.', 'rhrome://settings/#labs'],
   ] },
   { v: '0.3.4', items: [
     ['shield', 'Shield hides more', 'Generic and procedural filters remove ad blocks everywhere, even ones a page adds later.', 'rhrome://settings/#shield'],

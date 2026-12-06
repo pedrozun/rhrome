@@ -7,14 +7,23 @@
 
 mod session;
 
-pub use session::{ClosedTab, SessionSnapshot, Space, TabGroup, TabSnapshot, WindowSnapshot};
+pub use session::{ClosedTab, SavedGroup, SavedGroupTab, SessionSnapshot, Space, TabGroup, TabSnapshot, WindowSnapshot};
 
 /// Space colours and icons the interface offers.
 pub const SPACE_COLORS: [&str; 8] = ["blue", "green", "orange", "pink", "purple", "teal", "yellow", "grey"];
 pub const SPACE_ICONS: [&str; 12] = ["home", "briefcase", "music", "code", "gamepad", "book", "star", "globe", "sparkle", "wave", "user", "moon"];
 
-/// Group colours, in the order new groups take them.
-pub const GROUP_COLORS: [&str; 8] = ["blue", "green", "orange", "pink", "purple", "teal", "yellow", "grey"];
+/// Group colours: Chrome's nine, in Chrome's order (a new group takes the least used one).
+pub const GROUP_COLORS: [&str; 9] = ["grey", "blue", "red", "yellow", "green", "pink", "purple", "cyan", "orange"];
+
+/// A known group colour, or `None`. "teal" (Mizu's name, stored by older versions) is cyan.
+pub fn group_color(name: &str) -> Option<&'static str> {
+    let name = if name == "teal" { "cyan" } else { name };
+    GROUP_COLORS.iter().copied().find(|c| *c == name)
+}
+
+/// How many closed groups the "Tab groups" menu keeps for reopening.
+pub const CLOSED_GROUP_LIMIT: usize = 25;
 
 use rhrome_core::ids::TabId;
 use serde::Serialize;
@@ -81,6 +90,8 @@ pub struct TabStrip {
     activation_order: Vec<TabId>,
     closed: VecDeque<ClosedTab>,
     groups: Vec<TabGroup>,
+    /// Closed groups that can be reopened, most recent first.
+    closed_groups: VecDeque<SavedGroup>,
     /// Never empty: the main space is always there.
     spaces: Vec<Space>,
     active_space: u32,
@@ -94,6 +105,7 @@ impl Default for TabStrip {
             activation_order: Vec::new(),
             closed: VecDeque::new(),
             groups: Vec::new(),
+            closed_groups: VecDeque::new(),
             spaces: vec![Space::main()],
             active_space: 0,
         }
@@ -194,6 +206,10 @@ impl TabStrip {
     pub fn close(&mut self, id: TabId) -> Option<TabId> {
         let index = self.index_of(id)?;
         self.promote_children(id);
+        // Closing a group's last tab closes the group: it stays in the "Tab groups" menu.
+        if let Some(g) = self.tabs[index].group.filter(|g| self.group_tabs(*g).len() == 1) {
+            self.save_group(g);
+        }
         let tab = self.tabs.remove(index);
         self.prune_groups();
         self.activation_order.retain(|&t| t != id);
@@ -227,7 +243,13 @@ impl TabStrip {
 
     /// Reopens the most recently closed tab at its former position and activates it.
     pub fn reopen_closed(&mut self) -> Option<TabId> {
-        let closed = self.closed.pop_front()?;
+        self.reopen_closed_at(0)
+    }
+
+    /// Reopens one entry of the closed-tab list (0 = most recent), like picking it under
+    /// "Recently closed" in Chrome's tab search.
+    pub fn reopen_closed_at(&mut self, index: usize) -> Option<TabId> {
+        let closed = self.closed.remove(index)?;
         let mut tab = Tab::new(closed.url);
         tab.title = closed.title;
         tab.pinned = closed.pinned;
@@ -278,14 +300,25 @@ impl TabStrip {
 
     /// Starts a new group with `tab` in it. Pinned tabs cannot be grouped.
     pub fn create_group(&mut self, tab: TabId, name: &str) -> Option<u32> {
+        let color = self.next_group_color();
+        self.create_group_with(tab, name, color)
+    }
+
+    fn create_group_with(&mut self, tab: TabId, name: &str, color: &str) -> Option<u32> {
         if self.get(tab).is_none_or(|t| t.pinned) {
             return None;
         }
         let id = self.groups.iter().map(|g| g.id).max().unwrap_or(0) + 1;
-        let color = GROUP_COLORS[(id as usize - 1) % GROUP_COLORS.len()].to_owned();
+        let color = group_color(color).unwrap_or(GROUP_COLORS[0]).to_owned();
         self.groups.push(TabGroup { id, name: name.to_owned(), color, collapsed: false });
         self.set_group(tab, Some(id));
         Some(id)
+    }
+
+    /// Like Chrome: the first colour (in [`GROUP_COLORS`] order) used by the fewest groups.
+    pub fn next_group_color(&self) -> &'static str {
+        let uses = |c: &str| self.groups.iter().filter(|g| group_color(&g.color) == Some(c)).count();
+        GROUP_COLORS.iter().copied().min_by_key(|c| uses(c)).unwrap_or(GROUP_COLORS[0])
     }
 
     /// Puts a tab into a group (next to its last tab) or, with `None`, takes it out (just
@@ -326,6 +359,96 @@ impl TabStrip {
             }
         }
         self.groups.retain(|g| g.id != id);
+    }
+
+    /// The group after (or before) the active tab's position in the current space, wrapping
+    /// around: Chrome's Alt+Shift+X / Alt+Shift+Z. From inside a group it skips that group.
+    pub fn adjacent_group(&self, forward: bool) -> Option<u32> {
+        let tabs = self.space_tabs();
+        // Each group once, in strip order, with the position of its first tab.
+        let mut order: Vec<(usize, u32)> = Vec::new();
+        for (i, t) in tabs.iter().enumerate() {
+            if let Some(g) = t.group.filter(|g| !order.iter().any(|(_, x)| x == g)) {
+                order.push((i, g));
+            }
+        }
+        if order.is_empty() {
+            return None;
+        }
+        let active = self.active.and_then(|a| tabs.iter().position(|t| t.id == a));
+        let own = active.and_then(|i| tabs[i].group);
+        let at = active.unwrap_or(0);
+        let pick = if forward {
+            order.iter().find(|(i, g)| *i > at && Some(*g) != own).or_else(|| order.iter().find(|(_, g)| Some(*g) != own))
+        } else {
+            order.iter().rev().find(|(i, g)| *i < at && Some(*g) != own).or_else(|| order.iter().rev().find(|(_, g)| Some(*g) != own))
+        };
+        pick.or(order.first()).map(|(_, g)| *g)
+    }
+
+    /// "Close group": remembers the group for the "Tab groups" menu, takes its tabs out of it
+    /// and returns them for the caller to close.
+    pub fn close_group(&mut self, id: u32) -> Vec<TabId> {
+        self.save_group(id);
+        let tabs = self.group_tabs(id);
+        self.ungroup(id);
+        tabs
+    }
+
+    /// "Delete group": like closing, but the group is not kept for reopening.
+    pub fn delete_group(&mut self, id: u32) -> Vec<TabId> {
+        let tabs = self.group_tabs(id);
+        self.ungroup(id);
+        tabs
+    }
+
+    /// Closed groups that can be reopened, most recent first.
+    pub fn closed_groups(&self) -> impl Iterator<Item = &SavedGroup> {
+        self.closed_groups.iter()
+    }
+
+    /// Opens a closed group again at the end of the current space, in its name and colour.
+    /// Returns the new tabs: the caller creates their views and activates the first.
+    pub fn reopen_group(&mut self, index: usize) -> Option<Vec<TabId>> {
+        let saved = self.closed_groups.remove(index)?;
+        let ids: Vec<TabId> = saved
+            .tabs
+            .iter()
+            .map(|t| {
+                let mut tab = Tab::new(t.url.clone());
+                tab.title = t.title.clone();
+                self.push(tab)
+            })
+            .collect();
+        let first = *ids.first()?;
+        let g = self.create_group_with(first, &saved.name, &saved.color)?;
+        for &t in &ids[1..] {
+            self.set_group(t, Some(g));
+        }
+        Some(ids)
+    }
+
+    /// Removes a closed group from the menu for good.
+    pub fn forget_closed_group(&mut self, index: usize) -> bool {
+        self.closed_groups.remove(index).is_some()
+    }
+
+    /// Remembers an open group (its tabs as they are now) as the most recent closed group.
+    /// A group with neither a name nor a page (only new-tab pages) is not worth keeping.
+    fn save_group(&mut self, id: u32) {
+        let Some(g) = self.group(id) else { return };
+        let tabs: Vec<SavedGroupTab> = self
+            .tabs
+            .iter()
+            .filter(|t| t.group == Some(id))
+            .map(|t| SavedGroupTab { url: t.url.clone(), title: t.title.clone() })
+            .collect();
+        if g.name.trim().is_empty() && tabs.iter().all(|t| is_blank(&t.url)) {
+            return;
+        }
+        let saved = SavedGroup { name: g.name.clone(), color: g.color.clone(), tabs };
+        self.closed_groups.push_front(saved);
+        self.closed_groups.truncate(CLOSED_GROUP_LIMIT);
     }
 
     /// A tab dropped at `at` joins the group around it, or leaves a group it was taken out of.
@@ -636,6 +759,7 @@ impl TabStrip {
             active_index: self.active.and_then(|a| self.index_of(a)).unwrap_or(0),
             closed: self.closed.iter().cloned().collect(),
             groups: self.groups.clone(),
+            closed_groups: self.closed_groups.iter().cloned().collect(),
             split: None,
             spaces: if self.spaces.len() == 1 && self.spaces[0] == Space::main() { Vec::new() } else { self.spaces.clone() },
             active_space: self.active_space,
@@ -676,7 +800,17 @@ impl TabStrip {
         }
         strip.closed = snapshot.closed.iter().take(CLOSED_TAB_LIMIT).cloned().collect();
         strip.groups = snapshot.groups.clone();
+        for g in &mut strip.groups {
+            g.color = group_color(&g.color).unwrap_or(GROUP_COLORS[0]).to_owned();
+        }
         strip.prune_groups();
+        strip.closed_groups = snapshot
+            .closed_groups
+            .iter()
+            .filter(|g| !g.tabs.is_empty())
+            .take(CLOSED_GROUP_LIMIT)
+            .map(|g| SavedGroup { color: group_color(&g.color).unwrap_or(GROUP_COLORS[0]).to_owned(), ..g.clone() })
+            .collect();
         strip
     }
 }
@@ -738,6 +872,113 @@ mod tests {
         assert_eq!(s.len(), 2);
         s.set_pinned(ids[0], true);
         assert!(s.create_group(ids[0], "x").is_none(), "pinned tabs are not grouped");
+    }
+
+    #[test]
+    fn new_groups_take_the_least_used_colour_like_chrome() {
+        let (mut s, ids) = strip(&["a", "b", "c", "d"]);
+        let g1 = s.create_group(ids[0], "").unwrap();
+        let g2 = s.create_group(ids[1], "").unwrap();
+        assert_eq!(s.group(g1).unwrap().color, "grey");
+        assert_eq!(s.group(g2).unwrap().color, "blue");
+        // Recolouring the first group to red frees grey for the next one.
+        s.group_mut(g1).unwrap().color = "red".into();
+        let g3 = s.create_group(ids[2], "").unwrap();
+        assert_eq!(s.group(g3).unwrap().color, "grey");
+        assert_eq!(group_color("teal"), Some("cyan"), "Mizu's teal is Chrome's cyan");
+        assert_eq!(group_color("magenta"), None);
+    }
+
+    #[test]
+    fn reopen_a_chosen_closed_tab() {
+        let (mut s, ids) = strip(&["a", "b", "c", "d"]);
+        s.close(ids[1]);
+        s.close(ids[2]);
+        // Most recent first: c, then b. Picking b brings back b only, at its old place.
+        let urls: Vec<&str> = s.closed_tabs().map(|c| c.url.as_str()).collect();
+        assert_eq!(urls, ["c", "b"]);
+        let b = s.reopen_closed_at(1).unwrap();
+        assert_eq!(order(&s), ["a", "b", "d"]);
+        assert_eq!(s.active(), Some(b));
+        assert_eq!(s.closed_tabs().count(), 1);
+        assert!(s.reopen_closed_at(5).is_none());
+    }
+
+    #[test]
+    fn jumping_between_groups_wraps_around() {
+        let (mut s, ids) = strip(&["a", "b", "c", "d", "e"]);
+        let g1 = s.create_group(ids[1], "").unwrap();
+        let g2 = s.create_group(ids[3], "").unwrap();
+        s.set_group(ids[4], Some(g2));
+        s.activate(ids[0]);
+        assert_eq!(s.adjacent_group(true), Some(g1));
+        assert_eq!(s.adjacent_group(false), Some(g2), "backwards from the start wraps to the last group");
+        s.activate(ids[3]);
+        assert_eq!(s.adjacent_group(true), Some(g1), "from inside the last group, forward wraps to the first");
+        assert_eq!(s.adjacent_group(false), Some(g1));
+        s.activate(ids[2]);
+        assert_eq!(s.adjacent_group(true), Some(g2));
+        assert_eq!(s.adjacent_group(false), Some(g1));
+        let (t, _) = strip(&["x"]);
+        assert_eq!(t.adjacent_group(true), None);
+    }
+
+    #[test]
+    fn closed_groups_can_be_reopened() {
+        let (mut s, ids) = strip(&["https://a.example/", "https://b.example/", "https://c.example/"]);
+        let g = s.create_group(ids[1], "Work").unwrap();
+        s.set_group(ids[2], Some(g));
+        s.group_mut(g).unwrap().color = "purple".into();
+        // "Close group" keeps it for the menu and hands back its tabs to close.
+        let tabs = s.close_group(g);
+        assert_eq!(tabs, vec![ids[1], ids[2]]);
+        for t in tabs {
+            s.close(t);
+        }
+        assert!(s.groups().is_empty());
+        let saved: Vec<&SavedGroup> = s.closed_groups().collect();
+        assert_eq!(saved.len(), 1, "closing its tabs one by one does not save it twice");
+        assert_eq!(saved[0].name, "Work");
+        assert_eq!(saved[0].color, "purple");
+        assert_eq!(saved[0].tabs.len(), 2);
+        // It survives a session restart.
+        let mut s = TabStrip::from_snapshot(&s.snapshot());
+        assert_eq!(s.closed_groups().count(), 1);
+        // Reopening brings back both tabs, grouped, at the end, and activates the first.
+        let reopened = s.reopen_group(0).unwrap();
+        assert_eq!(order(&s), ["https://a.example/", "https://b.example/", "https://c.example/"]);
+        let g = s.get(reopened[0]).unwrap().group.unwrap();
+        assert_eq!(s.group_tabs(g), reopened);
+        assert_eq!(s.group(g).unwrap().name, "Work");
+        assert_eq!(s.group(g).unwrap().color, "purple");
+        assert_eq!(s.closed_groups().count(), 0);
+        assert!(s.reopen_group(0).is_none());
+    }
+
+    #[test]
+    fn deleting_or_emptying_groups() {
+        let (mut s, ids) = strip(&["https://a.example/", "https://b.example/", "rhrome://newtab/"]);
+        // "Delete group" does not keep it.
+        let g = s.create_group(ids[0], "Gone").unwrap();
+        assert_eq!(s.delete_group(g), vec![ids[0]]);
+        assert_eq!(s.closed_groups().count(), 0);
+        // Closing a group's last tab closes the group: it is kept.
+        let g = s.create_group(ids[1], "").unwrap();
+        s.close(ids[1]);
+        assert!(s.group(g).is_none());
+        assert_eq!(s.closed_groups().count(), 1);
+        // An unnamed group of new-tab pages only is not worth keeping.
+        let g = s.create_group(ids[2], "").unwrap();
+        s.close_group(g);
+        assert_eq!(s.closed_groups().count(), 1);
+        assert!(s.forget_closed_group(0));
+        assert_eq!(s.closed_groups().count(), 0);
+        // Old sessions with Mizu's colour names load as Chrome's.
+        let mut snap = s.snapshot();
+        snap.groups.push(TabGroup { id: 9, name: String::new(), color: "teal".into(), collapsed: false });
+        snap.tabs[0].group = Some(9);
+        let r = TabStrip::from_snapshot(&snap);
+        assert_eq!(r.group(9).unwrap().color, "cyan");
     }
 
     #[test]

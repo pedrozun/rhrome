@@ -23,7 +23,8 @@ function reportSize() {
   rhrome.send('flyout_size', { width: Math.ceil(width), height: Math.ceil(height) });
 }
 
-const GROUP_COLOR_NAMES = { blue: 'Blue', green: 'Green', orange: 'Orange', pink: 'Pink', purple: 'Purple', teal: 'Teal', yellow: 'Yellow', grey: 'Grey' };
+// Chrome's nine group colours, in its order.
+const GROUP_COLOR_NAMES = { grey: 'Grey', blue: 'Blue', red: 'Red', yellow: 'Yellow', green: 'Green', pink: 'Pink', purple: 'Purple', cyan: 'Cyan', orange: 'Orange' };
 const groupColorName = (c) => i18n.tr(GROUP_COLOR_NAMES[c] || 'Group');
 
 function item(iconName, label, onClick, opts = {}) {
@@ -144,7 +145,7 @@ function renderTabMenu(d) {
     ...splitItems(d),
     ...spaceItems(d),
     !d.pinned ? sep() : null,
-    !d.pinned && d.group == null ? item('folder', 'Add to new group', () => rhrome.send('group_create', { tab: id })) : null,
+    !d.pinned && d.group == null ? item('group-add', 'Add tab to new group', () => rhrome.send('group_create', { tab: id })) : null,
     ...(!d.pinned ? (d.groups || []).filter((g) => g.id !== d.group).slice(0, 6).map((g) => item(null, `Add to ${g.name || groupColorName(g.color)}`, () => rhrome.send('group_set', { tab: id, group: g.id }), { dot: g.color })) : []),
     d.group != null ? item('close', 'Remove from group', () => rhrome.send('group_set', { tab: id, group: null })) : null,
     !d.pinned ? sep() : null,
@@ -637,11 +638,11 @@ function renderSpaceMenu(d) {
     others.length ? item('trash', i18n.tr(`Delete space (tabs move to ${spaceLabel(others[Math.max(0, spaces.indexOf(cur) - 1)] || others[0])})`), () => rhrome.send('space_delete', { id: cur.id }), { danger: true }) : null);
 }
 
-// ── Tab group menu ───────────────────────────────────────────
+// ── Tab group editor (right-click on a group's chip), laid out like Chrome's ──
 function renderGroupMenu(d) {
   const g = d.group;
   if (!g) return h('div', { class: 'menu' }, h('div', { class: 'empty', text: 'This group is gone.' }));
-  const name = h('input', { type: 'text', value: g.name || '', placeholder: 'Name this group', maxlength: '40' });
+  const name = h('input', { type: 'text', value: g.name || '', placeholder: i18n.tr('Name this group'), maxlength: '40', translate: 'no' });
   const send = (patch) => rhrome.send('group_update', { id: g.id, ...patch });
   name.addEventListener('input', () => send({ name: name.value }));
   name.addEventListener('keydown', (e) => e.key === 'Enter' && close());
@@ -657,12 +658,163 @@ function renderGroupMenu(d) {
     name.focus();
     name.select();
   }, 30);
-  return h('div', { class: 'menu gmenu', style: { width: '260px' } },
+  return h('div', { class: 'menu cmenu gmenu' },
     h('div', { class: 'gm-head' }, name, colors),
     sep(),
-    item(g.collapsed ? 'chevron-down' : 'chevron-right', g.collapsed ? 'Expand group' : 'Collapse group', () => send({ collapsed: !g.collapsed })),
-    item('folder', 'Ungroup', () => rhrome.send('group_ungroup', { id: g.id })),
-    item('close', d.count === 1 ? 'Close the tab' : `Close ${d.count} tabs`, () => rhrome.send('group_close', { id: g.id }), { danger: true }));
+    citem('plus', 'New tab in group', () => rhrome.send('group_new_tab', { id: g.id })),
+    citem('close', 'Close group', () => rhrome.send('group_close', { id: g.id })),
+    sep(),
+    citem('tabs', 'Ungroup', () => rhrome.send('group_ungroup', { id: g.id })),
+    citem('trash', 'Delete group', () => rhrome.send('group_delete', { id: g.id })));
+}
+
+// ── "Tab groups" menu (bookmarks bar), like Chrome's ─────────
+// Create a group; click a group to go to it (or to bring a closed one back). Its arrow (or a
+// right-click) opens the group's own entries in place, like Chrome's submenu: open or close,
+// delete, and its tabs.
+const groupTitle = (g) => g.name || i18n.tr(g.count === 1 ? '1 tab' : `${g.count} tabs`);
+function renderTabGroups(d) {
+  const open = d.open || [];
+  const closed = d.closed || [];
+  const send = (cmd, args) => () => rhrome.send(cmd, args);
+  const group = (g, isOpen) => {
+    const go = isOpen ? send('group_focus', { id: g.id }) : send('group_reopen', { index: g.index });
+    const entries = [
+      isOpen ? citem('close', 'Close group', send('group_close', { id: g.id })) : citem('external', 'Open group', go),
+      citem('trash', 'Delete group', isOpen ? send('group_delete', { id: g.id }) : send('group_forget', { index: g.index })),
+      (g.tabs || []).length ? sep() : null,
+      ...(g.tabs || []).map((t) => {
+        const el = citem(null, t.title || t.url, isOpen ? send('activate_tab', { id: t.id }) : go);
+        el.setAttribute('translate', 'no');
+        el.title = t.url;
+        return el;
+      }),
+    ];
+    const kids = h('div', { class: 'cm-sub tg-sub', hidden: true }, ...entries);
+    const chev = h('span', { class: 'tg-more', role: 'button', title: i18n.tr('More options') }, icon('chevron-right', { class: 'cm-chev' }));
+    const row = h('button', { class: 'item ci tg-row', title: groupTitle(g) }, h('span', { class: `gdot g-${g.color}` }), h('span', { class: 'label', translate: 'no', text: groupTitle(g) }), chev);
+    const toggle = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      kids.hidden = !kids.hidden;
+      row.classList.toggle('open', !kids.hidden);
+      reportSize();
+    };
+    row.addEventListener('click', (e) => {
+      if (chev.contains(e.target)) return toggle(e);
+      go();
+      close();
+    });
+    row.addEventListener('contextmenu', toggle);
+    return [row, kids];
+  };
+  return h('div', { class: 'menu cmenu tgmenu' },
+    citem('group-add', 'Create new tab group', send('group_new'), d.keys || ''),
+    open.length || closed.length ? sep() : null,
+    ...open.flatMap((g) => group(g, true)),
+    ...closed.flatMap((g) => group(g, false)));
+}
+
+// ── Tab search (Ctrl+Shift+A), like Chrome's ─────────────────
+// A search box over the open tabs of every window (most recently used first) and the recently
+// closed tabs and groups. Type to filter, ↑/↓ to choose, Enter to switch, × to close.
+function renderTabSearch(d) {
+  const open = d.open || [];
+  const closed = d.closed || [];
+  const closedGroups = d.closed_groups || [];
+  const input = h('input', { type: 'search', placeholder: i18n.tr('Search tabs'), spellcheck: 'false', autocomplete: 'off' });
+  const list = h('div', { class: 'ts-list' });
+  const terms = () => input.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const matches = (q, ...fields) => q.every((t) => fields.some((f) => (f || '').toLowerCase().includes(t)));
+  // The title with the searched words in bold, built as text nodes (no HTML from pages).
+  const marked = (text, q) => {
+    const out = h('span', { class: 'ts-title', translate: 'no' });
+    const lower = text.toLowerCase();
+    const hits = [];
+    for (const t of q) {
+      const i = lower.indexOf(t);
+      if (i >= 0) hits.push([i, i + t.length]);
+    }
+    hits.sort((a, b) => a[0] - b[0]);
+    let at = 0;
+    for (const [s, e] of hits) {
+      if (s < at) continue;
+      out.append(text.slice(at, s), h('b', { text: text.slice(s, e) }));
+      at = e;
+    }
+    out.append(text.slice(at));
+    return out;
+  };
+  const lead = (t) => (t.favicon ? h('img', { class: 'ts-fav', src: t.favicon, alt: '' }) : icon('globe', { class: 'ts-fav' }));
+  const select = (el) => {
+    for (const r of list.querySelectorAll('.ts-row.sel')) r.classList.remove('sel');
+    if (el) {
+      el.classList.add('sel');
+      el.scrollIntoView({ block: 'nearest' });
+    }
+  };
+  const row = (leadEl, title, sub, onClick, onClose) => {
+    const el = h('div', { class: 'ts-row', role: 'option' }, leadEl, h('div', { class: 'ts-text' }, title, sub), onClose ? h('button', { class: 'ts-close', title: i18n.tr('Close tab') }, icon('close')) : null);
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.ts-close')) {
+        e.stopPropagation();
+        onClose();
+        el.remove();
+        reportSize();
+        return;
+      }
+      onClick();
+      close();
+    });
+    el.addEventListener('mousemove', () => select(el));
+    return el;
+  };
+  const draw = () => {
+    const q = terms();
+    list.replaceChildren();
+    const tabs = open.filter((t) => matches(q, t.title, t.url));
+    const shut = closed.filter((t) => matches(q, t.title, t.url));
+    const groups = closedGroups.filter((g) => matches(q, g.name));
+    if (tabs.length) list.append(h('div', { class: 'ts-head', text: i18n.tr('Open tabs') }));
+    for (const t of tabs) {
+      const sub = h('div', { class: 'ts-sub', translate: 'no' },
+        t.group ? h('span', { class: `gdot g-${t.group.color}` }) : null,
+        t.group && t.group.name ? h('span', { class: 'ts-group', text: t.group.name }) : null,
+        h('span', { text: t.host || t.url }),
+        t.active ? h('span', { class: 'ts-now', text: i18n.tr('Current tab') }) : null);
+      list.append(row(lead(t), marked(t.title || t.url, q), sub, () => rhrome.send('tab_search_switch', { id: t.id }), () => rhrome.send('tab_search_close', { id: t.id })));
+    }
+    if (shut.length || groups.length) list.append(h('div', { class: 'ts-head', text: i18n.tr('Recently closed') }));
+    for (const g of groups) {
+      const name = g.name || i18n.tr(g.count === 1 ? '1 tab' : `${g.count} tabs`);
+      list.append(row(h('span', { class: `gdot ts-gdot g-${g.color}` }), marked(name, q), h('div', { class: 'ts-sub', text: i18n.tr('Tab group') }), () => rhrome.send('group_reopen', { index: g.index })));
+    }
+    for (const t of shut) {
+      list.append(row(icon('history', { class: 'ts-fav' }), marked(t.title || t.url, q), h('div', { class: 'ts-sub', translate: 'no', text: t.host || t.url }), () => rhrome.send('reopen_closed_at', { index: t.index })));
+    }
+    if (!list.childElementCount) list.append(h('div', { class: 'empty', text: i18n.tr('No tabs found') }));
+    select(list.querySelector('.ts-row'));
+    reportSize();
+  };
+  input.addEventListener('input', draw);
+  input.addEventListener('keydown', (e) => {
+    const rows = [...list.querySelectorAll('.ts-row')];
+    const cur = rows.findIndex((r) => r.classList.contains('sel'));
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (!rows.length) return;
+      const next = e.key === 'ArrowDown' ? (cur + 1) % rows.length : (cur - 1 + rows.length) % rows.length;
+      select(rows[next]);
+    } else if (e.key === 'Enter' && cur >= 0) {
+      e.preventDefault();
+      rows[cur].click();
+    }
+  });
+  setTimeout(() => input.focus(), 30);
+  const panel = h('div', { class: 'menu tsearch' }, h('div', { class: 'ts-box' }, icon('search'), input), list);
+  // Draw once the panel is in the page, so sizes and the first selection are right.
+  queueMicrotask(draw);
+  return panel;
 }
 
 // ── Bookmark editor ──────────────────────────────────────────
@@ -816,6 +968,8 @@ const RENDERERS = {
   menu: renderMenu,
   tab_menu: renderTabMenu,
   group_menu: renderGroupMenu,
+  tab_groups: renderTabGroups,
+  tab_search: renderTabSearch,
   space_menu: renderSpaceMenu,
   page_menu: renderPageMenu,
   bookmark_menu: renderBookmarkMenu,

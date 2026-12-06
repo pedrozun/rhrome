@@ -511,12 +511,54 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
             ok()
         }
         Command::GroupCreate { tab } => {
-            if let Some(w) = app.window_mut(window) {
-                if let Some(g) = w.strip.create_group(tab_id(tab), "") {
-                    w.state_dirty = true;
-                    // Ask for a name right away, next to the new group's chip.
-                    let _ = g;
+            // Like Chrome, the new group's editor opens right away to name it.
+            app.create_group(window, tab_id(tab));
+            ok()
+        }
+        Command::GroupNew => {
+            new_tab_group(app, window);
+            ok()
+        }
+        Command::GroupNewTab { id } => {
+            handle_group_new_tab(app, window, id);
+            ok()
+        }
+        Command::GroupFocus { id } => {
+            let first = app.window(window).and_then(|w| w.strip.group_tabs(id).first().copied());
+            if let Some(t) = first {
+                app.activate_tab(window, t);
+            }
+            ok()
+        }
+        Command::GroupReopen { index } => {
+            app.reopen_group(window, index);
+            ok()
+        }
+        Command::TabSearchSwitch { id } => {
+            // A tab of another window brings that window to the front.
+            if let Some(target) = app.window_of_tab(tab_id(id)) {
+                app.activate_tab(target, tab_id(id));
+                if target != window {
+                    if let Some(w) = app.window(target) {
+                        crate::window::focus_window(w.hwnd);
+                    }
                 }
+            }
+            ok()
+        }
+        Command::TabSearchClose { id } => {
+            if let Some(target) = app.window_of_tab(tab_id(id)) {
+                app.close_tab(target, tab_id(id));
+            }
+            ok()
+        }
+        Command::ReopenClosedAt { index } => {
+            app.reopen_closed_tab_at(window, index);
+            ok()
+        }
+        Command::GroupForget { index } => {
+            if let Some(w) = app.window_mut(window) {
+                w.strip.forget_closed_group(index);
             }
             app.session_dirty = true;
             ok()
@@ -536,8 +578,8 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
                     if let Some(n) = name {
                         g.name = n.trim().chars().take(40).collect();
                     }
-                    if let Some(c) = color.filter(|c| rhrome_tabs::GROUP_COLORS.contains(&c.as_str())) {
-                        g.color = c;
+                    if let Some(c) = color.as_deref().and_then(rhrome_tabs::group_color) {
+                        g.color = c.to_owned();
                     }
                     if let Some(c) = collapsed {
                         g.collapsed = c;
@@ -567,10 +609,11 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
             ok()
         }
         Command::GroupClose { id } => {
-            let tabs = app.window(window).map(|w| w.strip.group_tabs(id)).unwrap_or_default();
-            for t in tabs {
-                app.close_tab(window, t);
-            }
+            app.close_group(window, id, true);
+            ok()
+        }
+        Command::GroupDelete { id } => {
+            app.close_group(window, id, false);
             ok()
         }
         Command::Find { text, case_sensitive } => {
@@ -1007,6 +1050,26 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
             let count = tab_id.map(|id| app.window(window).map(|w| w.strip.group_tabs(id as u32).len()).unwrap_or(0)).unwrap_or(0);
             json!({ "group": g, "count": count, "colors": rhrome_tabs::GROUP_COLORS })
         }
+        FlyoutKind::TabGroups => {
+            let Some(w) = app.window(window) else { return Value::Null };
+            let open: Vec<Value> = w
+                .strip
+                .groups()
+                .iter()
+                .map(|g| {
+                    let tabs: Vec<Value> = w.strip.tabs().iter().filter(|t| t.group == Some(g.id)).map(|t| json!({ "id": t.id.0, "title": t.title, "url": t.url })).collect();
+                    json!({ "id": g.id, "name": g.name, "color": g.color, "count": tabs.len(), "tabs": tabs })
+                })
+                .collect();
+            let closed: Vec<Value> = w
+                .strip
+                .closed_groups()
+                .enumerate()
+                .map(|(i, g)| json!({ "index": i, "name": g.name, "color": g.color, "count": g.tabs.len(), "tabs": g.tabs }))
+                .collect();
+            json!({ "open": open, "closed": closed, "keys": crate::shortcuts::first_combo(&app.settings.shortcuts, "new_tab_group") })
+        }
+        FlyoutKind::TabSearch => tab_search_data(app, window),
         FlyoutKind::Media => json!({ "items": app.media.to_json(private), "pause_others": app.settings.media.pause_others }),
         FlyoutKind::SpaceMenu => {
             let Some(w) = app.window(window) else { return Value::Null };
@@ -1302,6 +1365,60 @@ pub fn open_url(app: &mut App, window: WindowId, url: String, disposition: Dispo
     }
 }
 
+/// Chrome's tab search: the open tabs of every window of the same kind (normal or private),
+/// most recently used first, then this window's recently closed tabs and groups.
+fn tab_search_data(app: &App, window: WindowId) -> Value {
+    let Some(here) = app.window(window) else { return Value::Null };
+    let mut open: Vec<(std::time::Instant, Value)> = Vec::new();
+    for w in app.windows.iter().filter(|w| w.private == here.private && !w.app) {
+        for t in w.strip.tabs() {
+            let state = w.tabs.get(&t.id);
+            let group = t.group.and_then(|g| w.strip.group(g));
+            open.push((
+                state.map_or_else(std::time::Instant::now, |s| s.last_active),
+                json!({
+                    "id": t.id.0,
+                    "title": t.title,
+                    "url": t.url,
+                    "host": rhrome_core::omnibox::host_of(&t.url).unwrap_or_default(),
+                    "favicon": state.and_then(|s| s.favicon.clone()),
+                    "active": w.id == window && w.strip.active() == Some(t.id),
+                    "group": group.map(|g| json!({ "name": g.name, "color": g.color })),
+                    "audible": state.is_some_and(|s| s.audible),
+                }),
+            ));
+        }
+    }
+    open.sort_by_key(|o| std::cmp::Reverse(o.0));
+    let closed: Vec<Value> = here.strip.closed_tabs().enumerate().map(|(i, c)| json!({ "index": i, "title": c.title, "url": c.url, "host": rhrome_core::omnibox::host_of(&c.url).unwrap_or_default() })).collect();
+    let closed_groups: Vec<Value> = here.strip.closed_groups().enumerate().map(|(i, g)| json!({ "index": i, "name": g.name, "color": g.color, "count": g.tabs.len() })).collect();
+    json!({
+        "open": open.into_iter().map(|(_, v)| v).collect::<Vec<_>>(),
+        "closed": closed,
+        "closed_groups": closed_groups,
+    })
+}
+
+/// "New tab in group" (the group editor, Alt+Shift+C): a new tab at the end of the group.
+fn handle_group_new_tab(app: &mut App, window: WindowId, id: u32) -> Option<TabId> {
+    app.window(window)?.strip.group(id)?;
+    let t = app.open_tab(window, InternalPage::NewTab.url(), OpenOptions::foreground())?;
+    if let Some(w) = app.window_mut(window) {
+        w.strip.set_group(t, Some(id));
+        w.state_dirty = true;
+    }
+    focus_omnibox(app, window);
+    Some(t)
+}
+
+/// Chrome's "Create new tab group" (Alt+Shift+P): a new tab in a new group, with the group's
+/// editor open to name it. Private windows have groups too, like Chrome's.
+fn new_tab_group(app: &mut App, window: WindowId) {
+    if let Some(t) = app.open_tab(window, InternalPage::NewTab.url(), OpenOptions::foreground()) {
+        app.create_group(window, t);
+    }
+}
+
 fn focus_omnibox(app: &App, window: WindowId) {
     if let Some(w) = app.window(window) {
         if let Some(c) = &w.chrome {
@@ -1353,6 +1470,35 @@ pub fn run_shortcut(app: &mut App, window: WindowId, s: Shortcut) {
             }
         }
         Shortcut::ReopenClosedTab => app.reopen_closed_tab(window),
+        Shortcut::NewTabGroup => new_tab_group(app, window),
+        Shortcut::TabSearch => {
+            if let Some(w) = app.window(window) {
+                if let Some(c) = &w.chrome {
+                    c.focus();
+                }
+                w.post_chrome(&Event::TabSearchShow.to_json());
+            }
+        }
+        Shortcut::NewTabInGroup => {
+            let group = active_tab(app, window).and_then(|t| app.window(window)?.strip.get(t)?.group);
+            if let Some(id) = group {
+                let _ = handle_group_new_tab(app, window, id);
+            }
+        }
+        Shortcut::CloseTabGroup => {
+            if let Some(id) = active_tab(app, window).and_then(|t| app.window(window)?.strip.get(t)?.group) {
+                app.close_group(window, id, true);
+            }
+        }
+        Shortcut::NextTabGroup | Shortcut::PrevTabGroup => {
+            let first = app.window(window).and_then(|w| {
+                let g = w.strip.adjacent_group(s == Shortcut::NextTabGroup)?;
+                w.strip.group_tabs(g).first().copied()
+            });
+            if let Some(t) = first {
+                app.activate_tab(window, t);
+            }
+        }
         Shortcut::NextTab | Shortcut::PrevTab => {
             let next = app.window(window).and_then(|w| w.strip.cycle(s == Shortcut::NextTab));
             if let Some(t) = next {

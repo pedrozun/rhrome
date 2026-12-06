@@ -34,6 +34,14 @@ pub enum Shortcut {
     MediaToggle,
     MediaNext,
     MediaPrev,
+    NewTabGroup,
+    /// Chrome's other group keys: a new tab in the active tab's group, close that group, go to
+    /// the next or previous group.
+    NewTabInGroup,
+    CloseTabGroup,
+    NextTabGroup,
+    PrevTabGroup,
+    TabSearch,
 }
 
 const VK_TAB: u32 = 0x09;
@@ -152,6 +160,12 @@ pub const ACTIONS: &[ActionDef] = &[
     ActionDef { id: "reopen_tab", group: "Tabs", label: "Reopen closed tab", action: Shortcut::ReopenClosedTab, defaults: &["Ctrl+Shift+T"] },
     ActionDef { id: "next_tab", group: "Tabs", label: "Next tab", action: Shortcut::NextTab, defaults: &["Ctrl+Tab", "Ctrl+PgDn"] },
     ActionDef { id: "prev_tab", group: "Tabs", label: "Previous tab", action: Shortcut::PrevTab, defaults: &["Ctrl+Shift+Tab", "Ctrl+PgUp"] },
+    ActionDef { id: "tab_search", group: "Tabs", label: "Search tabs", action: Shortcut::TabSearch, defaults: &["Ctrl+Shift+A"] },
+    ActionDef { id: "new_tab_group", group: "Tabs", label: "Create new tab group", action: Shortcut::NewTabGroup, defaults: &["Alt+Shift+P"] },
+    ActionDef { id: "new_tab_in_group", group: "Tabs", label: "New tab in group", action: Shortcut::NewTabInGroup, defaults: &["Alt+Shift+C"] },
+    ActionDef { id: "close_tab_group", group: "Tabs", label: "Close group", action: Shortcut::CloseTabGroup, defaults: &["Alt+Shift+W"] },
+    ActionDef { id: "next_tab_group", group: "Tabs", label: "Next tab group", action: Shortcut::NextTabGroup, defaults: &["Alt+Shift+X"] },
+    ActionDef { id: "prev_tab_group", group: "Tabs", label: "Previous tab group", action: Shortcut::PrevTabGroup, defaults: &["Alt+Shift+Z"] },
     ActionDef { id: "new_window", group: "Windows", label: "New window", action: Shortcut::NewWindow, defaults: &["Ctrl+N"] },
     ActionDef { id: "new_private_window", group: "Windows", label: "New private window", action: Shortcut::NewPrivateWindow, defaults: &["Ctrl+Shift+N", "Ctrl+Shift+P"] },
     ActionDef { id: "fullscreen", group: "Windows", label: "Full screen", action: Shortcut::Fullscreen, defaults: &["F11"] },
@@ -237,6 +251,15 @@ fn key_codes(k: &str) -> Option<Vec<u32>> {
     }
 }
 
+/// The first key combination of an action, with the user's changes (for menus, like Chrome
+/// shows "Alt+Shift+P" next to "Create new tab group"). `None` when the user removed them all.
+pub fn first_combo(overrides: &std::collections::BTreeMap<String, Vec<String>>, id: &str) -> Option<String> {
+    match overrides.get(id) {
+        Some(list) => list.first().cloned(),
+        None => ACTIONS.iter().find(|a| a.id == id)?.defaults.first().map(|s| (*s).to_owned()),
+    }
+}
+
 /// The active key table: defaults overlaid with the user's changes.
 #[derive(Clone, Default)]
 pub struct Bindings {
@@ -298,6 +321,14 @@ mod binding_tests {
         assert_eq!(b.lookup(VK_LEFT, false, false, true, false), Some(Shortcut::Back));
         assert_eq!(b.lookup(0x33, true, false, false, false), Some(Shortcut::SelectTab(3)));
         assert_eq!(b.lookup(VK_OEM_PLUS, true, false, false, true), Some(Shortcut::ZoomIn));
+        // Chrome's Alt+Shift+P; Ctrl+Shift+P stays the private window.
+        assert_eq!(b.lookup('P' as u32, false, true, true, false), Some(Shortcut::NewTabGroup));
+        assert_eq!(b.lookup('P' as u32, true, true, false, false), Some(Shortcut::NewPrivateWindow));
+        assert_eq!(b.lookup('C' as u32, false, true, true, false), Some(Shortcut::NewTabInGroup));
+        assert_eq!(b.lookup('A' as u32, true, true, false, false), Some(Shortcut::TabSearch));
+        assert_eq!(b.lookup('W' as u32, false, true, true, false), Some(Shortcut::CloseTabGroup));
+        assert_eq!(b.lookup('X' as u32, false, true, true, false), Some(Shortcut::NextTabGroup));
+        assert_eq!(b.lookup('Z' as u32, false, true, true, false), Some(Shortcut::PrevTabGroup));
     }
 
     #[test]
@@ -307,6 +338,15 @@ mod binding_tests {
         let b = Bindings::build(&o);
         assert_eq!(b.lookup('T' as u32, true, false, false, false), None);
         assert_eq!(b.lookup('Y' as u32, true, true, false, false), Some(Shortcut::NewTab));
+    }
+
+    #[test]
+    fn menus_show_the_current_keys() {
+        let mut o = std::collections::BTreeMap::new();
+        assert_eq!(first_combo(&o, "new_tab_group").as_deref(), Some("Alt+Shift+P"));
+        o.insert("new_tab_group".to_string(), vec![]);
+        assert_eq!(first_combo(&o, "new_tab_group"), None);
+        assert_eq!(first_combo(&o, "nope"), None);
     }
 
     #[test]

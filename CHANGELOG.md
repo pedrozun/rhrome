@@ -9,6 +9,46 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.2] — 2026-12-06 · Oxide (beta)
+
+The second beta: Chrome's tab groups and tab search. Only copies on the **Beta** update channel receive it.
+
+### Added
+- **Picture-in-picture button in a bottom corner:** Settings → Media → Button position now also offers bottom left
+  and bottom right (kept above the player's own controls), besides top left and top right.
+- **"Tab groups" button on the bookmarks bar**, like Chrome's: the grid button at the start of the bar opens a menu
+  with **Create new tab group** and every group, each with its colour. Click an open group to go to it, or a closed
+  one to bring back its tabs. The arrow next to a group (or a right-click) shows its own entries: open or close it,
+  delete it, or pick one of its tabs.
+- **Chrome's tab group shortcuts**: **Alt+Shift+P** creates a new tab group with a new tab in it, **Alt+Shift+C**
+  opens a new tab in the current tab's group, **Alt+Shift+W** closes that group, **Alt+Shift+X** / **Alt+Shift+Z**
+  go to the next / previous group. Change them in Settings → Shortcuts.
+- **Tab search**, like Chrome's: the ⌄ button at the far left of the tab strip (or **Ctrl+Shift+A**) lists the open
+  tabs of every window, most recently used first, and the recently closed tabs and groups. Type to filter, use ↑/↓
+  and Enter to switch, or × to close a tab.
+- **Closed groups can be reopened**: "Close group" (or closing a group's last tab) keeps the group, with its name,
+  colour and pages, in the "Tab groups" menu. **Delete group** closes it for good.
+
+### Changed
+- **Picture in picture is now Alt+Shift+V** (it was Alt+Shift+P, which in Chrome creates a tab group and now does
+  so in Rhrome too).
+- **Tab groups look like Chrome's**: Chrome's nine colours (grey, blue, red, yellow, green, pink, purple, cyan,
+  orange), a new group takes the least used one, and the group's label is filled with its colour (a small coloured
+  square when it has no name). A new group opens its editor right away to name it.
+- **The group editor has Chrome's entries**: name, colour, New tab in group, Close group, Ungroup, Delete group. The
+  tab menu says "Add tab to new group".
+- **Tabs reach the top of the screen when the window is maximised**, as in Chrome: throwing the mouse to the very
+  top edge and clicking selects the tab under it, instead of grabbing the window (where a double click restored it).
+- **The minimise, maximise and close buttons reach the top of the window**, as in Chrome: clicking their very top no
+  longer grabs the window, and with the window maximised the screen's top-right corner closes it.
+- **The Home button shows by default** in new profiles, next to Reload. Existing profiles keep their choice in
+  Settings → Appearance.
+
+### Removed
+- **Three experiments**: dark mode for every site, thin scrollbars and parallel downloading are gone from
+  Settings → Experimental (and turned off where they were on). Double-click closes a tab and Mouse wheel switches
+  tabs stay.
+
 ## [0.5.5-beta.1] — 2026-12-06 · Oxide (beta)
 
 The first beta: only copies whose **Update channel** setting is **Beta** receive it.
