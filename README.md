@@ -12,7 +12,7 @@ Mizu está em [docs/UPSTREAM-MIZU-README.md](docs/UPSTREAM-MIZU-README.md), e o 
 
 ## Instalar
 
-1. Baixe o **`RhromeSetup-0.5.1.exe`** do [último release](https://github.com/pedrozun/rhrome/releases/latest).
+1. Baixe o **`RhromeSetup-0.5.2.exe`** do [último release](https://github.com/pedrozun/rhrome/releases/latest).
 2. Abra e clique em **Instalar**. Não precisa de permissão de administrador.
 3. O tour de boas-vindas importa favoritos, histórico e ícones do Chrome (ou de outro navegador).
 

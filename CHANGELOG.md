@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
-## [Unreleased]
+## [0.5.2] — 2026-12-06 · Oxide
 
 ### Added
 - **Extensions on the toolbar, like Chrome:** a puzzle button lists your extensions; click one to open its popup,

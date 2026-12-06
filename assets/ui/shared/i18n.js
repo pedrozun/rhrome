@@ -1209,6 +1209,9 @@ const i18n = (() => {
     'No extensions installed': 'Расширения не установлены',
     'Find extensions in the Chrome Web Store': 'Найти расширения в Chrome Web Store',
     'Extensions are turned off in Settings → System.': 'Расширения выключены в настройках → Система.',
+    // ── What's new in 0.5.2 ──
+    'Extensions on the toolbar': 'Расширения на панели',
+    'The puzzle button lists your extensions, like Chrome\u2019s. Click one to open its popup, or pin it next to the address bar.': 'Кнопка-пазл показывает ваши расширения, как в Chrome. Нажмите на расширение, чтобы открыть его окно, или закрепите его рядом с адресной строкой.',
   };
 
   // Portuguese (Brazil), with Chrome's own pt-BR wording (guia, favoritos, janela anônima…).
@@ -2411,6 +2414,9 @@ const i18n = (() => {
     'No extensions installed': 'Nenhuma extensão instalada',
     'Find extensions in the Chrome Web Store': 'Encontrar extensões na Chrome Web Store',
     'Extensions are turned off in Settings → System.': 'As extensões estão desativadas em Configurações → Sistema.',
+    // ── What's new in 0.5.2 ──
+    'Extensions on the toolbar': 'Extensões na barra de ferramentas',
+    'The puzzle button lists your extensions, like Chrome\u2019s. Click one to open its popup, or pin it next to the address bar.': 'O botão de quebra-cabeça lista suas extensões, como no Chrome. Clique em uma para abrir o popup dela, ou fixe-a ao lado da barra de endereço.',
   };
 
   // Strings with variable parts.

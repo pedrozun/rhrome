@@ -7,6 +7,9 @@ const REPO = 'https://github.com/pedrozun/rhrome';
 
 // Newest first. [icon, title, text, optional Rhrome link]
 const RELEASES = [
+  { v: '0.5.2', name: 'Oxide', items: [
+    ['puzzle', 'Extensions on the toolbar', 'The puzzle button lists your extensions, like Chrome’s. Click one to open its popup, or pin it next to the address bar.', 'rhrome://scripts/'],
+  ] },
   { v: '0.5.1', name: 'Oxide', items: [
     ['sparkle', 'Rhrome’s logo everywhere', 'The installer, the uninstaller and the address bar suggestions now show the Rhrome logo instead of Mizu’s.'],
   ] },
