@@ -54,9 +54,20 @@ button {
   align-items: flex-end;
   padding-left: 8px;
   gap: 2px;
+  position: relative;
+}
+/* The window drags only from empty space: the band above the tabs and the free space after
+   them. The tab strip itself is not a drag region, because the engine updates the regions
+   cut out for tabs only on layout: a tab that slid into place with a transform animation
+   kept its old cut-out, and clicking it then dragged (or un-maximised) the window. */
+.drag-top {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: calc(var(--tabstrip-h) - var(--tab-h));
   -webkit-app-region: drag;
   app-region: drag;
-  position: relative;
 }
 
 #private-badge {
@@ -349,6 +360,8 @@ button {
   flex: 1;
   min-width: 40px;
   height: 100%;
+  -webkit-app-region: drag;
+  app-region: drag;
 }
 
 #caption {

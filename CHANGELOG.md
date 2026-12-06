@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [Unreleased]
+
+### Fixed
+- **Tabs that could not be clicked:** after tabs opened, closed or slid into place, clicking some of them (or their ×)
+  acted like clicking the title bar — it dragged the window, and a double click restored it from maximised. The
+  window now drags only from empty space (the band above the tabs and the free space after them), as in Chrome.
+
 ## [0.5.4] — 2026-12-06 · Oxide
 
 ### Fixed
