@@ -7,6 +7,9 @@ const REPO = 'https://github.com/pedrozun/rhrome';
 
 // Newest first. [icon, title, text, optional Rhrome link]
 const RELEASES = [
+  { v: '0.5.1', name: 'Oxide', items: [
+    ['sparkle', 'Rhrome’s logo everywhere', 'The installer, the uninstaller and the address bar suggestions now show the Rhrome logo instead of Mizu’s.'],
+  ] },
   { v: '0.5.0', name: 'Oxide', items: [
     ['sparkle', 'Mizu is now Rhrome', 'A new name, a new logo and a new goal: Chrome, made in Rust.'],
     ['menu', 'Looks like Chrome', 'The tabs, toolbar, address bar, ⋮ menu, new tab page and settings now look and work like Chrome’s, in light and dark mode.'],

@@ -1199,6 +1199,9 @@ const i18n = (() => {
     'The whole interface in Brazilian Portuguese, with Chrome\u2019s wording. It follows Windows, or pick it in Settings.': 'Весь интерфейс на бразильском португальском с терминами Chrome. Следует языку Windows или выбирается в настройках.',
     'Shield beside the address bar': 'Shield рядом с адресной строкой',
     'Rhrome Shield now sits where Chrome shows extensions, with the number of blocked ads on its badge.': 'Rhrome Shield теперь там, где Chrome показывает расширения, а число заблокированного — на значке.',
+    // ── What's new in 0.5.1 ──
+    'Rhrome\u2019s logo everywhere': 'Логотип Rhrome повсюду',
+    'The installer, the uninstaller and the address bar suggestions now show the Rhrome logo instead of Mizu\u2019s.': 'Установщик, деинсталлятор и подсказки адресной строки теперь показывают логотип Rhrome вместо логотипа Mizu.',
   };
 
   // Portuguese (Brazil), with Chrome's own pt-BR wording (guia, favoritos, janela anônima…).
@@ -2391,6 +2394,9 @@ const i18n = (() => {
     'The whole interface in Brazilian Portuguese, with Chrome\u2019s wording. It follows Windows, or pick it in Settings.': 'Toda a interface em português do Brasil, com os termos do Chrome. Segue o idioma do Windows, ou escolha nas configurações.',
     'Shield beside the address bar': 'Shield ao lado da barra de endereço',
     'Rhrome Shield now sits where Chrome shows extensions, with the number of blocked ads on its badge.': 'O Rhrome Shield agora fica onde o Chrome mostra as extensões, com o número de anúncios bloqueados no selo.',
+    // ── What's new in 0.5.1 ──
+    'Rhrome\u2019s logo everywhere': 'O logo do Rhrome em todo lugar',
+    'The installer, the uninstaller and the address bar suggestions now show the Rhrome logo instead of Mizu\u2019s.': 'O instalador, o desinstalador e as sugestões da barra de endereço agora mostram o logo do Rhrome no lugar do Mizu.',
   };
 
   // Strings with variable parts.

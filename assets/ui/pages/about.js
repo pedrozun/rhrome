@@ -23,7 +23,7 @@ const WHATS_NEW = [
   ['folder', 'Tab groups', 'Named, coloured groups in both layouts; collapse them to a chip with a count.'],
   ['sparkle', 'Quick actions', 'Type > in the address bar: clear a site\u2019s data, mute all tabs, unload the rest and more.'],
   ['sliders', 'Units in the address bar', '10 km in mi, 70 f to c, 2 kg to lb: the answer appears as you type.'],
-  ['drop', 'Welcome to Rhrome', 'A short tour on first start: your style, default browser and import.'],
+  ['sparkle', 'Welcome to Rhrome', 'A short tour on first start: your style, default browser and import.'],
   ['music', 'Music and video hub', 'Every playing tab in one panel, with a volume per site and media keys.'],
 ];
 

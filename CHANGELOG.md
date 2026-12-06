@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.1] — 2026-12-06 · Oxide
+
+### Fixed
+- The installer and uninstaller still showed Mizu's water-drop logo and blue; they now show Rhrome's logo and Chrome's
+  blue.
+- Address bar suggestions for Rhrome's own pages showed the water drop; they show the Rhrome logo.
+
 ## [0.5.0] — 2026-12-06 · Oxide
 
 The first Rhrome version: Mizu becomes Rhrome, and starts to look and work like Chrome.

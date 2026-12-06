@@ -7,9 +7,9 @@
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
   --display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", Consolas, monospace;
-  --accent: #2f7de1;
-  --accent-2: #1f63c4;
-  --accent-soft: rgba(47, 125, 225, 0.12);
+  --accent: #0b57d0;
+  --accent-2: #0842a0;
+  --accent-soft: rgba(11, 87, 208, 0.12);
   --bg: #f7f9fc;
   --surface: #ffffff;
   --surface-2: #eef2f8;
@@ -93,7 +93,7 @@ main { height: calc(100% - 40px); position: relative; }
 }
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
 .hero { display: flex; align-items: center; gap: 16px; margin-bottom: 22px; }
-.hero .logo { width: 56px; height: 56px; flex: none; filter: drop-shadow(0 6px 14px rgba(31, 99, 196, 0.28)); }
+.hero .logo { width: 56px; height: 56px; flex: none; filter: drop-shadow(0 6px 14px rgba(58, 55, 207, 0.32)); }
 .hero h1 { margin: 0; font: 600 26px/1.15 var(--display); letter-spacing: -0.01em; }
 .hero h1 .kanji { color: var(--ink-3); font-weight: 400; margin-left: 6px; font-size: 20px; }
 .hero .tag { color: var(--ink-2); margin-top: 3px; }
@@ -244,11 +244,26 @@ label.opt { cursor: pointer; }
 
 <svg width="0" height="0" style="position:absolute">
   <defs>
-    <linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f9cf0"/><stop offset="1" stop-color="#164fb8"/></linearGradient>
+    <!-- Rhrome's logo: the same drawing as assets/ui/shared/logo.svg. -->
+    <linearGradient id="lg" gradientUnits="userSpaceOnUse" x1="24" y1="2" x2="40" y2="62"><stop offset="0" stop-color="#1f80f7"/><stop offset="1" stop-color="#3a37cf"/></linearGradient>
+    <linearGradient id="lw" gradientUnits="userSpaceOnUse" x1="0" y1="16" x2="0" y2="52"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e2e0fb"/></linearGradient>
+    <path id="lt" d="M23.6 21.5l0.9-5.5h5l0.9 5.5z"/>
     <symbol id="logo" viewBox="0 0 64 64">
-      <rect x="2.5" y="2.5" width="59" height="59" rx="15" fill="url(#lg)"/>
-      <path d="M32 12.5c7.6 9.2 13.5 16.6 13.5 23.4a13.5 13.5 0 0 1-27 0c0-6.8 5.9-14.2 13.5-23.4z" fill="#fff" fill-opacity="0.96"/>
-      <path d="M26.5 37.5a6.5 6.5 0 0 0 4 5.4" fill="none" stroke="#2a78dc" stroke-width="2.4" stroke-linecap="round"/>
+      <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#lg)"/>
+      <g fill="url(#lw)">
+        <circle cx="27" cy="34" r="15"/>
+        <use href="#lt"/>
+        <use href="#lt" transform="rotate(-45 27 34)"/>
+        <use href="#lt" transform="rotate(-90 27 34)"/>
+        <use href="#lt" transform="rotate(-135 27 34)"/>
+        <use href="#lt" transform="rotate(180 27 34)"/>
+        <path d="M27 19.5H41.5a8.75 8.75 0 0 1 0 17.5H27z"/>
+        <path d="M38.15 35h6l9.3 14.5h-6z"/>
+      </g>
+      <g fill="url(#lg)">
+        <path d="M33 25h8a3.75 3.75 0 0 1 0 7.5H33z"/>
+        <path d="M33 32.5h3.4l10.9 17h-3.4z"/>
+      </g>
     </symbol>
   </defs>
 </svg>

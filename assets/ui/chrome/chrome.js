@@ -789,7 +789,8 @@ els.address.addEventListener('keydown', (e) => {
 });
 
 // ── Rendering ───────────────────────────────────────────────
-const SITE_ICONS = { secure: 'lock', insecure: 'warning', internal: 'drop', file: 'file', other: 'globe' };
+// `internal` is drawn as the Rhrome logo where the site button is filled.
+const SITE_ICONS = { secure: 'lock', insecure: 'warning', internal: 'globe', file: 'file', other: 'globe' };
 let lastSite = '';
 // The loading bar follows the page's real stages (request sent → response → document ready →
 // loaded) and creeps towards the next stage meanwhile, so a slow server looks slow and a fast
