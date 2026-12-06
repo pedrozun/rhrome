@@ -463,11 +463,27 @@ dialog .actions {
   z-index: 1;
   max-width: 800px;
   margin: 0 auto;
-  padding: 14vh 24px 40px;
+  padding: 18vh 24px 40px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 26px;
+  gap: 28px;
+}
+/* Chrome's new tab: logo, then the search box, then shortcut tiles. */
+.nt-logo {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ink);
+  user-select: none;
+}
+.nt-logo img {
+  width: 60px;
+  height: 60px;
+}
+.nt-logo span {
+  font: 500 56px/1 var(--font-display);
+  letter-spacing: -0.02em;
 }
 .nt-hello {
   text-align: center;
@@ -484,24 +500,25 @@ dialog .actions {
 }
 .nt-search {
   width: 100%;
-  max-width: 632px;
-  height: 54px;
+  max-width: 584px;
+  height: 48px;
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 0 20px;
+  padding: 0 18px;
   border-radius: var(--r-pill);
   background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: var(--shadow);
+  border: 1px solid var(--line-2);
+  box-shadow: none;
   transition: box-shadow var(--t-med), border-color var(--t-med);
 }
 [data-style="crisp"] .nt-search {
   border-radius: var(--r-lg);
 }
+.nt-search:hover,
 .nt-search:focus-within {
-  border-color: var(--accent-line);
-  box-shadow: var(--shadow), 0 0 0 4px var(--accent-soft);
+  border-color: transparent;
+  box-shadow: var(--shadow);
 }
 .nt-search svg.icon {
   color: var(--ink-3);
@@ -531,23 +548,31 @@ dialog .actions {
   align-items: center;
   gap: 8px;
   padding: 16px 8px 12px;
-  border-radius: var(--r-lg);
+  border-radius: 8px;
   color: var(--ink);
   text-decoration: none !important;
-  transition: background var(--t-fast), transform var(--t-med) var(--ease);
+  transition: background var(--t-fast);
 }
 .nt-tile:hover {
-  background: color-mix(in srgb, var(--surface) 70%, transparent);
-  transform: translateY(-2px);
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
 }
+/* Chrome's shortcut icon: a 48 px circle with the 24 px site icon in it. */
 .nt-tile .fav {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--r-md);
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
   display: grid;
   place-items: center;
   font-size: 18px;
   font-weight: 700;
+}
+.nt-tile .fav.has-icon {
+  background: var(--surface-2);
+}
+.nt-tile .fav.has-icon img {
+  width: 24px;
+  height: 24px;
+  object-fit: contain;
 }
 .nt-tile span {
   width: 100%;
@@ -555,8 +580,8 @@ dialog .actions {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 12.5px;
-  color: var(--ink-2);
+  font-size: 13px;
+  color: var(--ink);
 }
 .nt-stats {
   display: inline-flex;

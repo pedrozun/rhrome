@@ -89,6 +89,8 @@ function tileDialog(tile, folder = null) {
 }
 
 const DRAG = 'text/x-rhrome-shortcut';
+// A tile's icon: the site's own (like Chrome's shortcuts), else a coloured letter.
+const tileIcon = (s) => (s.icon ? h('div', { class: 'fav has-icon' }, h('img', { src: s.icon, alt: '' })) : letterAvatar(s.url, s.title));
 const tileLabel = (s) => s.title || (s.host || hostOf(s.url) || s.url).replace(/^www\./, '');
 const act = (iconName, title, fn) => {
   const b = h('button', { class: 'nt-tile-act', title }, icon(iconName, { size: 13 }));
@@ -109,7 +111,7 @@ function dropZone(e, el) {
 
 // A link tile. `folder` is the id of the folder it sits in (null at the top level).
 function linkTile(s, list, folder) {
-  const a = h('a', { class: 'nt-tile', href: s.url, title: s.url, translate: 'no', draggable: 'true' }, letterAvatar(s.url, s.title), h('span', { text: tileLabel(s) }));
+  const a = h('a', { class: 'nt-tile', href: s.url, title: s.url, translate: 'no', draggable: 'true' }, tileIcon(s), h('span', { text: tileLabel(s) }));
   a.addEventListener('click', (e) => {
     e.preventDefault();
     rhrome.send('open_url', { url: s.url, disposition: e.ctrlKey ? 'background' : 'current' });
@@ -252,9 +254,11 @@ function render() {
       searchForm(),
     );
   } else {
-    if (data.clock !== false) content.append(h('div', { class: 'nt-hello' }, clock, date));
+    // Chrome's new tab shows its logo above the search box; the clock is an Rhrome option.
+    if (data.clock) content.append(h('div', { class: 'nt-hello' }, clock, date));
+    else content.append(h('div', { class: 'nt-logo', translate: 'no' }, h('img', { src: '/_/logo.svg', alt: '' }), h('span', { text: 'Rhrome' })));
     // Widgets under the clock: what plays now.
-    if (data.now_playing !== false) content.append(nowPlaying());
+    if (data.now_playing) content.append(nowPlaying());
     content.append(searchForm());
   }
 
@@ -284,7 +288,7 @@ function render() {
     });
     content.append(stats);
   }
-  const bg = isPrivate ? 'wave' : data.background || 'wave';
+  const bg = isPrivate ? 'wave' : data.background || 'none';
   applyBackground(bg);
   main.replaceChildren(...[content, bg === 'wave' || isPrivate ? h('div', { class: 'nt-wave', 'aria-hidden': 'true' }) : null, !isPrivate && data.engines ? customizeButton() : null].filter(Boolean));
 }

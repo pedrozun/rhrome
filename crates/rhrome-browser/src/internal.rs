@@ -634,7 +634,8 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
         Command::NewtabData => {
             // Speed dial: the new tab's own shortcuts (separate from the bookmarks bar).
             let all = app.storage.shortcuts().unwrap_or_default();
-            let tile = |s: &rhrome_storage::Shortcut| json!({ "id": s.id, "url": s.url, "title": s.title, "host": rhrome_core::omnibox::host_of(&s.url) });
+            // Site icons (imported or seen on a visit) make the tiles look like Chrome's.
+            let tile = |s: &rhrome_storage::Shortcut| json!({ "id": s.id, "url": s.url, "title": s.title, "host": rhrome_core::omnibox::host_of(&s.url), "icon": app.bookmark_icon(Some(&s.url)) });
             let top: Vec<Value> = all
                 .iter()
                 .filter(|s| s.folder.is_none())
