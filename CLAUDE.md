@@ -117,8 +117,9 @@ Siga [docs/DEVELOPMENT.md → Releasing](docs/DEVELOPMENT.md#releasing). Resumo:
 
 - **Repositório:** público em https://github.com/pedrozun/rhrome (remote `origin`). O original do Mizu é o remote
   `upstream`. As URLs de update, release e "código-fonte" apontam para `pedrozun/rhrome`.
-- **Chave de assinatura:** `RELEASE_PUBLIC_KEY` em `crates/rhrome-update/src/lib.rs` ainda é a da Onibi Lab. Gere uma
-  chave própria com `rhrome-sign keygen` antes do primeiro release, e nunca faça commit dela.
+- **Chave de assinatura:** a chave privada do Rhrome fica em `%USERPROFILE%\.rhrome\rhrome-release.key` (a pública
+  também em `rhrome-release.pub` e em `RELEASE_PUBLIC_KEY`). Nunca faça commit dela. Se ela se perder, as cópias
+  instaladas não aceitam mais atualizações: o dono precisa guardar um backup.
 - **Logo:** um R sobre uma engrenagem, em degradê azul e roxo, seguindo a referência do dono do projeto.
   `assets/ui/shared/logo.svg` é o original. Depois de mudá-lo, rode `scripts/make-icons.ps1`, que usa o Edge headless
   para gerar `assets/icons/rhrome.png` e `rhrome.ico`.

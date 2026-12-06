@@ -7,6 +7,13 @@ const REPO = 'https://github.com/pedrozun/rhrome';
 
 // Newest first. [icon, title, text, optional Rhrome link]
 const RELEASES = [
+  { v: '0.5.0', name: 'Oxide', items: [
+    ['sparkle', 'Mizu is now Rhrome', 'A new name, a new logo and a new goal: Chrome, made in Rust.'],
+    ['menu', 'Looks like Chrome', 'The tabs, toolbar, address bar, ⋮ menu, new tab page and settings now look and work like Chrome’s, in light and dark mode.'],
+    ['star', 'Bookmarks bar like Chrome’s', 'Site icons, icon-only bookmarks and drop-down folders. Importing from Chrome brings its bar and icons along.', 'rhrome://import/'],
+    ['globe', 'Rhrome speaks Portuguese', 'The whole interface in Brazilian Portuguese, with Chrome’s wording. It follows Windows, or pick it in Settings.', 'rhrome://settings/#general'],
+    ['shield', 'Shield beside the address bar', 'Rhrome Shield now sits where Chrome shows extensions, with the number of blocked ads on its badge.', 'rhrome://shield/'],
+  ] },
   { v: '0.4.2', name: 'Deep Water', items: [
     ['eye', 'Who is reading your fingerprint', 'The Shield panel now lists the scripts on a page that read your device details — and marks the ones that look like fingerprinting.'],
     ['shield-check', 'Strict fingerprinting defence', 'Every site sees the same graphics card, a common screen size and the same hardware. For when standard is not enough.', 'rhrome://settings/#privacy'],
@@ -128,7 +135,7 @@ function render(settings, version) {
   const current = RELEASES.find((r) => r.v === version) || RELEASES[0];
   const earlier = RELEASES.filter((r) => r !== current && older(r.v, current.v) && (!from || older(from, r.v)));
   const ru = (document.documentElement.lang || '').startsWith('ru');
-  const changelog = `${REPO}/blob/main/${ru ? 'docs/ru/' : ''}CHANGELOG.md`;
+  const changelog = `${REPO}/blob/main/CHANGELOG.md`;
 
   const g = settings.general;
   const toggle = switchInput(g.whats_new !== false, (v) => {

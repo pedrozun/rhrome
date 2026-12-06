@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
-## [Unreleased] — 0.5.0 · Oxide
+## [0.5.0] — 2026-12-06 · Oxide
 
 The first Rhrome version: Mizu becomes Rhrome, and starts to look and work like Chrome.
 
@@ -32,6 +32,9 @@ The first Rhrome version: Mizu becomes Rhrome, and starts to look and work like 
   engine, On startup and languages, Downloads and System, in Chrome's order; Rhrome's own sections (Shield, Tabs,
   Media, Shortcuts, Experiments) follow under "Rhrome".
 - **New logo:** an R built on a gear, on a blue-to-indigo tile, in the interface and as the program icon.
+- **Updates come from Rhrome:** automatic updates now check Rhrome's own releases on GitHub, signed with Rhrome's
+  own key. Mizu's updates no longer apply.
+- **What's new** shows this version's changes after the update.
 
 ### Added
 - **Portuguese (Brazil)** interface, with Chrome's Brazilian wording (guia, favoritos, janela anônima). It is chosen

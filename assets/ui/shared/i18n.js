@@ -1188,6 +1188,17 @@ const i18n = (() => {
     'On startup and languages': 'Запуск и языки',
     'Experiments': 'Эксперименты',
     'On by default: its bar items go straight onto Rhrome\u2019s bar. Turn off to keep them in a folder instead.': 'Включено по умолчанию: элементы его панели попадут прямо на панель Rhrome. Выключите, чтобы сложить их в папку.',
+    // ── What's new in 0.5.0 ──
+    'Mizu is now Rhrome': 'Mizu теперь Rhrome',
+    'A new name, a new logo and a new goal: Chrome, made in Rust.': 'Новое имя, новый логотип и новая цель: Chrome, написанный на Rust.',
+    'Looks like Chrome': 'Как в Chrome',
+    'The tabs, toolbar, address bar, ⋮ menu, new tab page and settings now look and work like Chrome\u2019s, in light and dark mode.': 'Вкладки, панель инструментов, адресная строка, меню ⋮, новая вкладка и настройки теперь выглядят и работают как в Chrome — в светлой и тёмной теме.',
+    'Bookmarks bar like Chrome\u2019s': 'Панель закладок как в Chrome',
+    'Site icons, icon-only bookmarks and drop-down folders. Importing from Chrome brings its bar and icons along.': 'Значки сайтов, закладки-значки и выпадающие папки. Импорт из Chrome переносит его панель и значки.',
+    'Rhrome speaks Portuguese': 'Rhrome говорит по-португальски',
+    'The whole interface in Brazilian Portuguese, with Chrome\u2019s wording. It follows Windows, or pick it in Settings.': 'Весь интерфейс на бразильском португальском с терминами Chrome. Следует языку Windows или выбирается в настройках.',
+    'Shield beside the address bar': 'Shield рядом с адресной строкой',
+    'Rhrome Shield now sits where Chrome shows extensions, with the number of blocked ads on its badge.': 'Rhrome Shield теперь там, где Chrome показывает расширения, а число заблокированного — на значке.',
   };
 
   // Portuguese (Brazil), with Chrome's own pt-BR wording (guia, favoritos, janela anônima…).
@@ -2369,6 +2380,17 @@ const i18n = (() => {
     'On startup and languages': 'Inicialização e idiomas',
     'Experiments': 'Experimentos',
     'On by default: its bar items go straight onto Rhrome\u2019s bar. Turn off to keep them in a folder instead.': 'Ativado por padrão: os itens da barra dele vão direto para a barra do Rhrome. Desative para guardá-los em uma pasta.',
+    // ── What's new in 0.5.0 ──
+    'Mizu is now Rhrome': 'O Mizu agora é Rhrome',
+    'A new name, a new logo and a new goal: Chrome, made in Rust.': 'Nome novo, logo novo e uma nova meta: o Chrome, feito em Rust.',
+    'Looks like Chrome': 'Com a cara do Chrome',
+    'The tabs, toolbar, address bar, ⋮ menu, new tab page and settings now look and work like Chrome\u2019s, in light and dark mode.': 'Guias, barra de ferramentas, barra de endereço, menu ⋮, nova guia e configurações agora parecem e funcionam como no Chrome, no tema claro e no escuro.',
+    'Bookmarks bar like Chrome\u2019s': 'Barra de favoritos como a do Chrome',
+    'Site icons, icon-only bookmarks and drop-down folders. Importing from Chrome brings its bar and icons along.': 'Ícones dos sites, favoritos só com ícone e pastas que abrem um menu. A importação do Chrome traz a barra e os ícones.',
+    'Rhrome speaks Portuguese': 'O Rhrome fala português',
+    'The whole interface in Brazilian Portuguese, with Chrome\u2019s wording. It follows Windows, or pick it in Settings.': 'Toda a interface em português do Brasil, com os termos do Chrome. Segue o idioma do Windows, ou escolha nas configurações.',
+    'Shield beside the address bar': 'Shield ao lado da barra de endereço',
+    'Rhrome Shield now sits where Chrome shows extensions, with the number of blocked ads on its badge.': 'O Rhrome Shield agora fica onde o Chrome mostra as extensões, com o número de anúncios bloqueados no selo.',
   };
 
   // Strings with variable parts.

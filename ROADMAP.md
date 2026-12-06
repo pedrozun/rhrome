@@ -16,8 +16,8 @@ those plans come back after Chrome parity.
 | Version | Name | Focus | Status |
 |---|---|---|---|
 | ≤ 0.4.2 | — | Mizu's history (see changelog) | ✅ Inherited |
-| **0.5.0** | Oxide | Rebrand; Chrome's frame, tab strip, toolbar, bookmarks bar; Chrome's menu; Portuguese | 🔨 In progress |
-| 0.5.x | Oxide | Chrome's pages: settings, history, downloads, bookmarks manager, new tab | Planned |
+| 0.5.0 | Oxide | Rebrand; Chrome's frame, tab strip, toolbar, bookmarks bar; Chrome's menu; Portuguese | ✅ Released |
+| **0.5.x** | Oxide | Chrome's pages: settings, history, downloads, bookmarks manager, new tab | 🔜 Next |
 | 0.6 | Alloy | Chrome's behaviour: tab search, tab hover cards, profiles, side panel, Chrome shortcut parity | Planned |
 | 0.7 | Forge | Chrome's omnibox and menus in full: suggestions, site info, page context menu, find bar | Planned |
 | 0.8 | Temper | Mizu's inherited plans: encrypted backups, passwords v2, sync | Planned |
@@ -25,7 +25,9 @@ those plans come back after Chrome parity.
 
 ---
 
-## 0.5.0 — "Oxide" 🔨
+## 0.5.0 — "Oxide" ✅
+
+Released 2026-12-06.
 
 Mizu becomes Rhrome and the window looks like Chrome's.
 

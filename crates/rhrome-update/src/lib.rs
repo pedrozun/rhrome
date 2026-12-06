@@ -14,7 +14,7 @@ use sha2::{Digest, Sha256};
 use std::cmp::Ordering;
 
 /// Rhrome release signing key (public half). The private key never enters the repository.
-pub const RELEASE_PUBLIC_KEY: &str = "0u2eZTPr5TBpkzDuUoFAI9Y1ypf9O9myVlNmXkiFZYI=";
+pub const RELEASE_PUBLIC_KEY: &str = "A4cCdUG42pPZ/ew0F9x1Nc1FZDANcZBitqUjnU0QCq8=";
 
 pub const MANIFEST_URL: &str = "https://github.com/pedrozun/rhrome/releases/latest/download/rhrome-update.json";
 pub const SIGNATURE_URL: &str = "https://github.com/pedrozun/rhrome/releases/latest/download/rhrome-update.json.sig";
