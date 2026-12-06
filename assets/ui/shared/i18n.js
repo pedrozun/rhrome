@@ -1202,6 +1202,13 @@ const i18n = (() => {
     // ── What's new in 0.5.1 ──
     'Rhrome\u2019s logo everywhere': 'Логотип Rhrome повсюду',
     'The installer, the uninstaller and the address bar suggestions now show the Rhrome logo instead of Mizu\u2019s.': 'Установщик, деинсталлятор и подсказки адресной строки теперь показывают логотип Rhrome вместо логотипа Mizu.',
+    // ── Extensions toolbar ──
+    'Manage extensions': 'Управление расширениями',
+    'Pin to toolbar': 'Закрепить на панели',
+    'Unpin from toolbar': 'Открепить от панели',
+    'No extensions installed': 'Расширения не установлены',
+    'Find extensions in the Chrome Web Store': 'Найти расширения в Chrome Web Store',
+    'Extensions are turned off in Settings → System.': 'Расширения выключены в настройках → Система.',
   };
 
   // Portuguese (Brazil), with Chrome's own pt-BR wording (guia, favoritos, janela anônima…).
@@ -2397,10 +2404,18 @@ const i18n = (() => {
     // ── What's new in 0.5.1 ──
     'Rhrome\u2019s logo everywhere': 'O logo do Rhrome em todo lugar',
     'The installer, the uninstaller and the address bar suggestions now show the Rhrome logo instead of Mizu\u2019s.': 'O instalador, o desinstalador e as sugestões da barra de endereço agora mostram o logo do Rhrome no lugar do Mizu.',
+    // ── Extensions toolbar ──
+    'Manage extensions': 'Gerenciar extensões',
+    'Pin to toolbar': 'Fixar na barra de ferramentas',
+    'Unpin from toolbar': 'Liberar da barra de ferramentas',
+    'No extensions installed': 'Nenhuma extensão instalada',
+    'Find extensions in the Chrome Web Store': 'Encontrar extensões na Chrome Web Store',
+    'Extensions are turned off in Settings → System.': 'As extensões estão desativadas em Configurações → Sistema.',
   };
 
   // Strings with variable parts.
   const PATTERNS = [
+    [/^(.+) — Options$/, '$1 — Параметры'],
     [/^Open all \((\d+)\)$/, 'Открыть все ($1)'],
     [/^Rhrome Shield: (\d+) blocked on this page$/, 'Rhrome Shield: заблокировано на странице — $1'],
     [/^(\d+) scripts read device details · (\d+) look like fingerprinting$/, 'Данные устройства читали скрипты: $1 · похожи на отпечаток: $2'],
@@ -2502,6 +2517,7 @@ const i18n = (() => {
 
   // Portuguese strings with variable parts.
   const PT_PATTERNS = [
+    [/^(.+) — Options$/, '$1 — Opções'],
     [/^Open all \((\d+)\)$/, 'Abrir todos ($1)'],
     [/^Rhrome Shield: (\d+) blocked on this page$/, 'Rhrome Shield: $1 bloqueados nesta página'],
     [/^(\d+) scripts read device details · (\d+) look like fingerprinting$/, '$1 scripts leram dados do dispositivo · $2 parecem coletar impressão digital'],

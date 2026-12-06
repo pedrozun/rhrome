@@ -11,6 +11,8 @@ const els = {
   star: $('star'),
   shield: $('shield-btn'),
   shieldCount: $('shield-count'),
+  extPins: $('ext-pins'),
+  extBtn: $('ext-btn'),
   progress: $('progress'),
   downloads: $('downloads'),
   ring: document.querySelector('#dl-ring circle'),
@@ -92,6 +94,8 @@ $('reload').append(icon('reload'));
 $('home').append(icon('home'));
 els.star.append(icon('star'));
 els.shield.prepend(icon('shield'));
+els.extBtn.append(icon('puzzle'));
+els.extBtn.addEventListener('click', () => flyout('extensions', els.extBtn));
 els.downloads.append(icon('download'));
 $('menu').append(icon('menu'));
 $('cap-min').append(icon('minimize'));
@@ -1053,7 +1057,29 @@ function render() {
   renderUpdate();
   $('menu').classList.toggle('open', !!state.menu_open);
   renderBookmarks();
+  renderExtensions();
   reportMetrics();
+}
+
+// Extensions like Chrome: the puzzle button opens the list; pinned ones get their own button,
+// which opens the extension's popup.
+function renderExtensions() {
+  const items = state.private ? [] : state.extensions || [];
+  els.extBtn.hidden = items.length === 0;
+  const pinned = items.filter((e) => e.pinned);
+  const sig = JSON.stringify(pinned.map((e) => [e.id, e.name, e.icon]));
+  if (els.extPins._sig === sig) return;
+  els.extPins._sig = sig;
+  els.extPins.replaceChildren(...pinned.map((e) => {
+    const b = h('button', { class: 'icon-btn ext-pin', title: e.name, translate: 'no' },
+      e.icon ? h('img', { src: e.icon, alt: '' }) : h('span', { class: 'ext-letter', text: (e.name || '?').charAt(0).toUpperCase() }));
+    b.addEventListener('click', () => rhrome.send('extension_popup', { id: e.id, anchor: rect(b) }));
+    b.addEventListener('contextmenu', (ev) => {
+      ev.preventDefault();
+      flyout('extensions', els.extBtn);
+    });
+    return b;
+  }));
 }
 
 function applySettings(s) {

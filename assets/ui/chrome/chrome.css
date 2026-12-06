@@ -549,6 +549,30 @@ button {
 #shield-count:empty {
   display: none;
 }
+#ext-pins {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+#ext-pins:empty {
+  display: none;
+}
+.ext-pin img {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+}
+.ext-letter {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--surface-3);
+  color: var(--ink);
+  font-size: 10px;
+  font-weight: 700;
+}
 
 #zoom-badge {
   font-size: 11px;

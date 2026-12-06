@@ -77,18 +77,7 @@ impl Flyout {
 
     /// Prepares the flyout; it becomes visible once the content reports its size.
     pub fn open(&mut self, owner: HWND, chrome_origin_y: i32, kind: FlyoutKind, anchor: Anchor, json: &str) {
-        let scale = dpi_scale(owner);
-        let mut origin = POINT { x: 0, y: chrome_origin_y };
-        // SAFETY: converting a client point of our own window.
-        unsafe {
-            let _ = ClientToScreen(owner, &mut origin);
-        }
-        self.anchor = RECT {
-            left: origin.x + (anchor.x * scale).round() as i32,
-            top: origin.y + (anchor.y * scale).round() as i32,
-            right: origin.x + ((anchor.x + anchor.width) * scale).round() as i32,
-            bottom: origin.y + ((anchor.y + anchor.height) * scale).round() as i32,
-        };
+        self.anchor = anchor_rect(owner, chrome_origin_y, anchor);
         self.kind = Some(kind);
         self.activate = kind != FlyoutKind::Omnibox;
         if let Some(v) = &self.view {
@@ -163,6 +152,11 @@ impl Flyout {
         }
     }
 
+    /// Screen rectangle of what the flyout was opened from (physical pixels).
+    pub fn anchor(&self) -> RECT {
+        self.anchor
+    }
+
     pub fn is_open(&self, kind: FlyoutKind) -> bool {
         self.kind == Some(kind)
     }
@@ -172,6 +166,22 @@ impl Flyout {
             v.close();
         }
         crate::window::destroy_native(self.hwnd);
+    }
+}
+
+/// Converts an anchor in chrome-view CSS pixels to a screen rectangle in physical pixels.
+pub fn anchor_rect(owner: HWND, chrome_origin_y: i32, anchor: Anchor) -> RECT {
+    let scale = dpi_scale(owner);
+    let mut origin = POINT { x: 0, y: chrome_origin_y };
+    // SAFETY: converting a client point of our own window.
+    unsafe {
+        let _ = ClientToScreen(owner, &mut origin);
+    }
+    RECT {
+        left: origin.x + (anchor.x * scale).round() as i32,
+        top: origin.y + (anchor.y * scale).round() as i32,
+        right: origin.x + ((anchor.x + anchor.width) * scale).round() as i32,
+        bottom: origin.y + ((anchor.y + anchor.height) * scale).round() as i32,
     }
 }
 

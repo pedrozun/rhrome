@@ -11,6 +11,7 @@ mod commands;
 mod dialogs;
 mod downloads;
 mod extensions;
+mod ext_popup;
 mod cleanup;
 mod external;
 mod media;

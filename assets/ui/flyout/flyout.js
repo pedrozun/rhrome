@@ -282,6 +282,40 @@ ${b.url}` : b.url }, lead, h('span', { class: 'label', translate: 'no', text: ti
   return box;
 }
 
+// ── Extensions (Chrome's puzzle menu) ─────────────────────────
+function renderExtensions(d) {
+  const items = (d.items || []).map((x) => ({ ...x }));
+  const box = h('div', { class: 'menu ext-menu' });
+  const draw = (measure) => {
+    const rows = [h('div', { class: 'ext-head', text: 'Extensions' })];
+    if (!d.enabled) {
+      rows.push(h('div', { class: 'ext-empty', text: 'Extensions are turned off in Settings → System.' }));
+    } else if (!items.length) {
+      rows.push(h('div', { class: 'ext-empty', text: 'No extensions installed' }),
+        item('external', 'Find extensions in the Chrome Web Store', () => rhrome.send('open_url', { url: 'https://chromewebstore.google.com/', disposition: 'new_tab' })));
+    }
+    for (const e of items) {
+      const lead = e.icon ? h('img', { class: 'ext-ic', src: e.icon, alt: '' }) : h('span', { class: 'ext-ic ext-letter', text: (e.name || '?').charAt(0).toUpperCase() });
+      const main = h('button', { class: 'item ext-open', title: e.popup ? e.name : `${e.name} — Options` }, lead, h('span', { class: 'label', translate: 'no', text: e.name }));
+      main.addEventListener('click', () => {
+        rhrome.send('extension_popup', { id: e.id });
+      });
+      const pin = h('button', { class: `mini ext-pinbtn${e.pinned ? ' on' : ''}`, title: e.pinned ? 'Unpin from toolbar' : 'Pin to toolbar' }, icon('pin'));
+      pin.addEventListener('click', () => {
+        e.pinned = !e.pinned;
+        rhrome.send('extension_pin', { id: e.id, pinned: e.pinned });
+        draw(false);
+      });
+      rows.push(h('div', { class: 'ext-row' }, main, pin));
+    }
+    rows.push(sep(), item('settings', 'Manage extensions', () => rhrome.send('open_url', { url: 'rhrome://scripts/', disposition: 'new_tab' })));
+    box.replaceChildren(...rows);
+    if (measure) reportSize();
+  };
+  draw(false);
+  return box;
+}
+
 // ── Downloads ────────────────────────────────────────────────
 function downloadStatus(d) {
   switch (d.state) {
@@ -786,6 +820,7 @@ const RENDERERS = {
   page_menu: renderPageMenu,
   bookmark_menu: renderBookmarkMenu,
   bookmark_folder: renderBookmarkFolder,
+  extensions: renderExtensions,
   downloads: renderDownloads,
   media: renderMedia,
   shield: renderShield,

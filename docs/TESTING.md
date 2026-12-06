@@ -50,7 +50,14 @@ hooks instead of input:
    `groups`, `spaces`, `split`, `parent`).
 4. Open a state directly: `rhrome://settings/#q=…`, `rhrome://newtab/#customize`, `rhrome://newtab/#folder=<id>`,
    `rhrome://welcome/#2`.
-5. Capture the window (e.g. with `PrintWindow`) and stop only the process you started.
+5. Open a panel or popup by itself:
+   - `RHROME_TEST_FLYOUT=menu|tab_menu|extensions|…` opens that panel once the window is ready
+     (`RHROME_TEST_FLYOUT_DELAY=<ms>` waits first);
+   - `RHROME_TEST_INSTALL_EXT=<.crx | .zip | manifest.json>` installs that extension at start;
+   - `RHROME_TEST_EXT_POPUP=1` opens the first extension's popup 3 s after start (an extension popup closes when
+     another window takes focus, so capture it soon after).
+6. Capture the window (e.g. with `PrintWindow`; the popup windows are the `RhromeFlyout` and `RhromeExtPopup`
+   classes) and stop only the process you started.
 
 ---
 

@@ -23,6 +23,12 @@ pub struct Settings {
 impl Settings {
     /// Replaces values that are invalid (hand-edited files, old versions) with defaults.
     pub fn sanitize(&mut self) {
+        // Pinned extensions: valid extension ids only, each once, at most 32.
+        let mut seen = std::collections::HashSet::new();
+        self.appearance.pinned_extensions.retain(|id| {
+            id.len() == 32 && id.bytes().all(|b| (b'a'..=b'p').contains(&b)) && seen.insert(id.clone())
+        });
+        self.appearance.pinned_extensions.truncate(32);
         if !is_hex_color(&self.appearance.accent) {
             self.appearance.accent = AppearanceSettings::default().accent;
         }
@@ -218,6 +224,8 @@ pub struct AppearanceSettings {
     /// Toolbar buttons that can be hidden.
     pub toolbar_star: bool,
     pub toolbar_shield: bool,
+    /// Extensions pinned to the toolbar (ids), like Chrome's puzzle menu "Pin".
+    pub pinned_extensions: Vec<String>,
     pub toolbar_media: bool,
     /// Downloads button: "auto" (once something was downloaded) or "always".
     pub toolbar_downloads: String,
@@ -259,6 +267,7 @@ impl Default for AppearanceSettings {
             ui_font: String::new(),
             toolbar_star: true,
             toolbar_shield: true,
+            pinned_extensions: Vec::new(),
             toolbar_media: true,
             toolbar_downloads: "auto".into(),
             newtab_clock: false,

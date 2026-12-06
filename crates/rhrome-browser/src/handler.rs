@@ -116,6 +116,20 @@ impl ViewHandler for Dispatcher {
             Some(Role::Flyout(_)) => {
                 return if uri == FLYOUT_URL { NavigationDecision::Allow } else { NavigationDecision::Cancel };
             }
+            // An extension popup stays on extension pages; a web link opens in a new tab.
+            Some(Role::ExtPopup(window)) => {
+                if uri.starts_with("chrome-extension://") {
+                    return NavigationDecision::Allow;
+                }
+                if uri.starts_with("https://") || uri.starts_with("http://") {
+                    let url = uri.to_owned();
+                    queue::with_app(move |a| {
+                        a.open_tab(window, url, crate::tabs::OpenOptions::foreground());
+                        a.close_ext_popup(window);
+                    });
+                }
+                return NavigationDecision::Cancel;
+            }
             Some(Role::Tab { .. }) => {}
             None => return NavigationDecision::Allow,
         }
@@ -334,6 +348,7 @@ fn resource_decision(key: ViewKey, req: &ResourceRequest) -> ResourceDecision {
     if is_internal_url(uri) {
         let permitted = match hot::role(key) {
             Some(Role::Chrome(_) | Role::Flyout(_)) => true,
+            Some(Role::ExtPopup(_)) => false,
             Some(Role::Tab { .. }) => {
                 hot::with(|h| h.top_urls.get(&key).is_some_and(|u| is_internal_url(u))).unwrap_or(false)
             }

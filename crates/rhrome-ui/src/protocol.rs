@@ -41,6 +41,15 @@ pub enum Command {
     /// An entry of the main (⋮) menu that runs a browser action: find, bookmark this tab,
     /// clear browsing data, exit, or one of the address bar quick actions.
     MenuAction { id: String },
+    /// Show an extension's popup under its toolbar button (`anchor`), or under the puzzle
+    /// button when picked from the extensions menu (no anchor).
+    ExtensionPopup {
+        id: String,
+        #[serde(default)]
+        anchor: Option<Anchor>,
+    },
+    /// Pin or unpin an extension's button on the toolbar.
+    ExtensionPin { id: String, pinned: bool },
     /// Collapse/expand the vertical tabs sidebar.
     SidebarToggle,
     /// Live resize of the sidebar (CSS px); `commit` on drag end saves the width.
@@ -403,6 +412,8 @@ impl Command {
             Self::Window { .. }
                 | Self::ShowFlyout { .. }
                 | Self::MenuAction { .. }
+                | Self::ExtensionPopup { .. }
+                | Self::ExtensionPin { .. }
                 | Self::FlyoutSize { .. }
                 | Self::SidebarToggle
                 | Self::SidebarResize { .. }
@@ -438,6 +449,8 @@ pub enum FlyoutKind {
     BookmarkMenu,
     /// Drop-down list of a bookmarks bar folder, like Chrome's (`tab_id` carries the folder id).
     BookmarkFolder,
+    /// Chrome's puzzle menu: installed extensions, pin buttons, "Manage extensions".
+    Extensions,
     Downloads,
     Shield,
     Bookmark,

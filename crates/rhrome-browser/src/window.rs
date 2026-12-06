@@ -109,6 +109,8 @@ pub struct BrowserWindow {
     pub chrome_height: f64,
     pub omnibox_anchor: rhrome_ui::Anchor,
     pub flyout: Flyout,
+    /// An extension's popup, while one is open.
+    pub ext_popup: Option<crate::ext_popup::ExtPopup>,
     pub fullscreen: FullscreenState,
     pub suggestions: Vec<crate::omnibox::Suggestion>,
     /// Text the suggestions were made for (remote results for older text are dropped).

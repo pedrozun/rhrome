@@ -8,9 +8,11 @@
 
 use crate::app::App;
 use crate::commands::{reply, reply_err};
+use crate::ext_popup::ExtPopup;
+use crate::hot::{self, Role};
 use crate::queue;
 use rhrome_core::ids::WindowId;
-use rhrome_engine::{View, ViewKey};
+use rhrome_engine::{ProfileKind, RECT, View, ViewConfig, ViewKey};
 use serde_json::{Value, json};
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -33,21 +35,235 @@ fn require_view(app: &App) -> Result<View, String> {
     profile_view(app).ok_or_else(|| "Open a normal (non-private) window first.".into())
 }
 
+// ───────────────────────── Toolbar (puzzle menu, pinned buttons, popups) ─────────────────────────
+
+/// An enabled extension as the toolbar shows it.
+#[derive(Debug, Clone)]
+pub struct ExtItem {
+    pub id: String,
+    pub name: String,
+    /// The toolbar icon as a `data:` URL.
+    pub icon: Option<String>,
+    /// The popup page (`action.default_popup`), relative to the extension.
+    pub popup: Option<String>,
+}
+
+/// Asks the engine for the installed extensions and refreshes the toolbar with the enabled
+/// ones. Returns false when there is no live view of the profile yet (try again later).
+pub fn refresh_toolbar(app: &mut App) -> bool {
+    if !app.settings.advanced.extensions {
+        app.ext_items.clear();
+        return true;
+    }
+    let Some(view) = profile_view(app) else { return false };
+    let root = app.paths.extensions();
+    // Test hook (docs/TESTING.md): RHROME_TEST_INSTALL_EXT=<.crx | .zip | manifest.json> installs
+    // that extension once at start, so the toolbar can be checked without clicking.
+    if let Some(path) = std::env::var_os("RHROME_TEST_INSTALL_EXT") {
+        // SAFETY: read and cleared only on this (UI) thread.
+        unsafe { std::env::remove_var("RHROME_TEST_INSTALL_EXT") };
+        match prepare(Path::new(&path), &root) {
+            Ok(folder) => view.add_extension(&folder.to_string_lossy(), |res| {
+                if let Err(e) = res {
+                    tracing::warn!(error = %e, "test extension rejected");
+                }
+                queue::with_app(|a| {
+                    refresh_toolbar(a);
+                });
+            }),
+            Err(e) => tracing::warn!(error = %e, "test extension could not be prepared"),
+        }
+        return true;
+    }
+    view.list_extensions(move |exts| {
+        // Only what the user installed: the engine also lists its own components (the PDF
+        // viewer, clipboard helper), which have no folder in the profile.
+        let items: Vec<ExtItem> = exts
+            .into_iter()
+            .filter(|e| e.enabled)
+            .filter_map(|e| {
+                let (dir, m) = find_installed(&root, &e.name)?;
+                Some(ExtItem { icon: icon_data_url(&dir, &m), popup: popup_page(&m), name: e.name, id: e.id })
+            })
+            .collect();
+        for e in &items {
+            tracing::debug!(name = e.name, icon = e.icon.is_some(), popup = e.popup.as_deref().unwrap_or(""), "toolbar extension");
+        }
+        queue::with_app(move |app| {
+            app.ext_items = items;
+            for w in &mut app.windows {
+                w.state_dirty = true;
+            }
+            // Test hook: RHROME_TEST_EXT_POPUP=1 opens the first extension's popup once.
+            if std::env::var_os("RHROME_TEST_EXT_POPUP").is_some() {
+                // SAFETY: read and cleared only on this (UI) thread.
+                unsafe { std::env::remove_var("RHROME_TEST_EXT_POPUP") };
+                let first = app.ext_items.iter().find(|e| e.popup.is_some()).map(|e| e.id.clone());
+                let target = app.windows.first().map(|w| (w.id, crate::win::client_rect(w.hwnd).right, crate::win::dpi_scale(w.hwnd)));
+                if let (Some(id), Some((window, right, scale))) = (first, target) {
+                    let anchor = rhrome_ui::Anchor { x: f64::from(right) / scale - 90.0, y: 46.0, width: 34.0, height: 34.0 };
+                    // After start-up, once the window has taken focus (it would close the popup).
+                    crate::ext_popup::later(3000, move |app| open_popup(app, window, id, Some(anchor)));
+                }
+            }
+        });
+    });
+    true
+}
+
+/// The toolbar's extension list for the chrome and the puzzle menu.
+pub fn toolbar_json(app: &App) -> Vec<Value> {
+    let pinned = &app.settings.appearance.pinned_extensions;
+    app.ext_items
+        .iter()
+        .map(|e| {
+            json!({
+                "id": e.id,
+                "name": e.name,
+                "icon": e.icon,
+                "popup": e.popup.is_some(),
+                "pinned": pinned.contains(&e.id),
+            })
+        })
+        .collect()
+}
+
+fn popup_page(manifest: &Value) -> Option<String> {
+    manifest["action"]["default_popup"]
+        .as_str()
+        .or_else(|| manifest["browser_action"]["default_popup"].as_str())
+        .map(str::trim)
+        .filter(|p| !p.is_empty())
+        .map(str::to_owned)
+}
+
+/// The extension's toolbar icon (`action.default_icon`, else `icons`), the smallest of at least
+/// 32 px, as a `data:` URL.
+fn icon_data_url(dir: &Path, manifest: &Value) -> Option<String> {
+    use base64::Engine as _;
+    let pick = |v: &Value| -> Option<String> {
+        if let Some(s) = v.as_str() {
+            return Some(s.to_owned());
+        }
+        let mut sizes: Vec<(u32, &str)> = v.as_object()?.iter().filter_map(|(k, v)| Some((k.parse().ok()?, v.as_str()?))).collect();
+        sizes.sort_by_key(|(size, _)| *size);
+        sizes.iter().find(|(size, _)| *size >= 32).or(sizes.last()).map(|(_, p)| (*p).to_owned())
+    };
+    let rel = pick(&manifest["action"]["default_icon"])
+        .or_else(|| pick(&manifest["browser_action"]["default_icon"]))
+        .or_else(|| pick(&manifest["icons"]))?;
+    if rel.contains("..") {
+        return None;
+    }
+    let path = dir.join(rel.trim_start_matches('/'));
+    let mime = match path.extension()?.to_str()?.to_ascii_lowercase().as_str() {
+        "png" => "image/png",
+        "jpg" | "jpeg" => "image/jpeg",
+        "gif" => "image/gif",
+        "webp" => "image/webp",
+        "svg" => "image/svg+xml",
+        "ico" => "image/x-icon",
+        _ => return None,
+    };
+    let bytes = std::fs::read(&path).ok().filter(|b| !b.is_empty() && b.len() <= 512 * 1024)?;
+    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
+}
+
+/// Shows an extension's popup under `anchor` (its toolbar button), or under the button the
+/// puzzle menu was opened from. A second click on the same button closes it.
+pub fn open_popup(app: &mut App, window: WindowId, id: String, anchor: Option<rhrome_ui::Anchor>) {
+    if app.window(window).and_then(|w| w.ext_popup.as_ref()).is_some_and(|p| p.ext_id == id) {
+        app.close_ext_popup(window);
+        return;
+    }
+    if let Some((w, last, at)) = &app.ext_popup_closed {
+        if *w == window && *last == id && at.elapsed() < std::time::Duration::from_millis(350) {
+            app.ext_popup_closed = None;
+            return;
+        }
+    }
+    app.close_ext_popup(window);
+    let Some(item) = app.ext_items.iter().find(|e| e.id == id).cloned() else { return };
+    let Some(page) = item.popup else {
+        // Without a popup Chrome tells the extension it was clicked, which the engine cannot
+        // do; its options page is the most useful thing to show instead.
+        let _ = open(app, window, id);
+        return;
+    };
+    let devtools = app.settings.advanced.developer_tools;
+    let background = crate::theme::page_rgba(&app.settings, false);
+    let Some(w) = app.window_mut(window) else { return };
+    let rect = match anchor {
+        Some(a) => {
+            let origin = if w.is_maximized() || w.fullscreen.active() { 0 } else { (4.0 * crate::win::dpi_scale(w.hwnd)).round() as i32 };
+            crate::flyout::anchor_rect(w.hwnd, origin, a)
+        }
+        None => w.flyout.anchor(),
+    };
+    w.flyout.hide();
+    let popup = ExtPopup::new(w.hwnd, window, id.clone(), rect);
+    let (hwnd, key) = (popup.hwnd, popup.key);
+    w.ext_popup = Some(popup);
+    hot::register(key, Role::ExtPopup(window), false);
+    let config = ViewConfig {
+        key,
+        profile: ProfileKind::Normal,
+        chrome: false,
+        devtools,
+        smartscreen: false,
+        background,
+        intercept_all: false,
+        internal_scheme: rhrome_core::internal::SCHEME.into(),
+    };
+    let url = format!("chrome-extension://{id}/{}", page.trim_start_matches('/'));
+    tracing::info!(url, "opening extension popup");
+    View::create(&app.engine, hwnd, config, app.handler.clone(), move |res| {
+        queue::with_app(move |app| match res {
+            Ok(view) => {
+                let live = app.window_mut(window).and_then(|w| w.ext_popup.as_mut()).filter(|p| p.key == key);
+                let Some(p) = live else {
+                    view.close();
+                    return;
+                };
+                hot::attach_view(key, view.clone());
+                // Laid out at the largest size first, so the page's preferred width can be measured.
+                view.set_bounds(RECT { left: 0, top: 0, right: 800, bottom: 600 });
+                view.set_document_script(Some(crate::ext_popup::SIZE_SCRIPT.into()));
+                view.navigate(&url);
+                p.view = Some(view);
+                // A page that never reports its size still opens, at a typical popup size.
+                crate::ext_popup::later(1500, move |app| {
+                    let Some(w) = app.window_mut(window) else { return };
+                    let owner = w.hwnd;
+                    if let Some(p) = w.ext_popup.as_mut().filter(|p| p.key == key && !p.shown) {
+                        p.resize(owner, 360.0, 480.0);
+                    }
+                });
+            }
+            Err(e) => {
+                tracing::error!(error = %e, "extension popup failed");
+                app.close_ext_popup(window);
+            }
+        });
+    });
+}
+
 pub fn list(app: &mut App, key: ViewKey, rid: Option<u64>) -> CmdResult {
     let view = require_view(app)?;
     let root = app.paths.extensions();
     view.list_extensions(move |exts| {
+        // Only what the user installed (not the engine's own PDF viewer and clipboard helper).
         let items: Vec<Value> = exts
             .into_iter()
-            .map(|e| {
-                let manifest = find_installed_manifest(&root, &e.name);
-                json!({
+            .filter_map(|e| {
+                let manifest = find_installed_manifest(&root, &e.name)?;
+                Some(json!({
                     "id": e.id,
                     "name": e.name,
                     "enabled": e.enabled,
-                    "version": manifest.as_ref().and_then(|m| m["version"].as_str().map(str::to_owned)),
-                    "has_options": manifest.as_ref().is_some_and(|m| options_page(m).is_some()),
-                })
+                    "version": manifest["version"].as_str(),
+                    "has_options": options_page(&manifest).is_some(),
+                }))
             })
             .collect();
         if let Some(rid) = rid {
@@ -85,6 +301,9 @@ pub fn install(app: &mut App, window: WindowId, key: ViewKey, rid: Option<u64>) 
             view.add_extension(&folder_str, move |res| match res {
                 Ok(info) => {
                     tracing::info!(name = info.name, "extension installed");
+                    queue::with_app(|a| {
+                        refresh_toolbar(a);
+                    });
                     if let Some(rid) = rid {
                         reply(key, rid, json!({ "id": info.id, "name": info.name }));
                     }
@@ -187,6 +406,9 @@ pub fn finish_store_install(app: &mut App, key: ViewKey, rid: Option<u64>, resul
     view.add_extension(&folder_str, move |res| match res {
         Ok(info) => {
             tracing::info!(name = info.name, "extension installed from store");
+            queue::with_app(|a| {
+                refresh_toolbar(a);
+            });
             if let Some(rid) = rid {
                 reply(key, rid, json!({ "id": info.id, "name": info.name }));
             }
@@ -203,6 +425,9 @@ pub fn finish_store_install(app: &mut App, key: ViewKey, rid: Option<u64>, resul
 pub fn toggle(app: &mut App, key: ViewKey, rid: Option<u64>, id: String, enabled: bool) -> CmdResult {
     let view = require_view(app)?;
     view.enable_extension(&id, enabled, move |ok| {
+        queue::with_app(|a| {
+            refresh_toolbar(a);
+        });
         if let Some(rid) = rid {
             reply(key, rid, json!({ "ok": ok }));
         }
@@ -213,6 +438,9 @@ pub fn toggle(app: &mut App, key: ViewKey, rid: Option<u64>, id: String, enabled
 pub fn remove(app: &mut App, key: ViewKey, rid: Option<u64>, id: String) -> CmdResult {
     let view = require_view(app)?;
     view.remove_extension(&id, move |ok| {
+        queue::with_app(|a| {
+            refresh_toolbar(a);
+        });
         if let Some(rid) = rid {
             reply(key, rid, json!({ "ok": ok }));
         }
@@ -249,11 +477,16 @@ fn options_page(manifest: &Value) -> Option<String> {
 
 /// Finds the copied manifest of an installed extension by its display name.
 fn find_installed_manifest(root: &Path, name: &str) -> Option<Value> {
+    find_installed(root, name).map(|(_, m)| m)
+}
+
+/// Finds an installed extension's folder and manifest by its display name.
+fn find_installed(root: &Path, name: &str) -> Option<(PathBuf, Value)> {
     for entry in std::fs::read_dir(root).ok()?.flatten() {
         let m = read_manifest(&entry.path().join("manifest.json"));
         if let Some(m) = m {
             if m["name"].as_str() == Some(name) || resolve_name(&entry.path(), &m).as_deref() == Some(name) {
-                return Some(m);
+                return Some((entry.path(), m));
             }
         }
     }
@@ -571,5 +804,34 @@ mod tests {
         assert_eq!(options_page(&m).as_deref(), Some("dashboard.html"));
         let m = json!({"action": {"default_popup": "popup.html"}});
         assert_eq!(options_page(&m).as_deref(), Some("popup.html"));
+    }
+}
+
+#[cfg(test)]
+mod toolbar_tests {
+    use super::*;
+
+    #[test]
+    fn popup_page_comes_from_the_action() {
+        assert_eq!(popup_page(&json!({ "action": { "default_popup": "popup.html" } })).as_deref(), Some("popup.html"));
+        assert_eq!(popup_page(&json!({ "browser_action": { "default_popup": "p.html" } })).as_deref(), Some("p.html"));
+        assert_eq!(popup_page(&json!({ "action": { "default_popup": " " } })), None);
+        assert_eq!(popup_page(&json!({ "name": "x" })), None);
+    }
+
+    #[test]
+    fn toolbar_icon_prefers_32px_and_stays_inside_the_folder() {
+        let dir = std::env::temp_dir().join(format!("rhrome-ext-test-{}", std::process::id()));
+        std::fs::create_dir_all(dir.join("img")).unwrap();
+        std::fs::write(dir.join("img/16.png"), b"sixteen").unwrap();
+        std::fs::write(dir.join("img/32.png"), b"thirty-two").unwrap();
+        let m = json!({ "action": { "default_icon": { "16": "img/16.png", "32": "img/32.png" } } });
+        let url = icon_data_url(&dir, &m).unwrap();
+        assert!(url.starts_with("data:image/png;base64,"));
+        assert!(url.ends_with(&base64::Engine::encode(&base64::engine::general_purpose::STANDARD, b"thirty-two")));
+        // Falls back to "icons", and refuses paths that leave the extension's folder.
+        assert!(icon_data_url(&dir, &json!({ "icons": { "16": "img/16.png" } })).is_some());
+        assert!(icon_data_url(&dir, &json!({ "icons": { "32": "../secret.png" } })).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

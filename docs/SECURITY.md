@@ -99,6 +99,9 @@ Pop-ups without a user gesture are blocked. Links to external applications go th
 - Extensions come from a file the user picks, or from the Chrome Web Store when the user presses "Add to Rhrome" on a
   store page. CRX files are parsed and unpacked with zip-slip protection and a size limit, then copied into the
   profile. Private windows run without extensions.
+- An extension popup is an ordinary web view with its own trust level. It may load only `chrome-extension://` pages:
+  web links open in a normal tab, Rhrome's internal pages are refused, and the only message the browser accepts from
+  it is the page's size. Toolbar icons are read from the extension's own folder (paths with `..` are refused).
 
 ## Downloads
 

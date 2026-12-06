@@ -9,6 +9,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [Unreleased]
+
+### Added
+- **Extensions on the toolbar, like Chrome:** a puzzle button lists your extensions; click one to open its popup,
+  pin it to give it its own button next to the address bar, or go to **Manage extensions**. Popups size themselves
+  to their page like Chrome's (up to 800 × 600) and close when you click elsewhere; links in them open in a new tab.
+
+### Fixed
+- The extension lists no longer show the engine's own components (Microsoft Edge PDF Viewer, Microsoft Clipboard
+  Extension).
+
 ## [0.5.1] — 2026-12-06 · Oxide
 
 ### Fixed

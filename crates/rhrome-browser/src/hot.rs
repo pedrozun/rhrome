@@ -16,6 +16,8 @@ pub enum Role {
     Tab { window: WindowId, tab: TabId },
     Chrome(WindowId),
     Flyout(WindowId),
+    /// An extension's popup page (see `ext_popup`).
+    ExtPopup(WindowId),
 }
 
 pub struct Hot {

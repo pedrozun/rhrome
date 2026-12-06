@@ -662,6 +662,10 @@ impl App {
     // ───────────────────────────── State for the chrome ─────────────────────────────
 
     pub fn push_window_state(&mut self, id: WindowId) {
+        // The extension list needs a live view of the profile: ask once one exists.
+        if !self.ext_items_requested && crate::extensions::refresh_toolbar(self) {
+            self.ext_items_requested = true;
+        }
         // The bookmarks bar rarely changes; it is cached and invalidated by bookmark edits.
         if self.bookmarks_bar.is_none() {
             self.bookmarks_other = self.storage.bookmark_children(rhrome_storage::OTHER_BOOKMARKS_ID).map(|c| c.len()).unwrap_or(0);
@@ -767,6 +771,7 @@ impl App {
             "tabs": tabs,
             "nav": nav,
             "bookmarks": bookmarks,
+            "extensions": if w.private { Vec::new() } else { crate::extensions::toolbar_json(self) },
             "bookmarks_other": if self.settings.appearance.show_bookmarks_bar { self.bookmarks_other } else { 0 },
             "closed": w.strip.closed_tabs().count(),
             "downloads": { "active": dl_active, "progress": dl_progress, "any": !self.downloads.items.is_empty() },
@@ -846,6 +851,16 @@ impl App {
     // ───────────────────────────── Pop-ups ─────────────────────────────
 
     pub fn on_new_window_request(&mut self, key: ViewKey, req: NewWindowRequest) {
+        // Links and window.open() from an extension popup open in a new tab, as in Chrome.
+        if let Some(Role::ExtPopup(window)) = hot::role(key) {
+            let url = req.uri.clone();
+            req.block();
+            if url.starts_with("http") || url.starts_with("chrome-extension://") {
+                self.open_tab(window, url, OpenOptions::foreground());
+            }
+            self.close_ext_popup(window);
+            return;
+        }
         let Some((window, opener)) = self.locate(key) else {
             req.block();
             return;
@@ -1013,7 +1028,7 @@ impl App {
 
     pub fn on_shortcut(&mut self, key: ViewKey, s: Shortcut) {
         let window = match hot::role(key) {
-            Some(Role::Tab { window, .. } | Role::Chrome(window) | Role::Flyout(window)) => window,
+            Some(Role::Tab { window, .. } | Role::Chrome(window) | Role::Flyout(window) | Role::ExtPopup(window)) => window,
             None => return,
         };
         crate::commands::run_shortcut(self, window, s);

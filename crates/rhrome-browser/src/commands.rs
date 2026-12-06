@@ -41,6 +41,15 @@ pub fn on_message(app: &mut App, key: ViewKey, source: &str, json: &str) {
     let (window, surface) = match hot::role(key) {
         Some(Role::Chrome(w)) if source.starts_with("rhrome://chrome/") => (w, Surface::Chrome),
         Some(Role::Flyout(w)) if source.starts_with("rhrome://flyout/") => (w, Surface::Flyout),
+        // An extension popup may only report its size.
+        Some(Role::ExtPopup(w)) if source.starts_with("chrome-extension://") => {
+            let Ok(value) = serde_json::from_str::<Value>(json) else { return };
+            let size = &value["rhrome_popup_size"];
+            if let (Some(width), Some(height)) = (size["width"].as_f64(), size["height"].as_f64()) {
+                app.resize_ext_popup(w, key, width, height);
+            }
+            return;
+        }
         Some(Role::Tab { window, .. }) if is_internal_url(source) => (window, Surface::Page),
         Some(Role::Tab { window, .. }) => {
             // Untrusted web content: userscript channel only.
@@ -291,6 +300,23 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
                     }
                 }
                 other => quick_action(app, window, key, other),
+            }
+            ok()
+        }
+        Command::ExtensionPopup { id, anchor } => {
+            crate::extensions::open_popup(app, window, id, anchor);
+            ok()
+        }
+        Command::ExtensionPin { id, pinned } => {
+            let list = &mut app.settings.appearance.pinned_extensions;
+            list.retain(|x| x != &id);
+            if pinned {
+                list.push(id);
+            }
+            app.settings.sanitize();
+            app.persist_settings();
+            for w in &mut app.windows {
+                w.state_dirty = true;
             }
             ok()
         }
@@ -1031,6 +1057,10 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
                 None => Value::Null,
             }
         }
+        FlyoutKind::Extensions => json!({
+            "items": crate::extensions::toolbar_json(app),
+            "enabled": app.settings.advanced.extensions,
+        }),
         FlyoutKind::BookmarkFolder => {
             let Some(id) = tab_id.map(|id| id as i64) else { return Value::Null };
             let Ok(folder) = app.storage.bookmark(id) else { return Value::Null };

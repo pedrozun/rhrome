@@ -104,6 +104,13 @@ pub struct App {
     pub media_waiters: HashMap<u64, (ViewKey, u64)>,
     /// Cached bookmarks-bar items for the chrome state (None = needs reload).
     pub bookmarks_bar: Option<Vec<serde_json::Value>>,
+    /// Enabled extensions for the toolbar and the puzzle menu (filled asynchronously).
+    pub ext_items: Vec<crate::extensions::ExtItem>,
+    /// The extension list was asked from the engine (it needs a live view of the profile).
+    pub ext_items_requested: bool,
+    /// The extension popup closed last, and when: a click on its button that closed it by
+    /// taking focus must not open it again right away.
+    pub ext_popup_closed: Option<(WindowId, String, std::time::Instant)>,
     /// How many items "Other bookmarks" holds (cached with the bar).
     pub bookmarks_other: usize,
     /// Folder Ctrl+D saves to: "Other bookmarks" until another folder is picked in the
@@ -296,6 +303,7 @@ pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
 
     window::register_class();
     crate::flyout::register_class();
+    crate::ext_popup::register_class();
 
     let downloads = Downloads::load(&storage);
     let app = App {
@@ -334,6 +342,9 @@ pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
         fp_base_last: None,
         media_waiters: HashMap::new(),
         bookmarks_bar: None,
+        ext_items: Vec::new(),
+        ext_items_requested: false,
+        ext_popup_closed: None,
         bookmarks_other: 0,
         last_bookmark_folder: rhrome_storage::OTHER_BOOKMARKS_ID,
         last_downloads_push: std::time::Instant::now(),
@@ -898,6 +909,7 @@ impl App {
             chrome_height: 86.0,
             omnibox_anchor: rhrome_ui::Anchor { x: 120.0, y: 44.0, width: 600.0, height: 36.0 },
             flyout,
+            ext_popup: None,
             fullscreen: Default::default(),
             suggestions: Vec::new(),
             omnibox_query: String::new(),
@@ -1153,6 +1165,24 @@ impl App {
         }
     }
 
+    pub fn close_ext_popup(&mut self, id: WindowId) {
+        if let Some(mut p) = self.window_mut(id).and_then(|w| w.ext_popup.take()) {
+            self.ext_popup_closed = Some((id, p.ext_id.clone(), std::time::Instant::now()));
+            tracing::debug!(ext = p.ext_id, shown = p.shown, "extension popup closed");
+            hot::forget(p.key);
+            p.destroy();
+        }
+    }
+
+    /// The popup page reported its preferred size (CSS pixels).
+    pub fn resize_ext_popup(&mut self, id: WindowId, key: ViewKey, width: f64, height: f64) {
+        let Some(w) = self.window_mut(id) else { return };
+        let owner = w.hwnd;
+        if let Some(p) = w.ext_popup.as_mut().filter(|p| p.key == key) {
+            p.resize(owner, width, height);
+        }
+    }
+
     pub fn flyout_deactivated(&mut self, id: WindowId) {
         let pending_prompt = self.window_mut(id).and_then(|w| {
             let p = w.flyout.prompt_id.take();
@@ -1256,6 +1286,10 @@ impl App {
         hot::forget(w.chrome_key);
         hot::forget(w.flyout.key);
         w.flyout.destroy();
+        if let Some(mut p) = w.ext_popup.take() {
+            hot::forget(p.key);
+            p.destroy();
+        }
         window::destroy_native(w.hwnd);
         self.prompts.retain(|_, p| p.window != id);
 
@@ -1295,6 +1329,12 @@ impl App {
                     if let Some(v) = self.window(id).and_then(|w| w.flyout.view.clone()) {
                         v.navigate("rhrome://flyout/");
                     }
+                }
+            }
+            // The popup calls window.close(), or its process died.
+            Some(Role::ExtPopup(id)) => {
+                if matches!(event, ViewEvent::CloseRequested | ViewEvent::ProcessFailed { .. }) {
+                    self.close_ext_popup(id);
                 }
             }
             None => {}

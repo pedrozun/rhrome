@@ -1097,3 +1097,47 @@ button {
   height: 16px;
   flex: none;
 }
+
+/* Extensions (Chrome's puzzle menu). */
+.ext-menu {
+  width: 320px;
+}
+.ext-head {
+  padding: 8px 12px 6px;
+  font-weight: 600;
+}
+.ext-empty {
+  padding: 4px 12px 8px;
+  color: var(--ink-3);
+}
+.ext-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.ext-row .ext-open {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+}
+.ext-ic {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  object-fit: contain;
+}
+.ext-letter {
+  display: grid;
+  place-items: center;
+  border-radius: 4px;
+  background: var(--surface-3);
+  font-size: 10px;
+  font-weight: 700;
+}
+.ext-pinbtn {
+  border-radius: 50%;
+  color: var(--ink-3);
+}
+.ext-pinbtn.on {
+  color: var(--accent);
+}

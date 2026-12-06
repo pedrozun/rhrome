@@ -347,8 +347,10 @@ Tampermonkey/Greasemonkey format. Menu → **Scripts & extensions** (`rhrome://s
 
 - On the **Chrome Web Store**, press **Add to Rhrome** on an extension's page. Or install a `.crx`/`.zip` file or an
   unpacked folder (Scripts & extensions → Extensions).
-- Chromium **Manifest V3** extensions only; Firefox add-ons are not supported. Extensions have no toolbar buttons
-  yet: their pages open in a tab. They don't run in private windows.
+- Chromium **Manifest V3** extensions only; Firefox add-ons are not supported. They don't run in private windows.
+- **Toolbar, like Chrome:** the puzzle button right of the address bar lists your extensions. Click one to open its
+  popup, or the pin to give it its own button on the toolbar. **Manage extensions** opens the full list.
+- An extension without a popup opens its options page instead (the engine cannot send it Chrome's "clicked" event).
 
 ---
 

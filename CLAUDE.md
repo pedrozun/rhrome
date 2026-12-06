@@ -103,6 +103,10 @@ cargo test --workspace
 
 ### Release
 
+**Só faça release quando o dono do projeto pedir naquele momento.** Um "faz tudo" não vale como pedido de
+release. Termine o trabalho com commits (e push), registre as mudanças numa seção "Unreleased" do CHANGELOG e avise
+que está pronto para lançar.
+
 Siga [docs/DEVELOPMENT.md → Releasing](docs/DEVELOPMENT.md#releasing). Resumo:
 
 1. Versão `X.Y.Z` em `Cargo.toml`, `crates/rhrome-browser/resources/rhrome.rc` e `rhrome.manifest`,
