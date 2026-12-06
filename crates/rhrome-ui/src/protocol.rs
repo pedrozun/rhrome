@@ -83,7 +83,16 @@ pub enum Command {
         forward: bool,
     },
     FindClose,
-    MoveTab { id: u64, index: usize },
+    /// `group` (with `group_set`) is the group the strip decided the drop lands in, Chrome's
+    /// way; without `group_set` the browser guesses from the neighbours.
+    MoveTab {
+        id: u64,
+        index: usize,
+        #[serde(default)]
+        group: Option<u32>,
+        #[serde(default)]
+        group_set: bool,
+    },
     PinTab { id: u64, pinned: bool },
     /// Split view: show `tab` next to the active tab (the active tab itself: next to a new
     /// tab); swap the sides; end the split.

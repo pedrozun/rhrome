@@ -644,9 +644,13 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
             app.show_next_prompt(window);
             ok()
         }
-        Command::MoveTab { id, index } => {
+        Command::MoveTab { id, index, group, group_set } => {
             if let Some(w) = app.window_mut(window) {
-                w.strip.move_tab(tab_id(id), index);
+                if group_set {
+                    w.strip.move_tab_to_group(tab_id(id), index, group);
+                } else {
+                    w.strip.move_tab(tab_id(id), index);
+                }
                 w.state_dirty = true;
             }
             app.session_dirty = true;
@@ -1090,9 +1094,19 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
                 "pinned": tab.as_ref().is_some_and(|t| t.pinned),
                 "group": tab.as_ref().and_then(|t| t.group),
                 "split": app.window(window).and_then(|w| w.split).map(|s| json!([s.left.0, s.right.0])),
+                // With the first tab's title and the count, for Chrome's name of an unnamed
+                // group ("Title" and 2 other tabs).
                 "groups": app.window(window).map(|w| {
                     let space = w.strip.active_space();
-                    w.strip.groups().iter().filter(|g| w.strip.tabs().iter().any(|t| t.group == Some(g.id) && t.space == space)).cloned().collect::<Vec<_>>()
+                    w.strip
+                        .groups()
+                        .iter()
+                        .filter_map(|g| {
+                            let tabs: Vec<_> = w.strip.tabs().iter().filter(|t| t.group == Some(g.id) && t.space == space).collect();
+                            let first = tabs.first()?;
+                            Some(json!({ "id": g.id, "name": g.name, "color": g.color, "first": first.title, "count": tabs.len() }))
+                        })
+                        .collect::<Vec<_>>()
                 }).unwrap_or_default(),
                 "space": tab.as_ref().map(|t| t.space),
                 "kids": app.window(window).map_or(0, |w| w.strip.children_count(TabId(tab_id.unwrap_or_default()))),

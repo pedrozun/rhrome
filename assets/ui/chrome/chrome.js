@@ -480,7 +480,7 @@ function renderTabs() {
     // Tab groups: a chip before each group's first tab; tabs carry the group's colour and
     // hide while the group is collapsed (the active tab always shows).
     const groups = new Map((state.groups || []).map((g) => [g.id, g]));
-    for (const t of tabs) {
+    for (const [i, t] of tabs.entries()) {
       const el = tabEls.get(t.id);
       const g = t.group != null ? groups.get(t.group) : null;
       el.dataset.group = g ? String(g.id) : '';
@@ -488,6 +488,14 @@ function renderTabs() {
       for (const c of [...el.classList]) if (c.startsWith('g-')) el.classList.remove(c);
       if (g) el.classList.add(`g-${g.color}`);
       el.classList.toggle('g-hidden', !!(g && g.collapsed && t.id !== state.active));
+      // Chrome's group line under the tab (ending inside the group's last tab) and the
+      // outline of the group's active tab.
+      el.classList.toggle('g-end', !!g && tabs[i + 1]?.group !== t.group);
+      if (g && !el._gline) {
+        el._gline = h('span', { class: 'gline' });
+        el._gstroke = h('span', { class: 'gstroke' });
+        el.append(el._gline, el._gstroke);
+      }
       el.classList.toggle('in-split', Array.isArray(state.split) && state.split.includes(t.id));
       if (VERTICAL) {
         el.style.setProperty('--depth', String(t.depth || 0));
@@ -600,6 +608,37 @@ function stripIndex(el) {
   return i < 0 ? 0 : i;
 }
 
+// The group a dragged tab lands in, as Chrome decides it: between two tabs of a group it
+// joins that group; just before a group's first tab it joins once it is past the middle of
+// the group's chip; at a group's end a tab of that group stays in it unless dragged a quarter
+// tab beyond its slot, and another tab joins only when pushed a quarter tab into the group.
+function dropGroup(siblings, rects, from, target, dx, current) {
+  const el = siblings[from];
+  const order = siblings.filter((s) => s !== el);
+  const left = order[target - 1];
+  const right = order[target];
+  const groupOf = (s) => (s ? ((state.tabs || []).find((t) => t.id === Number(s.dataset.id))?.group ?? null) : null);
+  const gl = groupOf(left);
+  const gr = groupOf(right);
+  if (gl != null && gl === gr) return gl;
+  const w = rects[from].width;
+  const center = rects[from].left + w / 2 + dx;
+  if (gr != null) {
+    const chip = els.tabs.querySelector(`.gchip[data-group="${gr}"]`);
+    const r = chip?.getBoundingClientRect();
+    if (r && center > r.left + r.width / 2) return gr;
+  }
+  if (gl != null) {
+    // Where the left neighbour is drawn now (tabs make room for the dragged one).
+    const i = siblings.indexOf(left);
+    const shift = from < target && i > from && i <= target ? -w : from > target && i < from && i >= target ? w : 0;
+    // The middle of the dragged tab's new slot (6px between tab shapes, Chrome's spacing).
+    const slot = rects[i].right + shift + 6 + w / 2;
+    if (current === gl ? center < slot + w / 4 : center < slot - w / 4) return gl;
+  }
+  return null;
+}
+
 // Drag to reorder (within the strip). Pinned and unpinned tabs stay in their own groups;
 // the browser enforces that too.
 function onTabPointerDown(e, el) {
@@ -613,10 +652,12 @@ function onTabPointerDown(e, el) {
   const rects = siblings.map((s) => s.getBoundingClientRect());
   let dragging = false;
   let target = from;
+  let lastDx = 0;
   el.setPointerCapture(e.pointerId);
 
   const move = (ev) => {
     const dx = coord(ev) - startX;
+    lastDx = dx;
     if (!dragging && Math.abs(dx) < 5) return;
     if (!dragging) {
       dragging = true;
@@ -648,9 +689,11 @@ function onTabPointerDown(e, el) {
     siblings.forEach((s) => (s.style.transform = ''));
     el.classList.remove('dragging');
     if (dragging) {
-      if (target !== from) {
-        els.tabs.insertBefore(el, target > from ? siblings[target].nextSibling : siblings[target]);
-        rhrome.send('move_tab', { id, index: stripIndex(siblings[target]) });
+      const current = (state.tabs || []).find((t) => t.id === id)?.group ?? null;
+      const group = dropGroup(siblings, rects, from, target, lastDx, current);
+      if (target !== from || group !== current) {
+        if (target !== from) els.tabs.insertBefore(el, target > from ? siblings[target].nextSibling : siblings[target]);
+        rhrome.send('move_tab', { id, index: stripIndex(siblings[target]), group, group_set: true });
       }
     } else {
       activateNow(id);

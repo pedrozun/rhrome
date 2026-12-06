@@ -118,7 +118,9 @@ Groups work like Chrome's.
   group). A new group opens its editor so you can name it.
 - **Click** the group's label to collapse or expand it; **right-click** it to name it, pick one of the nine colours,
   open a new tab in it, close, ungroup or delete it.
-- Drag a tab between grouped tabs to add it, or out of the group to remove it.
+- Right-click a tab → **Add tab to group** → **New group** or one of your groups; **Remove from group** takes it out.
+- Drag a tab right after a group's label, between its tabs or into its end to add it; drag it out past the end (or
+  before the label) to take it out.
 - Chrome's keys: **Alt+Shift+C** new tab in the current group, **Alt+Shift+W** close the group, **Alt+Shift+X** /
   **Alt+Shift+Z** next / previous group.
 - The **Tab groups** button (the grid at the start of the bookmarks bar) lists your groups: click one to go to it;

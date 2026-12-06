@@ -566,7 +566,12 @@ impl App {
                             state.zoom = z;
                         }
                     }
-                    if active && !w.flyout.is_open(FlyoutKind::Omnibox) {
+                    // A navigation closes open menus, except the editor of this tab's own group:
+                    // the new tab of Alt+Shift+P loads its page right after its group's editor
+                    // opened, and Chrome keeps that editor open.
+                    let own_group_editor = w.flyout.is_open(FlyoutKind::GroupMenu)
+                        && w.strip.get(tab).and_then(|t| t.group).map(u64::from) == w.flyout.tab_id;
+                    if active && !w.flyout.is_open(FlyoutKind::Omnibox) && !own_group_editor {
                         w.flyout.hide();
                     }
                     session_dirty = true;

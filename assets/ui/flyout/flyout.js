@@ -132,6 +132,31 @@ function renderMenu(d) {
 }
 
 // ── Tab context menu ─────────────────────────────────────────
+// Chrome's group entries: "Add tab to group" opens (in place) "New group" and the other
+// groups, each with its colour; with no other group it is "Add tab to new group".
+const groupMenuName = (g) => g.name || (g.count === 1 ? `"${g.first}"` : i18n.tr(g.count === 2 ? `"${g.first}" and 1 other tab` : `"${g.first}" and ${g.count - 1} other tabs`));
+function groupItems(d) {
+  const id = d.id;
+  const others = (d.groups || []).filter((g) => g.id !== d.group);
+  const newGroup = () => rhrome.send('group_create', { tab: id });
+  if (!others.length) return [item('group-add', 'Add tab to new group', newGroup)];
+  const kids = h('div', { class: 'pm-sub', hidden: true },
+    item('plus', 'New group', newGroup),
+    sep(),
+    ...others.map((g) => {
+      const el = item(null, groupMenuName(g), () => rhrome.send('group_set', { tab: id, group: g.id }), { dot: g.color });
+      el.querySelector('.label').setAttribute('translate', 'no');
+      return el;
+    }));
+  const head = h('button', { class: 'item pm-subhead' }, icon('group-add'), h('span', { class: 'label', text: 'Add tab to group' }), icon('chevron-right', { class: 'pm-chev' }));
+  head.addEventListener('click', () => {
+    kids.hidden = !kids.hidden;
+    head.classList.toggle('open', !kids.hidden);
+    reportSize();
+  });
+  return [head, kids];
+}
+
 function renderTabMenu(d) {
   const id = d.id;
   return h(
@@ -145,8 +170,7 @@ function renderTabMenu(d) {
     ...splitItems(d),
     ...spaceItems(d),
     !d.pinned ? sep() : null,
-    !d.pinned && d.group == null ? item('group-add', 'Add tab to new group', () => rhrome.send('group_create', { tab: id })) : null,
-    ...(!d.pinned ? (d.groups || []).filter((g) => g.id !== d.group).slice(0, 6).map((g) => item(null, `Add to ${g.name || groupColorName(g.color)}`, () => rhrome.send('group_set', { tab: id, group: g.id }), { dot: g.color })) : []),
+    ...(!d.pinned ? groupItems(d) : []),
     d.group != null ? item('close', 'Remove from group', () => rhrome.send('group_set', { tab: id, group: null })) : null,
     !d.pinned ? sep() : null,
     d.away ? item('home', 'Back to pinned page', () => rhrome.send('pinned_home', { id })) : null,

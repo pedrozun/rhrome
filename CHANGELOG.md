@@ -9,6 +9,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.4] — 2026-12-06 · Oxide (beta)
+
+The fourth beta: adding tabs to groups, groups drawn like Chrome's, and the group editor staying open on
+Alt+Shift+P. Only copies on the **Beta** update channel receive it.
+
+### Added
+- **Add tab to group**, as in Chrome: right-click a tab → **Add tab to group** → **New group** or one of your groups
+  (shown with its colour; an unnamed group by its first tab, "Title" and 2 other tabs). With no other group the entry
+  is **Add tab to new group**; **Remove from group** stays.
+- **Drag tabs into and out of groups like Chrome**: drop a tab right after a group's label or between its tabs to add
+  it; push it into the end of a group to add it there; drag a group's last tab out past the end, or a tab before the
+  label, to take it out.
+
+### Changed
+- **Tab groups are drawn like Chrome's**: a 2px line in the group's colour, with rounded ends, runs under the group
+  from its label to its last tab, and the group's active tab is outlined in that colour, curved feet included. The
+  label is 20px high, as in Chrome.
+
+### Fixed
+- **Alt+Shift+P keeps the group editor open**, as in Chrome, until you pick something or click away. It still flashed
+  and closed in 0.5.5-beta.3: the new tab loading its page closed every open menu, the group's own editor included.
+
 ## [0.5.5-beta.3] — 2026-12-06 · Oxide (beta)
 
 The third beta: tabs spaced like Chrome's and the group editor on Alt+Shift+P. Only copies on the **Beta** update

@@ -18,12 +18,12 @@ BEGIN
         BEGIN
             VALUE "CompanyName",      "Rhrome"
             VALUE "FileDescription",  "Rhrome Setup"
-            VALUE "FileVersion",      "0.5.5-beta.3"
+            VALUE "FileVersion",      "0.5.5-beta.4"
             VALUE "InternalName",     "RhromeSetup"
             VALUE "LegalCopyright",   "Rhrome. Licensed under MPL-2.0."
             VALUE "OriginalFilename", "RhromeSetup.exe"
             VALUE "ProductName",      "Rhrome"
-            VALUE "ProductVersion",   "0.5.5-beta.3"
+            VALUE "ProductVersion",   "0.5.5-beta.4"
         END
     END
     BLOCK "VarFileInfo"

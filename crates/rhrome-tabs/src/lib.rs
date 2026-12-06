@@ -281,6 +281,33 @@ impl TabStrip {
         from != to
     }
 
+    /// A drag in the tab strip that also says which group the tab lands in, as Chrome decides
+    /// it from the pointer: dropped right after a group's chip or leaning into a group's end it
+    /// joins that group, dropped before the chip or past the end it leaves. `group` is only
+    /// honoured where the tab touches that group, so groups stay contiguous; between two tabs
+    /// of one group the tab always joins it.
+    pub fn move_tab_to_group(&mut self, id: TabId, to: usize, group: Option<u32>) -> bool {
+        let Some(from) = self.index_of(id) else { return false };
+        self.promote_children(id);
+        let mut tab = self.tabs.remove(from);
+        tab.parent = None;
+        let pinned = self.pinned_count();
+        let to = if tab.pinned { to.min(pinned) } else { to.clamp(pinned, self.tabs.len()) };
+        self.tabs.insert(to, tab);
+        let left = to.checked_sub(1).and_then(|i| self.tabs.get(i)).and_then(|t| t.group);
+        let right = self.tabs.get(to + 1).and_then(|t| t.group);
+        self.tabs[to].group = match (left, right) {
+            _ if self.tabs[to].pinned => None,
+            (Some(l), Some(r)) if l == r => Some(l),
+            _ => group.filter(|g| self.group(*g).is_some() && (left == Some(*g) || right == Some(*g))),
+        };
+        if let Some(g) = self.tabs[to].group.and_then(|g| self.group_mut(g)) {
+            g.collapsed = false;
+        }
+        self.prune_groups();
+        from != to
+    }
+
     // ───────────────────────────── Groups ─────────────────────────────
 
     pub fn groups(&self) -> &[TabGroup] {
@@ -903,6 +930,45 @@ mod tests {
         assert_eq!(s.active(), Some(b));
         assert_eq!(s.closed_tabs().count(), 1);
         assert!(s.reopen_closed_at(5).is_none());
+    }
+
+    #[test]
+    fn dragging_into_and_out_of_groups_like_chrome() {
+        // a [G: b c] d
+        let (mut s, ids) = strip(&["a", "b", "c", "d"]);
+        let g = s.create_group(ids[1], "G").unwrap();
+        s.set_group(ids[2], Some(g));
+        // "a" dropped right after the chip (before "b", asking for G) joins at the front.
+        s.move_tab_to_group(ids[0], 1, Some(g));
+        assert_eq!(order(&s), ["b", "a", "c", "d"]);
+        assert_eq!(s.get(ids[0]).unwrap().group, Some(g));
+        // "a" dragged back before the chip leaves.
+        s.move_tab_to_group(ids[0], 0, None);
+        assert_eq!(order(&s), ["a", "b", "c", "d"]);
+        assert_eq!(s.get(ids[0]).unwrap().group, None);
+        // "d" leaning into the group's end joins it; dropped past the end it stays out.
+        s.move_tab_to_group(ids[3], 3, Some(g));
+        assert_eq!(s.get(ids[3]).unwrap().group, Some(g));
+        s.move_tab_to_group(ids[3], 3, None);
+        assert_eq!(s.get(ids[3]).unwrap().group, None);
+        // The group's last tab dragged just past the end leaves the group.
+        s.move_tab_to_group(ids[2], 2, None);
+        assert_eq!(order(&s), ["a", "b", "c", "d"]);
+        assert_eq!(s.get(ids[2]).unwrap().group, None);
+        assert_eq!(s.group_tabs(g), vec![ids[1]]);
+        // Between two tabs of a group a tab always joins; a group it does not touch is refused.
+        s.set_group(ids[2], Some(g));
+        s.move_tab_to_group(ids[0], 1, None);
+        assert_eq!(order(&s), ["b", "a", "c", "d"]);
+        assert_eq!(s.get(ids[0]).unwrap().group, Some(g));
+        // A group the tab does not touch is refused.
+        let (mut t, tids) = strip(&["w", "x", "y", "z"]);
+        let h = t.create_group(tids[3], "").unwrap();
+        t.move_tab_to_group(tids[0], 1, Some(h));
+        assert_eq!(t.get(tids[0]).unwrap().group, None, "not next to the group: no join");
+        // A group's only tab dragged out of it ends the group.
+        t.move_tab_to_group(tids[3], 0, None);
+        assert!(t.group(h).is_none());
     }
 
     #[test]
