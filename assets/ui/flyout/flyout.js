@@ -5,9 +5,9 @@ const root = document.getElementById('root');
 let kind = null;
 let data = null;
 
-const close = () => mizu.send('close_flyout');
+const close = () => rhrome.send('close_flyout');
 const open = (url, disposition = 'new_tab') => {
-  mizu.send('open_url', { url, disposition });
+  rhrome.send('open_url', { url, disposition });
   close();
 };
 
@@ -20,7 +20,7 @@ function reportSize() {
   // size measured mid-animation would cut off its last row.
   const width = Math.max(root.offsetWidth, root.scrollWidth);
   const height = Math.max(root.offsetHeight, root.scrollHeight);
-  mizu.send('flyout_size', { width: Math.ceil(width), height: Math.ceil(height) });
+  rhrome.send('flyout_size', { width: Math.ceil(width), height: Math.ceil(height) });
 }
 
 const GROUP_COLOR_NAMES = { blue: 'Blue', green: 'Green', orange: 'Orange', pink: 'Pink', purple: 'Purple', teal: 'Teal', yellow: 'Yellow', grey: 'Grey' };
@@ -55,7 +55,7 @@ function renderMenu(d) {
   const zoomBtn = (name, delta, title) => {
     const b = h('button', { class: 'mini', title }, icon(name));
     b.addEventListener('click', () => {
-      mizu.send('zoom', { delta });
+      rhrome.send('zoom', { delta });
       const steps = [25, 33, 50, 67, 75, 80, 90, 100, 110, 125, 150, 175, 200];
       let z = parseInt(zoomVal.textContent, 10) || 100;
       if (delta === 0) z = zoomDefault;
@@ -67,41 +67,41 @@ function renderMenu(d) {
   };
   zoomVal.title = i18n.tr('Reset zoom (Ctrl+0)');
   zoomVal.addEventListener('click', () => {
-    mizu.send('zoom', { delta: 0 });
+    rhrome.send('zoom', { delta: 0 });
     zoomVal.textContent = `${zoomDefault}%`;
   });
   const fs = h('button', { class: 'mini', title: 'Full screen (F11)' }, icon('fullscreen'));
   fs.addEventListener('click', () => {
-    mizu.send('window', { action: 'fullscreen' });
+    rhrome.send('window', { action: 'fullscreen' });
     close();
   });
   return h(
     'div',
     { class: 'menu main-menu' },
     h('div', { class: 'm-tiles' },
-      tile('plus', 'Tab', () => mizu.send('new_tab'), 'Ctrl+T'),
-      tile('window', 'Window', () => mizu.send('new_window', { private: false }), 'Ctrl+N'),
-      tile('private', 'Private', () => mizu.send('new_window', { private: true }), 'Ctrl+Shift+N')),
+      tile('plus', 'Tab', () => rhrome.send('new_tab'), 'Ctrl+T'),
+      tile('window', 'Window', () => rhrome.send('new_window', { private: false }), 'Ctrl+N'),
+      tile('private', 'Private', () => rhrome.send('new_window', { private: true }), 'Ctrl+Shift+N')),
     h('div', { class: 'zoom-row' }, icon('zoom-in'), h('span', { class: 'label', text: 'Zoom' }),
       h('div', { class: 'zoom-ctl' }, zoomBtn('zoom-out', -1, 'Zoom out (Ctrl+−)'), zoomVal, zoomBtn('zoom-in', 1, 'Zoom in (Ctrl++)')), fs),
     h('div', { class: 'm-tiles small' },
-      tile('history', 'History', () => open('mizu://history/'), 'Ctrl+H'),
-      tile('download', 'Downloads', () => open('mizu://downloads/'), 'Ctrl+J'),
-      tile('bookmark', 'Bookmarks', () => open('mizu://bookmarks/'), 'Ctrl+Shift+O'),
-      tile('key', 'Passwords', () => open('mizu://passwords/'))),
+      tile('history', 'History', () => open('rhrome://history/'), 'Ctrl+H'),
+      tile('download', 'Downloads', () => open('rhrome://downloads/'), 'Ctrl+J'),
+      tile('bookmark', 'Bookmarks', () => open('rhrome://bookmarks/'), 'Ctrl+Shift+O'),
+      tile('key', 'Passwords', () => open('rhrome://passwords/'))),
     sep(),
-    d.private ? null : item('sparkle', 'New space', () => mizu.send('space_create', {})),
-    item('puzzle', 'Scripts & extensions', () => open('mizu://scripts/')),
-    item('shield', 'Mizu Shield', () => open('mizu://shield/')),
-    item('print', 'Print…', () => mizu.send('print'), { kbd: 'Ctrl+P' }),
-    d.devtools ? item('devtools', 'Developer tools', () => mizu.send('devtools'), { kbd: 'F12' }) : null,
-    item('gauge', 'Task manager', () => mizu.send('task_manager'), { kbd: 'Shift+Esc' }),
+    d.private ? null : item('sparkle', 'New space', () => rhrome.send('space_create', {})),
+    item('puzzle', 'Scripts & extensions', () => open('rhrome://scripts/')),
+    item('shield', 'Rhrome Shield', () => open('rhrome://shield/')),
+    item('print', 'Print…', () => rhrome.send('print'), { kbd: 'Ctrl+P' }),
+    d.devtools ? item('devtools', 'Developer tools', () => rhrome.send('devtools'), { kbd: 'F12' }) : null,
+    item('gauge', 'Task manager', () => rhrome.send('task_manager'), { kbd: 'Shift+Esc' }),
     sep(),
     h('div', { class: 'm-foot' },
       (() => {
         const b = h('button', { class: 'm-foot-main' }, icon('settings'), h('span', { text: 'Settings' }));
         b.addEventListener('click', () => {
-          open('mizu://settings/');
+          open('rhrome://settings/');
           close();
         });
         return b;
@@ -109,15 +109,15 @@ function renderMenu(d) {
       (() => {
         const b = h('button', { class: 'mini', title: 'What\u2019s new' }, icon('sparkle'));
         b.addEventListener('click', () => {
-          open('mizu://whatsnew/');
+          open('rhrome://whatsnew/');
           close();
         });
         return b;
       })(),
       (() => {
-        const b = h('button', { class: 'mini', title: 'About Mizu' }, icon('info'));
+        const b = h('button', { class: 'mini', title: 'About Rhrome' }, icon('info'));
         b.addEventListener('click', () => {
-          open('mizu://about/');
+          open('rhrome://about/');
           close();
         });
         return b;
@@ -131,34 +131,34 @@ function renderTabMenu(d) {
   return h(
     'div',
     { class: 'menu' },
-    item('plus', 'New tab', () => mizu.send('new_tab'), { kbd: 'Ctrl+T' }),
+    item('plus', 'New tab', () => rhrome.send('new_tab'), { kbd: 'Ctrl+T' }),
     sep(),
-    item('reload', 'Reload', () => mizu.send('reload_tab', { id }), { kbd: 'Ctrl+R' }),
-    item('copy', 'Duplicate', () => mizu.send('duplicate_tab', { id })),
-    item('pin', d.pinned ? 'Unpin' : 'Pin', () => mizu.send('pin_tab', { id, pinned: !d.pinned })),
+    item('reload', 'Reload', () => rhrome.send('reload_tab', { id }), { kbd: 'Ctrl+R' }),
+    item('copy', 'Duplicate', () => rhrome.send('duplicate_tab', { id })),
+    item('pin', d.pinned ? 'Unpin' : 'Pin', () => rhrome.send('pin_tab', { id, pinned: !d.pinned })),
     ...splitItems(d),
     ...spaceItems(d),
     !d.pinned ? sep() : null,
-    !d.pinned && d.group == null ? item('folder', 'Add to new group', () => mizu.send('group_create', { tab: id })) : null,
-    ...(!d.pinned ? (d.groups || []).filter((g) => g.id !== d.group).slice(0, 6).map((g) => item(null, `Add to ${g.name || groupColorName(g.color)}`, () => mizu.send('group_set', { tab: id, group: g.id }), { dot: g.color })) : []),
-    d.group != null ? item('close', 'Remove from group', () => mizu.send('group_set', { tab: id, group: null })) : null,
+    !d.pinned && d.group == null ? item('folder', 'Add to new group', () => rhrome.send('group_create', { tab: id })) : null,
+    ...(!d.pinned ? (d.groups || []).filter((g) => g.id !== d.group).slice(0, 6).map((g) => item(null, `Add to ${g.name || groupColorName(g.color)}`, () => rhrome.send('group_set', { tab: id, group: g.id }), { dot: g.color })) : []),
+    d.group != null ? item('close', 'Remove from group', () => rhrome.send('group_set', { tab: id, group: null })) : null,
     !d.pinned ? sep() : null,
-    d.away ? item('home', 'Back to pinned page', () => mizu.send('pinned_home', { id })) : null,
-    d.away ? item(null, 'Pin this page instead', () => mizu.send('pinned_home', { id, reset: true })) : null,
-    item(d.muted ? 'volume' : 'mute', d.muted ? 'Unmute site' : 'Mute tab', () => mizu.send('mute_tab', { id, muted: !d.muted })),
+    d.away ? item('home', 'Back to pinned page', () => rhrome.send('pinned_home', { id })) : null,
+    d.away ? item(null, 'Pin this page instead', () => rhrome.send('pinned_home', { id, reset: true })) : null,
+    item(d.muted ? 'volume' : 'mute', d.muted ? 'Unmute site' : 'Mute tab', () => rhrome.send('mute_tab', { id, muted: !d.muted })),
     sep(),
-    !d.active && !d.unloaded ? item('pause', 'Unload tab', () => mizu.send('discard_tab', { id })) : null,
-    d.others > 0 ? item(null, 'Unload other tabs', () => mizu.send('discard_tab', { id, others: true })) : null,
+    !d.active && !d.unloaded ? item('pause', 'Unload tab', () => rhrome.send('discard_tab', { id })) : null,
+    d.others > 0 ? item(null, 'Unload other tabs', () => rhrome.send('discard_tab', { id, others: true })) : null,
     sep(),
-    item('close', 'Close tab', () => mizu.send('close_tab', { id }), { kbd: 'Ctrl+W' }),
-    d.kids > 0 ? item(null, 'Close tab and the tabs opened from it', () => mizu.send('close_branch', { id })) : null,
-    d.count > 1 ? item(null, 'Close other tabs', () => mizu.send('close_other_tabs', { id })) : null,
-    d.count > 1 ? item(null, 'Close tabs to the right', () => mizu.send('close_tabs_right', { id })) : null,
-    d.closed ? item('history', 'Reopen closed tab', () => mizu.send('reopen_closed_tab'), { kbd: 'Ctrl+Shift+T' }) : null,
+    item('close', 'Close tab', () => rhrome.send('close_tab', { id }), { kbd: 'Ctrl+W' }),
+    d.kids > 0 ? item(null, 'Close tab and the tabs opened from it', () => rhrome.send('close_branch', { id })) : null,
+    d.count > 1 ? item(null, 'Close other tabs', () => rhrome.send('close_other_tabs', { id })) : null,
+    d.count > 1 ? item(null, 'Close tabs to the right', () => rhrome.send('close_tabs_right', { id })) : null,
+    d.closed ? item('history', 'Reopen closed tab', () => rhrome.send('reopen_closed_tab'), { kbd: 'Ctrl+Shift+T' }) : null,
   );
 }
 
-// ── Page context menu (the engine's entries, drawn by Mizu) ──
+// ── Page context menu (the engine's entries, drawn by Rhrome) ──
 const PAGE_ICONS = {
   back: 'back', forward: 'forward', reload: 'reload', saveAs: 'download', print: 'print', createQrCode: 'sparkle',
   inspectElement: 'devtools', emoji: 'sparkle', cut: 'edit', copy: 'copy', paste: 'clipboard', pasteAndMatchStyle: 'clipboard',
@@ -189,7 +189,7 @@ function pageEntries(items, depth = 0) {
     const short = (k) => ({ 'left arrow': '←', 'right arrow': '→', 'up arrow': '↑', 'down arrow': '↓', 'стрелка влево': '←', 'стрелка вправо': '→', 'стрелка вверх': '↑', 'стрелка вниз': '↓' })[k.trim().toLowerCase()] || k.trim();
     const keys = it.shortcut ? h('span', { class: 'kbd' }, ...it.shortcut.split('+').filter(Boolean).map((k) => h('kbd', { text: short(k) }))) : null;
     const el = h('button', { class: `item${it.enabled ? '' : ' disabled'}`, disabled: !it.enabled }, lead, h('span', { class: 'label', text: it.label }), keys);
-    if (it.enabled) el.addEventListener('click', () => mizu.send('page_menu_select', { id: it.id }));
+    if (it.enabled) el.addEventListener('click', () => rhrome.send('page_menu_select', { id: it.id }));
     out.push(el);
   }
   while (out.length && out[out.length - 1].classList.contains('sep')) out.pop();
@@ -201,11 +201,11 @@ function renderPageMenu(d) {
 
 // ── Bookmarks bar item menu ──────────────────────────────────
 function renderBookmarkMenu(d) {
-  const open = (disposition) => mizu.send('open_url', { url: d.url, disposition });
-  const remove = () => mizu.request('bookmark_delete', { id: d.id }).catch(() => {});
+  const open = (disposition) => rhrome.send('open_url', { url: d.url, disposition });
+  const remove = () => rhrome.request('bookmark_delete', { id: d.id }).catch(() => {});
   if (d.folder) {
     return h('div', { class: 'menu', style: { width: '240px' } },
-      item('bookmark', 'Open bookmarks', () => mizu.send('open_url', { url: 'mizu://bookmarks/', disposition: 'new_tab' })),
+      item('bookmark', 'Open bookmarks', () => rhrome.send('open_url', { url: 'rhrome://bookmarks/', disposition: 'new_tab' })),
       sep(),
       item('trash', 'Delete folder', remove, { danger: true }));
   }
@@ -215,7 +215,7 @@ function renderBookmarkMenu(d) {
     d.private ? null : item('private', 'Open in private window', () => open('private_window')),
     sep(),
     item('copy', 'Copy link', () => navigator.clipboard.writeText(d.url).catch(() => {})),
-    item('edit', 'Edit in bookmarks…', () => mizu.send('open_url', { url: 'mizu://bookmarks/', disposition: 'new_tab' })),
+    item('edit', 'Edit in bookmarks…', () => rhrome.send('open_url', { url: 'rhrome://bookmarks/', disposition: 'new_tab' })),
     sep(),
     item('trash', 'Delete', remove, { danger: true }));
 }
@@ -236,7 +236,7 @@ function downloadStatus(d) {
     case 'cancelled':
       return 'Cancelled';
     case 'interrupted':
-      return 'Interrupted when Mizu closed';
+      return 'Interrupted when Rhrome closed';
     default:
       return 'Failed';
   }
@@ -247,7 +247,7 @@ function downloadRow(d, compact) {
     const b = h('button', { class: 'mini', title }, icon(name));
     b.addEventListener('click', (e) => {
       e.stopPropagation();
-      mizu.send('download_action', { id: d.id, action });
+      rhrome.send('download_action', { id: d.id, action });
     });
     return b;
   };
@@ -258,7 +258,7 @@ function downloadRow(d, compact) {
   else if (d.state !== 'in_progress') acts.append(act('reload', 'Retry', 'retry'));
   const failed = ['failed', 'cancelled', 'interrupted'].includes(d.state);
   const name = h('div', { class: `name${d.state === 'completed' && d.exists ? ' done' : ''}`, text: d.file || d.url, title: d.path });
-  if (d.state === 'completed' && d.exists) name.addEventListener('click', () => mizu.send('download_action', { id: d.id, action: 'open' }));
+  if (d.state === 'completed' && d.exists) name.addEventListener('click', () => rhrome.send('download_action', { id: d.id, action: 'open' }));
   const meta = h('div', { class: 'meta' }, name);
   if (d.state === 'in_progress' || d.state === 'paused') {
     const pct = d.total > 0 ? (100 * d.received) / d.total : 0;
@@ -266,7 +266,7 @@ function downloadRow(d, compact) {
   }
   meta.append(h('div', { class: `status${failed ? ' err' : ''}`, text: downloadStatus(d) }));
   const row = h('div', { class: `dl${d.state === 'completed' && d.exists ? ' openable' : ''}`, title: d.state === 'completed' && d.exists ? 'Open' : '' }, fileBadge(d.file || d.url), meta, acts);
-  if (d.state === 'completed' && d.exists) row.addEventListener('click', () => mizu.send('download_action', { id: d.id, action: 'open' }));
+  if (d.state === 'completed' && d.exists) row.addEventListener('click', () => rhrome.send('download_action', { id: d.id, action: 'open' }));
   return row;
 }
 
@@ -274,7 +274,7 @@ function renderDownloads(items) {
   const list = (items || []).slice(0, 7);
   const folder = h('button', { class: 'icon-btn', title: 'Open downloads folder' }, icon('folder'));
   folder.addEventListener('click', () => {
-    mizu.send('downloads_open_folder');
+    rhrome.send('downloads_open_folder');
     close();
   });
   const active = (items || []).filter((d) => d.state === 'in_progress').length;
@@ -282,7 +282,7 @@ function renderDownloads(items) {
   if (!list.length) panel.append(h('div', { class: 'empty' }, icon('download', { size: 22 }), h('div', { text: 'Nothing downloaded yet.' })));
   for (const d of list) panel.append(downloadRow(d, true));
   const all = h('button', { class: 'link', text: 'All downloads' });
-  all.addEventListener('click', () => open('mizu://downloads/'));
+  all.addEventListener('click', () => open('rhrome://downloads/'));
   panel.append(h('div', { class: 'footer' }, all));
   return panel;
 }
@@ -296,7 +296,7 @@ function fmtTime(s) {
   return h ? `${h}:${String(m % 60).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
 }
 function mediaCard(m, big) {
-  const send = (action, value) => mizu.send('media_control', { tab: m.tab, action, value });
+  const send = (action, value) => rhrome.send('media_control', { tab: m.tab, action, value });
   const art = m.artwork
     ? h('div', { class: 'mh-art', style: { backgroundImage: `url("${m.artwork.replace(/"/g, '%22')}")` } })
     : h('div', { class: 'mh-art none' }, icon(m.video ? 'media' : 'music', { size: 22 }));
@@ -339,7 +339,7 @@ function renderMedia(d) {
   if (!items.length) panel.append(h('div', { class: 'empty' }, icon('music', { size: 22 }), h('div', { text: 'Nothing is playing.' })));
   items.slice(0, 6).forEach((m, i) => panel.append(mediaCard(m, i === 0)));
   const settings = h('button', { class: 'link', text: 'Media settings' });
-  settings.addEventListener('click', () => open('mizu://settings/#media'));
+  settings.addEventListener('click', () => open('rhrome://settings/#media'));
   panel.append(h('div', { class: 'footer' }, settings));
   return panel;
 }
@@ -348,14 +348,14 @@ function renderMedia(d) {
 function renderShield(d) {
   const toggle = h('button', { class: `toggle${d.enabled ? ' on' : ''}`, title: d.enabled ? 'Turn off for this site' : 'Turn on for this site', disabled: !d.global });
   toggle.addEventListener('click', () => {
-    mizu.send('shield_toggle_site', { enabled: !d.enabled });
+    rhrome.send('shield_toggle_site', { enabled: !d.enabled });
     close();
   });
   const level = { off: 'Off', basic: 'Basic', balanced: 'Balanced', strict: 'Strict' }[d.tracking_prevention] || d.tracking_prevention;
   const panel = h(
     'div',
     { class: 'panel' },
-    h('h2', null, icon(d.enabled ? 'shield-check' : 'shield-off', { size: 20 }), h('span', { class: 'grow', text: d.host || 'Mizu Shield' }), toggle),
+    h('h2', null, icon(d.enabled ? 'shield-check' : 'shield-off', { size: 20 }), h('span', { class: 'grow', text: d.host || 'Rhrome Shield' }), toggle),
     d.global
       ? h('div', { class: 'big' }, h('b', { text: String(d.blocked || 0) }), h('span', { class: 'muted', text: d.enabled ? 'ads and trackers blocked on this page' : 'Shield is off for this site' }))
       : h('div', { class: 'big' }, h('span', { class: 'muted', text: 'Content blocking is turned off in Settings.' })),
@@ -363,7 +363,7 @@ function renderShield(d) {
   );
   if (/^https?:/.test(d.url || '')) panel.append(fingerprintReport(d));
   const dash = h('button', { class: 'link', text: 'Shield dashboard' });
-  dash.addEventListener('click', () => open('mizu://shield/'));
+  dash.addEventListener('click', () => open('rhrome://shield/'));
   panel.append(h('div', { class: 'footer' }, dash));
   return panel;
 }
@@ -428,7 +428,7 @@ function renderSiteInfo(d) {
     for (const p of d.permissions) {
       const reset = h('button', { class: 'link', text: 'Reset' });
       reset.addEventListener('click', () => {
-        mizu.request('permission_set', { origin: d.origin, kind: p.kind, state: 'reset' }).then(() => reset.closest('.row').remove());
+        rhrome.request('permission_set', { origin: d.origin, kind: p.kind, state: 'reset' }).then(() => reset.closest('.row').remove());
       });
       rows.append(h('div', { class: 'row' }, h('span', { class: 'k' }, icon(PERM_ICONS[p.kind] || 'key', { size: 14 }), ` ${p.kind.replace(/_/g, ' ')}: ${p.state}`), reset));
     }
@@ -436,7 +436,7 @@ function renderSiteInfo(d) {
   }
   if (!d.private && /^https?:/.test(d.url || '')) panel.append(siteCookies());
   const settings = h('button', { class: 'link', text: 'Site settings' });
-  settings.addEventListener('click', () => open(d.host && /^https?:/.test(d.url || '') ? `mizu://site/?host=${encodeURIComponent(d.host)}` : 'mizu://settings/#privacy'));
+  settings.addEventListener('click', () => open(d.host && /^https?:/.test(d.url || '') ? `rhrome://site/?host=${encodeURIComponent(d.host)}` : 'rhrome://settings/#privacy'));
   panel.append(h('div', { class: 'footer' }, settings));
   return panel;
 }
@@ -456,7 +456,7 @@ function siteCookies() {
     reportSize();
   });
   list.style.display = 'none';
-  mizu.request('site_cookies', {}).then((r) => {
+  rhrome.request('site_cookies', {}).then((r) => {
     const cookies = r?.cookies || [];
     label.lastChild.textContent = cookies.length === 1 ? '1 cookie' : `${cookies.length} cookies`;
     clear.disabled = false;
@@ -465,7 +465,7 @@ function siteCookies() {
   });
   clear.addEventListener('click', () => {
     clear.disabled = true;
-    mizu.request('site_data_clear', {}).then(() => close());
+    rhrome.request('site_data_clear', {}).then(() => close());
   });
   return box;
 }
@@ -476,12 +476,12 @@ function splitItems(d) {
   const inSplit = Array.isArray(d.split) && d.split.includes(id);
   if (inSplit) {
     return [
-      item('swap', 'Swap sides', () => mizu.send('split_swap')),
-      item('close', 'Close split view', () => mizu.send('split_close')),
+      item('swap', 'Swap sides', () => rhrome.send('split_swap')),
+      item('close', 'Close split view', () => rhrome.send('split_close')),
     ];
   }
-  if (d.active) return [item('split', 'Split with a new tab', () => mizu.send('split_open', { tab: id }))];
-  return [item('split', 'Open in split view', () => mizu.send('split_open', { tab: id }))];
+  if (d.active) return [item('split', 'Split with a new tab', () => rhrome.send('split_open', { tab: id }))];
+  return [item('split', 'Open in split view', () => rhrome.send('split_open', { tab: id }))];
 }
 
 // "Move to space" entries of the tab menu.
@@ -489,8 +489,8 @@ const spaceLabel = (s) => s.name || (s.id === 0 ? i18n.tr('Main') : i18n.tr(`Spa
 function spaceItems(d) {
   const others = (d.spaces || []).filter((s) => s.id !== d.space);
   return [
-    ...others.slice(0, 6).map((s) => item(s.icon || 'home', i18n.tr(`Move to ${spaceLabel(s)}`), () => mizu.send('tab_to_space', { tab: d.id, space: s.id }))),
-    item('plus', 'Move to a new space', () => mizu.send('space_create', { tab: d.id })),
+    ...others.slice(0, 6).map((s) => item(s.icon || 'home', i18n.tr(`Move to ${spaceLabel(s)}`), () => rhrome.send('tab_to_space', { tab: d.id, space: s.id }))),
+    item('plus', 'Move to a new space', () => rhrome.send('space_create', { tab: d.id })),
   ];
 }
 
@@ -505,12 +505,12 @@ function renderSpaceMenu(d) {
       h('span', { class: 'label', text: spaceLabel(s) }),
       h('span', { class: 'kbd', text: String(s.count) }));
     b.addEventListener('click', () => {
-      if (s.id !== d.active) mizu.send('space_switch', { id: s.id });
+      if (s.id !== d.active) rhrome.send('space_switch', { id: s.id });
       close();
     });
     return b;
   }));
-  const send = (patch) => mizu.send('space_update', { id: cur.id, ...patch });
+  const send = (patch) => rhrome.send('space_update', { id: cur.id, ...patch });
   const name = h('input', { type: 'text', value: cur.name || '', placeholder: spaceLabel(cur), maxlength: '30' });
   name.addEventListener('input', () => send({ name: name.value }));
   name.addEventListener('keydown', (e) => e.key === 'Enter' && close());
@@ -537,8 +537,8 @@ function renderSpaceMenu(d) {
     sep(),
     h('div', { class: 'gm-head' }, name, colors, icons),
     sep(),
-    item('plus', 'New space', () => mizu.send('space_create', {})),
-    others.length ? item('trash', i18n.tr(`Delete space (tabs move to ${spaceLabel(others[Math.max(0, spaces.indexOf(cur) - 1)] || others[0])})`), () => mizu.send('space_delete', { id: cur.id }), { danger: true }) : null);
+    item('plus', 'New space', () => rhrome.send('space_create', {})),
+    others.length ? item('trash', i18n.tr(`Delete space (tabs move to ${spaceLabel(others[Math.max(0, spaces.indexOf(cur) - 1)] || others[0])})`), () => rhrome.send('space_delete', { id: cur.id }), { danger: true }) : null);
 }
 
 // ── Tab group menu ───────────────────────────────────────────
@@ -546,7 +546,7 @@ function renderGroupMenu(d) {
   const g = d.group;
   if (!g) return h('div', { class: 'menu' }, h('div', { class: 'empty', text: 'This group is gone.' }));
   const name = h('input', { type: 'text', value: g.name || '', placeholder: 'Name this group', maxlength: '40' });
-  const send = (patch) => mizu.send('group_update', { id: g.id, ...patch });
+  const send = (patch) => rhrome.send('group_update', { id: g.id, ...patch });
   name.addEventListener('input', () => send({ name: name.value }));
   name.addEventListener('keydown', (e) => e.key === 'Enter' && close());
   const colors = h('div', { class: 'gcolors' }, ...(d.colors || []).map((c) => {
@@ -565,8 +565,8 @@ function renderGroupMenu(d) {
     h('div', { class: 'gm-head' }, name, colors),
     sep(),
     item(g.collapsed ? 'chevron-down' : 'chevron-right', g.collapsed ? 'Expand group' : 'Collapse group', () => send({ collapsed: !g.collapsed })),
-    item('folder', 'Ungroup', () => mizu.send('group_ungroup', { id: g.id })),
-    item('close', d.count === 1 ? 'Close the tab' : `Close ${d.count} tabs`, () => mizu.send('group_close', { id: g.id }), { danger: true }));
+    item('folder', 'Ungroup', () => rhrome.send('group_ungroup', { id: g.id })),
+    item('close', d.count === 1 ? 'Close the tab' : `Close ${d.count} tabs`, () => rhrome.send('group_close', { id: g.id }), { danger: true }));
 }
 
 // ── Bookmark editor ──────────────────────────────────────────
@@ -582,13 +582,13 @@ function renderBookmark(d) {
   }
   const remove = h('button', { class: 'btn', text: 'Remove' });
   remove.addEventListener('click', () => {
-    mizu.request('bookmark_delete', { id: bm.id }).finally(close);
+    rhrome.request('bookmark_delete', { id: bm.id }).finally(close);
   });
   const done = h('button', { class: 'btn primary', text: 'Done' });
   const save = async () => {
-    await mizu.request('bookmark_update', { id: bm.id, title: title.value.trim() || bm.title, url: null });
+    await rhrome.request('bookmark_update', { id: bm.id, title: title.value.trim() || bm.title, url: null });
     const parent = Number(folder.value);
-    if (parent && parent !== bm.parent_id) await mizu.request('bookmark_move', { id: bm.id, parent, index: 1e6, remember: true });
+    if (parent && parent !== bm.parent_id) await rhrome.request('bookmark_move', { id: bm.id, parent, index: 1e6, remember: true });
     close();
   };
   done.addEventListener('click', save);
@@ -616,7 +616,7 @@ function renderOmnibox(d) {
     const hint = s.kind === 'tab' || s.kind === 'calc';
     const row = h('div', { class: `sug k-${s.kind}${i === d.selected ? ' sel' : ''}` }, icon(SUG_ICONS[s.kind] || 'globe'), h('span', { class: 't', text: s.title, translate: s.kind === 'internal' || s.kind === 'command' ? null : 'no' }), s.display && s.display !== s.title ? h('span', { class: 'd', text: s.kind === 'calc' ? `${s.display} · Enter to copy` : s.display, translate: hint && s.kind !== 'tab' ? 'no' : null }) : null);
     row.addEventListener('mousedown', (e) => e.preventDefault());
-    row.addEventListener('click', () => mizu.send('omnibox_commit', { index: i }));
+    row.addEventListener('click', () => rhrome.send('omnibox_commit', { index: i }));
     box.append(row);
   });
   return box;
@@ -625,7 +625,7 @@ function renderOmnibox(d) {
 // ── Permission prompt ────────────────────────────────────────
 function renderPermission(d) {
   const remember = h('input', { type: 'checkbox', checked: !d.private });
-  const answer = (allow) => mizu.send('permission_response', { prompt_id: d.prompt_id, allow, remember: remember.checked });
+  const answer = (allow) => rhrome.send('permission_response', { prompt_id: d.prompt_id, allow, remember: remember.checked });
   const block = h('button', { class: 'btn', text: 'Block' });
   block.addEventListener('click', () => answer(false));
   const allow = h('button', { class: 'btn primary', text: 'Allow' });
@@ -658,7 +658,7 @@ function renderSavePassword(d) {
     eye.replaceChildren(icon(show ? 'eye-off' : 'eye'));
     eye.title = show ? 'Hide password' : 'Show password';
   });
-  const respond = (action) => mizu.send('password_prompt_response', { action, username: user.value });
+  const respond = (action) => rhrome.send('password_prompt_response', { action, username: user.value });
   const never = h('button', { class: 'link subtle', text: 'Never for this site' });
   never.addEventListener('click', () => respond('never'));
   const later = h('button', { class: 'btn', text: 'Not now' });
@@ -685,11 +685,11 @@ function renderLogins(d) {
     h('h2', null, siteBadge(d.host), h('span', { class: 'grow', translate: 'no', text: d.host })));
   for (const l of d.logins || []) {
     const row = h('button', { class: 'item acct' }, icon('user'), h('span', { class: 'label', translate: 'no', text: l.username || '(no username)' }), h('span', { class: 'kbd', text: 'Fill' }));
-    row.addEventListener('click', () => mizu.request('password_fill', { id: l.id }).catch(() => {}));
+    row.addEventListener('click', () => rhrome.request('password_fill', { id: l.id }).catch(() => {}));
     panel.append(row);
   }
   const manage = h('button', { class: 'link', text: 'Manage passwords' });
-  manage.addEventListener('click', () => open('mizu://passwords/'));
+  manage.addEventListener('click', () => open('rhrome://passwords/'));
   panel.append(h('div', { class: 'footer' }, manage));
   return panel;
 }
@@ -698,9 +698,9 @@ function renderLogins(d) {
 function renderConfirm(d) {
   const skip = h('input', { type: 'checkbox' });
   const cancel = h('button', { class: 'btn', text: d.cancel || 'Cancel' });
-  cancel.addEventListener('click', () => mizu.send('confirm_response', { accepted: false }));
+  cancel.addEventListener('click', () => rhrome.send('confirm_response', { accepted: false }));
   const ok = h('button', { class: d.primary ? 'btn primary' : 'btn danger', text: d.confirm || 'OK' });
-  ok.addEventListener('click', () => mizu.send('confirm_response', { accepted: true, dont_ask_again: skip.checked }));
+  ok.addEventListener('click', () => rhrome.send('confirm_response', { accepted: true, dont_ask_again: skip.checked }));
   setTimeout(() => ok.focus(), 30);
   return h(
     'div',
@@ -730,7 +730,7 @@ const RENDERERS = {
   permission: renderPermission,
 };
 
-mizu.on('flyout', (m) => {
+rhrome.on('flyout', (m) => {
   if (m.data === null || m.data === undefined) {
     if (m.kind !== 'omnibox' && m.kind !== 'menu' && m.kind !== 'tab_menu') {
       // Panels without data still render (e.g. empty downloads list).
@@ -758,7 +758,7 @@ mizu.on('flyout', (m) => {
   reportSize();
 });
 
-mizu.on('media', (m) => {
+rhrome.on('media', (m) => {
   if (kind !== 'media') return;
   // Keep a slider being dragged: only redraw when the pointer is not on one.
   if (document.querySelector('.mh-vol:active')) return;
@@ -766,19 +766,19 @@ mizu.on('media', (m) => {
   reportSize();
 });
 
-mizu.on('downloads', (m) => {
+rhrome.on('downloads', (m) => {
   if (kind === 'downloads') {
     root.replaceChildren(renderDownloads(m.items));
     reportSize();
   }
 });
 
-mizu.on('settings', (m) => theme.apply(m.settings));
+rhrome.on('settings', (m) => theme.apply(m.settings));
 
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
     e.preventDefault();
-    if (kind === 'permission' && data) mizu.send('permission_response', { prompt_id: data.prompt_id, allow: false, remember: false });
+    if (kind === 'permission' && data) rhrome.send('permission_response', { prompt_id: data.prompt_id, allow: false, remember: false });
     else close();
   }
 });
@@ -786,4 +786,4 @@ document.addEventListener('contextmenu', (e) => {
   if (!(e.target instanceof HTMLInputElement)) e.preventDefault();
 });
 
-mizu.request('ready').then((info) => theme.apply(info.settings, { private: info.private }));
+rhrome.request('ready').then((info) => theme.apply(info.settings, { private: info.private }));

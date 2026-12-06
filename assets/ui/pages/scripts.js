@@ -1,4 +1,4 @@
-// Mizu Scripts (userscripts) and browser extensions.
+// Rhrome Scripts (userscripts) and browser extensions.
 'use strict';
 
 const main = document.getElementById('main');
@@ -16,7 +16,7 @@ const TEMPLATE = `// ==UserScript==
 
 (function () {
   'use strict';
-  console.log('Hello from Mizu Scripts');
+  console.log('Hello from Rhrome Scripts');
 })();
 `;
 
@@ -33,7 +33,7 @@ function createDialog() {
   ta.value = TEMPLATE;
   const dlg = h('dialog', { style: { width: 'min(860px, 92vw)' } }, h('h3', { text: 'New userscript' }), ta,
     h('div', { class: 'actions' }, h('button', { class: 'btn', text: 'Cancel', onclick: () => dlg.close() }), h('button', { class: 'btn primary', text: 'Save', onclick: () => {
-      mizu.request('script_create', { source: ta.value }).then(() => {
+      rhrome.request('script_create', { source: ta.value }).then(() => {
         dlg.close();
         showToast('Script saved');
         render();
@@ -152,7 +152,7 @@ function sitesDialog(s) {
       onlyList.input.focus();
       return;
     }
-    mizu.request('script_sites', { id: s.id, only, never }).then(() => {
+    rhrome.request('script_sites', { id: s.id, only, never }).then(() => {
       dlg.close();
       showToast('Saved — reload pages to apply');
       render();
@@ -166,7 +166,7 @@ function sitesDialog(s) {
 const SUPPORTED_GRANT = /^(none|GM[_.](info|getValue|setValue|deleteValue|listValues|addStyle|addElement|openInTab|setClipboard|log|registerMenuCommand|unregisterMenuCommand|notification|xmlhttpRequest|xmlHttpRequest)|unsafeWindow|window\.(close|focus|onurlchange))$/;
 
 async function installView() {
-  const p = await mizu.request('script_pending');
+  const p = await rhrome.request('script_pending');
   if (!p || (!p.items.length && !p.failures.length)) {
     if (location.hash === '#install') history.replaceState(null, '', '#');
     return null;
@@ -189,7 +189,7 @@ async function installView() {
           h('div', { class: 'd', text: m.description || 'No description' }),
           h('div', { class: 'd', text: `From ${hostOf(it.url) || it.url}${m.author ? ` · by ${m.author}` : ''}${it.requires_bytes ? ` · ${formatBytes(it.requires_bytes)} of @require libraries` : ''}` }))),
         h('div', { class: 'chips' }, ...(where.length ? where.slice(0, 8) : ['(no pages — the script will never run)']).map((w) => h('span', { class: 'pill mono', text: w })), where.length > 8 ? h('span', { class: 'pill', text: `+${where.length - 8}` }) : null),
-        unsupported.length ? h('div', { class: 'd warn', text: `Uses features Mizu Scripts does not support yet: ${unsupported.join(', ')}.` }) : null,
+        unsupported.length ? h('div', { class: 'd warn', text: `Uses features Rhrome Scripts does not support yet: ${unsupported.join(', ')}.` }) : null,
         h('details', null, h('summary', { text: 'Show source code' }), h('pre', { class: 'code', text: it.source })),
       ),
     );
@@ -199,7 +199,7 @@ async function installView() {
   }
   const cancel = h('button', { class: 'btn', text: 'Cancel' });
   cancel.addEventListener('click', () => {
-    mizu.send('script_install_cancel');
+    rhrome.send('script_install_cancel');
     history.replaceState(null, '', '#');
     render();
   });
@@ -207,7 +207,7 @@ async function installView() {
   install.addEventListener('click', () => {
     const indices = checks.filter(([, cb]) => cb.checked).map(([i]) => i);
     if (!indices.length) return showToast('Nothing selected');
-    mizu.request('script_install_confirm', { indices }).then((r) => {
+    rhrome.request('script_install_confirm', { indices }).then((r) => {
       showToast(r.installed.length === 1 ? `${r.installed[0]} installed` : `${r.installed.length} scripts installed`);
       history.replaceState(null, '', '#');
       render();
@@ -226,14 +226,14 @@ function addScriptsCard() {
     if (!urls.length) return showToast('Paste at least one link');
     fetchBtn.disabled = true;
     fetchBtn.textContent = 'Downloading…';
-    mizu.request('script_install_urls', { urls }).catch((e) => {
+    rhrome.request('script_install_urls', { urls }).catch((e) => {
       showToast(e.message);
       fetchBtn.disabled = false;
       fetchBtn.textContent = 'Get scripts';
     });
   });
   const files = h('button', { class: 'btn', text: 'From files…' });
-  files.addEventListener('click', () => mizu.send('script_install_files'));
+  files.addEventListener('click', () => rhrome.send('script_install_files'));
   return h('section', { class: 'card' },
     h('h2', { text: 'Add scripts' }),
     h('p', { class: 'note', text: 'Clicking a .user.js link anywhere installs it too. Several links or files can be added at once.' }),
@@ -241,22 +241,22 @@ function addScriptsCard() {
 }
 
 async function scriptsView() {
-  const scripts = await mizu.request('scripts_get');
+  const scripts = await rhrome.request('scripts_get');
   const card = h('section', { class: 'card' });
   if (!scripts.length) {
-    card.append(h('div', { class: 'empty-state' }, icon('code'), h('div', { text: 'No userscripts yet.' }), h('div', { class: 'muted', text: 'Open any .user.js link (for example on greasyfork.org or openuserjs.org) and Mizu will offer to install it.' })));
+    card.append(h('div', { class: 'empty-state' }, icon('code'), h('div', { text: 'No userscripts yet.' }), h('div', { class: 'muted', text: 'Open any .user.js link (for example on greasyfork.org or openuserjs.org) and Rhrome will offer to install it.' })));
   }
   for (const s of scripts) {
     const m = s.meta;
     const sites = h('button', { class: 'icon-btn', title: 'Where it runs' }, icon('globe'));
     sites.addEventListener('click', () => sitesDialog(s));
     const view = h('button', { class: 'icon-btn', title: 'View source' }, icon('eye'));
-    view.addEventListener('click', () => mizu.request('script_source', { id: s.id }).then((r) => sourceDialog(m.name, r.source)));
+    view.addEventListener('click', () => rhrome.request('script_source', { id: s.id }).then((r) => sourceDialog(m.name, r.source)));
     const del = h('button', { class: 'icon-btn', title: 'Remove' }, icon('trash'));
     del.addEventListener('click', () => {
-      if (confirm(`Remove "${m.name}"?`)) mizu.request('script_remove', { id: s.id }).then(render);
+      if (confirm(`Remove "${m.name}"?`)) rhrome.request('script_remove', { id: s.id }).then(render);
     });
-    const sw = switchInput(s.enabled, (v) => mizu.request('script_toggle', { id: s.id, enabled: v }).then(() => showToast(v ? 'Enabled — reload pages to apply' : 'Disabled')));
+    const sw = switchInput(s.enabled, (v) => rhrome.request('script_toggle', { id: s.id, enabled: v }).then(() => showToast(v ? 'Enabled — reload pages to apply' : 'Disabled')));
     const source = s.source_url || m.download_url;
     const sub = source ? `${hostOf(source) || 'local file'}${s.last_checked ? ` · checked ${relativeTime(s.last_checked)}` : ''}` : 'Local script · no automatic updates';
     card.append(h('div', { class: 'list-row' },
@@ -271,7 +271,7 @@ async function scriptsView() {
   updates.addEventListener('click', () => {
     updates.disabled = true;
     updates.textContent = 'Checking…';
-    mizu.request('scripts_check_updates').then((r) => {
+    rhrome.request('scripts_check_updates').then((r) => {
       showToast(r.updated ? `${r.updated} updated: ${r.names.join(', ')}` : r.failed ? `No updates (${r.failed} could not be checked)` : 'All scripts are up to date');
       render();
     }).catch((e) => showToast(e.message)).finally(() => {
@@ -279,29 +279,29 @@ async function scriptsView() {
       updates.textContent = 'Check for updates';
     });
   });
-  return [addScriptsCard(), card, h('div', { class: 'row-actions' }, updates, create), h('p', { class: 'muted', text: 'Mizu Scripts understands the Greasemonkey/Tampermonkey format (@match, @include, @exclude, @require, @run-at) and the common GM_* API. Scripts with an update source are checked for new versions once a day (Settings → Advanced). GM_xmlhttpRequest follows normal web CORS rules.' })];
+  return [addScriptsCard(), card, h('div', { class: 'row-actions' }, updates, create), h('p', { class: 'muted', text: 'Rhrome Scripts understands the Greasemonkey/Tampermonkey format (@match, @include, @exclude, @require, @run-at) and the common GM_* API. Scripts with an update source are checked for new versions once a day (Settings → Advanced). GM_xmlhttpRequest follows normal web CORS rules.' })];
 }
 
 async function extensionsView() {
   const card = h('section', { class: 'card' });
   const install = h('button', { class: 'btn primary', text: 'Install extension…' });
-  install.addEventListener('click', () => mizu.request('extension_install').then((r) => {
+  install.addEventListener('click', () => rhrome.request('extension_install').then((r) => {
     if (r) {
       showToast(`${r.name} installed`);
       render();
     }
   }).catch((e) => showToast(e.message)));
   try {
-    const list = await mizu.request('extensions_get');
+    const list = await rhrome.request('extensions_get');
     if (!list.length) card.append(h('div', { class: 'empty-state' }, icon('puzzle'), h('div', { text: 'No extensions installed.' })));
     for (const e of list) {
       const opts = h('button', { class: 'icon-btn', title: 'Options' }, icon('settings'));
-      opts.addEventListener('click', () => mizu.send('extension_open', { id: e.id }));
+      opts.addEventListener('click', () => rhrome.send('extension_open', { id: e.id }));
       const del = h('button', { class: 'icon-btn', title: 'Remove' }, icon('trash'));
       del.addEventListener('click', () => {
-        if (confirm(`Remove "${e.name}"?`)) mizu.request('extension_remove', { id: e.id }).then(render);
+        if (confirm(`Remove "${e.name}"?`)) rhrome.request('extension_remove', { id: e.id }).then(render);
       });
-      const sw = switchInput(e.enabled, (v) => mizu.request('extension_toggle', { id: e.id, enabled: v }));
+      const sw = switchInput(e.enabled, (v) => rhrome.request('extension_toggle', { id: e.id, enabled: v }));
       card.append(h('div', { class: 'list-row' }, h('div', { class: 'fav' }, icon('puzzle')), h('div', { class: 'main' }, h('div', { class: 't', text: `${e.name}${e.version ? `  ${e.version}` : ''}` }), h('div', { class: 'u mono', text: e.id })), h('div', { class: 'acts' }, e.has_options ? opts : null, del), sw));
     }
   } catch (err) {
@@ -313,7 +313,7 @@ async function extensionsView() {
     if (!link.value.trim()) return;
     fromStore.disabled = true;
     fromStore.textContent = 'Downloading…';
-    mizu.request('extension_install_from_store', { url: link.value.trim() }).then((r) => {
+    rhrome.request('extension_install_from_store', { url: link.value.trim() }).then((r) => {
       showToast(`${r.name} installed`);
       render();
     }).catch((e) => showToast(e.message)).finally(() => {
@@ -325,7 +325,7 @@ async function extensionsView() {
   link.addEventListener('keydown', (e) => e.key === 'Enter' && doStore());
   const storeCard = h('section', { class: 'card' },
     h('h2', { text: 'Install from a web store' }),
-    h('p', { class: 'note', text: 'Open an extension page on chromewebstore.google.com or microsoftedge.microsoft.com and press "Add to Mizu" in the address bar — or paste its link here.' }),
+    h('p', { class: 'note', text: 'Open an extension page on chromewebstore.google.com or microsoftedge.microsoft.com and press "Add to Rhrome" in the address bar — or paste its link here.' }),
     h('div', { class: 'setting' }, link, fromStore));
   install.className = 'btn';
   install.textContent = 'Install from file…';
@@ -333,7 +333,7 @@ async function extensionsView() {
     storeCard,
     card,
     h('div', { class: 'row-actions' }, install),
-    h('p', { class: 'muted', text: 'Mizu runs Chromium Manifest V3 extensions through its engine. Choose an unpacked extension folder\'s manifest.json, or a .zip / .crx file. Extensions have no toolbar button in Mizu 0.1 — open their options from this page. Example: uBlock Origin Lite (download the Chromium .zip from its GitHub releases page). Mizu Shield already blocks ads without any extension.' }),
+    h('p', { class: 'muted', text: 'Rhrome runs Chromium Manifest V3 extensions through its engine. Choose an unpacked extension folder\'s manifest.json, or a .zip / .crx file. Extensions have no toolbar button in Rhrome 0.1 — open their options from this page. Example: uBlock Origin Lite (download the Chromium .zip from its GitHub releases page). Rhrome Shield already blocks ads without any extension.' }),
   ];
 }
 
@@ -358,7 +358,7 @@ async function render() {
   main.replaceChildren(page);
 }
 
-mizu.on('scripts_pending', () => {
+rhrome.on('scripts_pending', () => {
   tab = 'scripts';
   history.replaceState(null, '', '#install');
   render();

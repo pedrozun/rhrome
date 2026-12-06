@@ -1,11 +1,11 @@
-// Messaging with the browser process. Loaded by every Mizu surface and internal page.
+// Messaging with the browser process. Loaded by every Rhrome surface and internal page.
 //
-//   mizu.send('new_tab')                       fire-and-forget command
-//   await mizu.request('history_query', {...}) command with a reply
-//   mizu.on('state', (msg) => …)               push events from the browser
+//   rhrome.send('new_tab')                       fire-and-forget command
+//   await rhrome.request('history_query', {...}) command with a reply
+//   rhrome.on('state', (msg) => …)               push events from the browser
 'use strict';
 
-const mizu = (() => {
+const rhrome = (() => {
   const webview = window.chrome && window.chrome.webview;
   let nextId = 1;
   const pending = new Map();
@@ -27,7 +27,7 @@ const mizu = (() => {
         try {
           fn(msg);
         } catch (e) {
-          console.error('[mizu]', msg.type, e);
+          console.error('[rhrome]', msg.type, e);
         }
       }
     });
@@ -39,7 +39,7 @@ const mizu = (() => {
       if (webview) webview.postMessage({ ...args, cmd });
     },
     request(cmd, args = {}) {
-      if (!webview) return Promise.reject(new Error('Not running inside Mizu'));
+      if (!webview) return Promise.reject(new Error('Not running inside Rhrome'));
       const rid = nextId++;
       return new Promise((resolve, reject) => {
         pending.set(rid, { resolve, reject });

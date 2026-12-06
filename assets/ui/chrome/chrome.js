@@ -20,7 +20,7 @@ const els = {
 };
 
 // The same document renders two surfaces: the top chrome and, for vertical tabs, the
-// sidebar (loaded as mizu://chrome/?sidebar).
+// sidebar (loaded as rhrome://chrome/?sidebar).
 const SIDEBAR = new URLSearchParams(location.search).has('sidebar');
 const VERTICAL = SIDEBAR;
 let sideLayout = false; // top chrome: tabs are shown in the sidebar instead
@@ -33,14 +33,14 @@ const tabEls = new Map();
 if (SIDEBAR) {
   document.body.classList.add('sidebar-surface');
   const newTab = h('button', { class: 'vt-new', title: 'New tab (Ctrl+T)' }, h('span', { class: 'vt-plus' }, icon('plus')), h('span', { class: 'vt-label', text: 'New tab' }));
-  newTab.addEventListener('click', () => mizu.send('new_tab'));
+  newTab.addEventListener('click', () => rhrome.send('new_tab'));
   const collapse = h('button', { class: 'vt-collapse', title: 'Collapse sidebar' }, icon('chevron-right'));
-  collapse.addEventListener('click', () => mizu.send('sidebar_toggle'));
+  collapse.addEventListener('click', () => rhrome.send('sidebar_toggle'));
   // Tabs and the "New tab" button scroll together, so the button always sits under the last tab.
   els.pinZone = h('div', { class: 'vt-pin-zone', hidden: true }, icon('pin'), h('span', { text: 'Drop here to pin' }));
   const list = h('div', { id: 'vt-list' }, els.pinZone, els.tabs, newTab);
   list.addEventListener('dblclick', (e) => {
-    if (e.target === list || e.target === els.tabs) mizu.send('new_tab');
+    if (e.target === list || e.target === els.tabs) rhrome.send('new_tab');
   });
   // Drag the right edge to resize; double-click resets the width.
   const grip = h('div', { class: 'vt-grip', title: 'Drag to resize' });
@@ -59,7 +59,7 @@ if (SIDEBAR) {
       if (pending) return;
       pending = requestAnimationFrame(() => {
         pending = 0;
-        mizu.send('sidebar_resize', { width: last, commit: false });
+        rhrome.send('sidebar_resize', { width: last, commit: false });
       });
     };
     const up = () => {
@@ -67,13 +67,13 @@ if (SIDEBAR) {
       grip.removeEventListener('pointerup', up);
       grip.removeEventListener('pointercancel', up);
       grip.classList.remove('active');
-      mizu.send('sidebar_resize', { width: last, commit: true });
+      rhrome.send('sidebar_resize', { width: last, commit: true });
     };
     grip.addEventListener('pointermove', move);
     grip.addEventListener('pointerup', up);
     grip.addEventListener('pointercancel', up);
   });
-  grip.addEventListener('dblclick', () => mizu.send('sidebar_resize', { width: 252, commit: true }));
+  grip.addEventListener('dblclick', () => rhrome.send('sidebar_resize', { width: 252, commit: true }));
   const count = h('span', { class: 'vt-count' });
   els.spaces = h('div', { class: 'vt-spaces' });
   // The top-chrome parts stay in the DOM (listeners below expect them) but are hidden by CSS.
@@ -102,16 +102,16 @@ const rect = (el) => {
   const r = el.getBoundingClientRect();
   return { x: r.left, y: r.top, width: r.width, height: r.height };
 };
-const flyout = (kind, el, extra = {}) => mizu.send('show_flyout', { kind, anchor: rect(el), ...extra });
+const flyout = (kind, el, extra = {}) => rhrome.send('show_flyout', { kind, anchor: rect(el), ...extra });
 
-$('new-tab').addEventListener('click', () => mizu.send('new_tab'));
-$('back').addEventListener('click', () => mizu.send('back'));
-$('forward').addEventListener('click', () => mizu.send('forward'));
+$('new-tab').addEventListener('click', () => rhrome.send('new_tab'));
+$('back').addEventListener('click', () => rhrome.send('back'));
+$('forward').addEventListener('click', () => rhrome.send('forward'));
 $('reload').addEventListener('click', (e) => {
-  if (state?.nav?.loading) mizu.send('stop');
-  else mizu.send('reload', { bypass_cache: e.shiftKey || e.ctrlKey });
+  if (state?.nav?.loading) rhrome.send('stop');
+  else rhrome.send('reload', { bypass_cache: e.shiftKey || e.ctrlKey });
 });
-$('home').addEventListener('click', () => mizu.send('home'));
+$('home').addEventListener('click', () => rhrome.send('home'));
 $('menu').addEventListener('click', () => flyout('menu', $('menu')));
 els.downloads.addEventListener('click', () => flyout('downloads', els.downloads));
 const mediaBtn = document.getElementById('media-btn');
@@ -125,26 +125,26 @@ const pwBtn = $('pw-btn');
 pwBtn.append(icon('key'));
 pwBtn.addEventListener('click', () => flyout('logins', pwBtn));
 const extInstall = $('ext-install');
-extInstall.append(icon('puzzle'), h('span', { text: 'Add to Mizu' }));
+extInstall.append(icon('puzzle'), h('span', { text: 'Add to Rhrome' }));
 extInstall.addEventListener('click', () => {
   extInstall.disabled = true;
   toast('Installing extension…');
-  mizu
+  rhrome
     .request('extension_install_from_store', { url: state?.nav?.url || '' })
-    .then((r) => toast(`${r.name} added to Mizu`))
+    .then((r) => toast(`${r.name} added to Rhrome`))
     .catch((e) => toast(e.message))
     .finally(() => (extInstall.disabled = false));
 });
 els.star.addEventListener('click', () => {
-  if (!state?.nav?.bookmarked) mizu.send('toggle_bookmark');
+  if (!state?.nav?.bookmarked) rhrome.send('toggle_bookmark');
   flyout('bookmark', els.star);
 });
-$('cap-min').addEventListener('click', () => mizu.send('window', { action: 'minimize' }));
-$('cap-max').addEventListener('click', () => mizu.send('window', { action: 'maximize' }));
-$('cap-close').addEventListener('click', () => mizu.send('window', { action: 'close' }));
-document.querySelector('.drag-fill').addEventListener('dblclick', () => mizu.send('new_tab'));
+$('cap-min').addEventListener('click', () => rhrome.send('window', { action: 'minimize' }));
+$('cap-max').addEventListener('click', () => rhrome.send('window', { action: 'maximize' }));
+$('cap-close').addEventListener('click', () => rhrome.send('window', { action: 'close' }));
+document.querySelector('.drag-fill').addEventListener('dblclick', () => rhrome.send('new_tab'));
 els.tabs.addEventListener('dblclick', (e) => {
-  if (e.target === els.tabs) mizu.send('new_tab');
+  if (e.target === els.tabs) rhrome.send('new_tab');
 });
 
 // ── Metrics: tell the browser how tall the chrome is and where the omnibox sits ──
@@ -155,7 +155,7 @@ function reportMetrics() {
   const key = JSON.stringify(m);
   if (key !== lastMetrics) {
     lastMetrics = key;
-    mizu.send('chrome_metrics', m);
+    rhrome.send('chrome_metrics', m);
   }
 }
 new ResizeObserver(reportMetrics).observe(els.app);
@@ -194,7 +194,7 @@ function buildTab(t) {
   const twisty = h('button', { class: 'twisty', title: 'Fold or unfold' }, icon('chevron-down'));
   twisty.addEventListener('click', (e) => {
     e.stopPropagation();
-    mizu.send('tab_tree_toggle', { id: Number(el.dataset.id) });
+    rhrome.send('tab_tree_toggle', { id: Number(el.dataset.id) });
   });
   el.append(twisty, fav, title, audio, close);
   el._parts = { fav, title, audio, close, twisty, favKey: '', audioKey: '' };
@@ -202,7 +202,7 @@ function buildTab(t) {
   for (const b of [audio, close, twisty]) b.addEventListener('pointerdown', (e) => e.stopPropagation());
   audio.addEventListener('click', (e) => {
     e.stopPropagation();
-    mizu.send('mute_tab', { id: Number(el.dataset.id), muted: !el._muted });
+    rhrome.send('mute_tab', { id: Number(el.dataset.id), muted: !el._muted });
   });
   close.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -226,7 +226,7 @@ function buildTab(t) {
   });
   el.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    mizu.send('show_flyout', {
+    rhrome.send('show_flyout', {
       kind: 'tab_menu',
       anchor: { x: e.clientX, y: e.clientY, width: 1, height: 1 },
       tab_id: Number(el.dataset.id),
@@ -341,7 +341,7 @@ function closeTab(el) {
   const id = Number(el.dataset.id);
   tabEls.delete(id);
   flip(() => ghostOut(el));
-  mizu.send('close_tab', { id });
+  rhrome.send('close_tab', { id });
 }
 
 let lastOrder = '';
@@ -355,11 +355,11 @@ function groupChip(g) {
     h('span', { class: 'gchip-dot' }),
     g.name ? h('span', { class: 'gchip-name', text: g.name }) : null,
     g.collapsed ? h('span', { class: 'gchip-count', text: String(count) }) : null);
-  chip.addEventListener('click', () => mizu.send('group_update', { id: g.id, collapsed: !g.collapsed }));
+  chip.addEventListener('click', () => rhrome.send('group_update', { id: g.id, collapsed: !g.collapsed }));
   const menu = (e) => {
     e.preventDefault();
     const r = chip.getBoundingClientRect();
-    mizu.send('show_flyout', { kind: 'group_menu', anchor: { x: r.left, y: r.bottom, width: r.width, height: 1 }, tab_id: g.id });
+    rhrome.send('show_flyout', { kind: 'group_menu', anchor: { x: r.left, y: r.bottom, width: r.width, height: 1 }, tab_id: g.id });
   };
   chip.addEventListener('contextmenu', menu);
   return chip;
@@ -373,10 +373,10 @@ const spaceName = (s) => s.name || (s.id === 0 ? i18n.tr('Main') : i18n.tr(`Spac
 // (top strip, only once there is more than one). Right-click opens the space menu.
 function spaceButton(s, active) {
   const b = h('button', { class: `space-btn g-${s.color}${active ? ' on' : ''}`, title: spaceName(s), dataset: { space: String(s.id) } }, icon(s.icon || 'home'));
-  b.addEventListener('click', () => (active ? flyout('space_menu', b) : mizu.send('space_switch', { id: s.id })));
+  b.addEventListener('click', () => (active ? flyout('space_menu', b) : rhrome.send('space_switch', { id: s.id })));
   b.addEventListener('contextmenu', (e) => {
     e.preventDefault();
-    if (!active) mizu.send('space_switch', { id: s.id });
+    if (!active) rhrome.send('space_switch', { id: s.id });
     flyout('space_menu', b);
   });
   return b;
@@ -389,7 +389,7 @@ function renderSpaces() {
   lastSpaceSig = sig;
   if (SIDEBAR) {
     const add = h('button', { class: 'space-btn space-add', title: 'New space' }, icon('plus'));
-    add.addEventListener('click', () => mizu.send('space_create', {}));
+    add.addEventListener('click', () => rhrome.send('space_create', {}));
     els.spaces.replaceChildren(...spaces.map((s) => spaceButton(s, s.id === (state.active_space ?? 0))), add);
     // One space: nothing to switch between (Menu → New space adds one).
     els.spaces.hidden = spaces.length < 2;
@@ -536,7 +536,7 @@ els.tabs.addEventListener('wheel', (e) => {
   const next = tabs[(i + (e.deltaY > 0 || e.deltaX > 0 ? 1 : -1) + tabs.length) % tabs.length];
   if (next && next.id !== state.active) {
     activateNow(next.id);
-    mizu.send('activate_tab', { id: next.id });
+    rhrome.send('activate_tab', { id: next.id });
   }
 }, { passive: false });
 if (!VERTICAL) {
@@ -608,11 +608,11 @@ function onTabPointerDown(e, el) {
     if (dragging) {
       if (target !== from) {
         els.tabs.insertBefore(el, target > from ? siblings[target].nextSibling : siblings[target]);
-        mizu.send('move_tab', { id, index: stripIndex(siblings[target]) });
+        rhrome.send('move_tab', { id, index: stripIndex(siblings[target]) });
       }
     } else {
       activateNow(id);
-      mizu.send('activate_tab', { id });
+      rhrome.send('activate_tab', { id });
     }
   };
   el.addEventListener('pointermove', move);
@@ -701,13 +701,13 @@ function onSidebarTabPointerDown(e, el) {
     setMark(null);
     if (!dragging) {
       activateNow(id);
-      mizu.send('activate_tab', { id });
+      rhrome.send('activate_tab', { id });
       return;
     }
-    if (pinTarget !== wasPinned) mizu.send('pin_tab', { id, pinned: pinTarget });
+    if (pinTarget !== wasPinned) rhrome.send('pin_tab', { id, pinned: pinTarget });
     if (target !== from || pinTarget !== wasPinned) {
       const ref = siblings[Math.min(target + (target > from ? 0 : 0), siblings.length - 1)];
-      mizu.send('move_tab', { id, index: target === from ? stripIndex(el) : stripIndex(ref) });
+      rhrome.send('move_tab', { id, index: target === from ? stripIndex(el) : stripIndex(ref) });
     }
   };
   el.addEventListener('pointermove', move);
@@ -739,14 +739,14 @@ els.address.addEventListener('blur', () => {
     editing = false;
     suggestions = [];
     selected = -1;
-    mizu.send('omnibox_close');
+    rhrome.send('omnibox_close');
     showUrl();
   }, 180);
 });
 els.address.addEventListener('input', () => {
   editing = true;
   selected = 0;
-  mizu.send('omnibox_input', { text: els.address.value });
+  rhrome.send('omnibox_input', { text: els.address.value });
 });
 els.address.addEventListener('keydown', (e) => {
   if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -754,7 +754,7 @@ els.address.addEventListener('keydown', (e) => {
     e.preventDefault();
     const n = suggestions.length;
     selected = e.key === 'ArrowDown' ? (selected + 1) % n : (selected - 1 + n) % n;
-    mizu.send('omnibox_highlight', { index: selected });
+    rhrome.send('omnibox_highlight', { index: selected });
     return;
   }
   if (e.key === 'Enter') {
@@ -762,11 +762,11 @@ els.address.addEventListener('keydown', (e) => {
     const text = els.address.value.trim();
     if (!text) return;
     if (e.altKey) {
-      mizu.send('open_url', { url: text, disposition: 'new_tab' });
+      rhrome.send('open_url', { url: text, disposition: 'new_tab' });
     } else if (editing && suggestions.length && selected >= 0) {
-      mizu.send('omnibox_commit', { index: selected });
+      rhrome.send('omnibox_commit', { index: selected });
     } else {
-      mizu.send('navigate', { input: text });
+      rhrome.send('navigate', { input: text });
     }
     editing = false;
     suggestions = [];
@@ -778,7 +778,7 @@ els.address.addEventListener('keydown', (e) => {
     if (editing) {
       editing = false;
       suggestions = [];
-      mizu.send('omnibox_close');
+      rhrome.send('omnibox_close');
       showUrl();
       els.address.select();
     } else {
@@ -850,7 +850,7 @@ function renderNav() {
     els.site.title = {
       secure: 'Connection is secure',
       insecure: 'Connection is not secure',
-      internal: 'Mizu page',
+      internal: 'Rhrome page',
       file: 'Local file',
     }[site] || 'Site information';
   }
@@ -869,7 +869,7 @@ function renderNav() {
   els.shield.classList.toggle('active', !!nav.shield);
   els.shield.classList.toggle('off', !nav.shield);
   els.shieldCount.textContent = nav.shield && nav.blocked ? String(nav.blocked > 999 ? '999+' : nav.blocked) : '';
-  els.shield.title = nav.shield ? `Mizu Shield: ${nav.blocked || 0} blocked on this page` : 'Mizu Shield is off for this site';
+  els.shield.title = nav.shield ? `Rhrome Shield: ${nav.blocked || 0} blocked on this page` : 'Rhrome Shield is off for this site';
 
   const zb = $('zoom-badge');
   zb.hidden = !nav.zoom || nav.zoom === (nav.zoom_default || 100);
@@ -882,7 +882,7 @@ function renderNav() {
 }
 
 const updateBtn = $('update-btn');
-updateBtn.addEventListener('click', () => mizu.request('update_install').catch((e) => toast(e.message)));
+updateBtn.addEventListener('click', () => rhrome.request('update_install').catch((e) => toast(e.message)));
 function renderUpdate() {
   const v = state.update;
   const dl = state.update_progress;
@@ -896,14 +896,14 @@ function renderUpdate() {
     }
     updateBtn.style.setProperty('--p', String(pct));
     updateBtn.querySelector('.upd-pct').textContent = `${pct}%`;
-    updateBtn.title = i18n.tr(`Downloading Mizu ${dl.version}: ${pct}%`);
+    updateBtn.title = i18n.tr(`Downloading Rhrome ${dl.version}: ${pct}%`);
     return;
   }
   updateBtn.style.removeProperty('--p');
   if (v && updateBtn.dataset.v !== v) {
     updateBtn.dataset.v = v;
     updateBtn.replaceChildren(icon('upload', { size: 14 }), h('span', { text: 'Update' }));
-    updateBtn.title = `Restart to update to Mizu ${v}`;
+    updateBtn.title = `Restart to update to Rhrome ${v}`;
   }
 }
 
@@ -923,7 +923,7 @@ function renderDownloads() {
     if (document.body.classList.contains('app-window') !== appWin) {
       document.body.classList.toggle('app-window', appWin);
       if (appWin && !document.getElementById('app-title')) {
-        document.getElementById('tabstrip').prepend(h('div', { id: 'app-title' }, h('img', { src: '/_/logo.svg', alt: '' }), h('span', { text: 'Mizu' })));
+        document.getElementById('tabstrip').prepend(h('div', { id: 'app-title' }, h('img', { src: '/_/logo.svg', alt: '' }), h('span', { text: 'Rhrome' })));
       }
       reportMetrics();
     }
@@ -955,15 +955,15 @@ function renderBookmarks() {
     const isFolder = b.kind === 'folder';
     const el = h('button', { class: 'bm', translate: 'no', title: isFolder ? b.title : `${b.title}\n${b.url}` }, icon(isFolder ? 'folder' : 'bookmark'), h('span', { text: b.title || b.url }));
     el.addEventListener('click', (e) => {
-      if (isFolder) mizu.send('open_url', { url: `mizu://bookmarks/#${b.id}`, disposition: 'current' });
-      else mizu.send('open_url', { url: b.url, disposition: e.ctrlKey ? 'background' : e.shiftKey ? 'new_window' : 'current' });
+      if (isFolder) rhrome.send('open_url', { url: `rhrome://bookmarks/#${b.id}`, disposition: 'current' });
+      else rhrome.send('open_url', { url: b.url, disposition: e.ctrlKey ? 'background' : e.shiftKey ? 'new_window' : 'current' });
     });
     el.addEventListener('auxclick', (e) => {
-      if (e.button === 1 && !isFolder) mizu.send('open_url', { url: b.url, disposition: 'background' });
+      if (e.button === 1 && !isFolder) rhrome.send('open_url', { url: b.url, disposition: 'background' });
     });
     el.addEventListener('contextmenu', (e) => {
       e.preventDefault();
-      mizu.send('show_flyout', { kind: 'bookmark_menu', anchor: { x: e.clientX, y: e.clientY, width: 1, height: 1 }, tab_id: b.id });
+      rhrome.send('show_flyout', { kind: 'bookmark_menu', anchor: { x: e.clientX, y: e.clientY, width: 1, height: 1 }, tab_id: b.id });
     });
     els.bookmarks.append(el);
   }
@@ -971,7 +971,7 @@ function renderBookmarks() {
     // Everything not on the bar lives in "Other bookmarks", at the far end like Chrome.
     els.bookmarks.append(h('div', { class: 'bm-spacer' }));
     const el = h('button', { class: 'bm bm-other', title: 'Other bookmarks' }, icon('folder'), h('span', { text: 'Other bookmarks' }));
-    el.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://bookmarks/#2', disposition: 'current' }));
+    el.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://bookmarks/#2', disposition: 'current' }));
     els.bookmarks.append(el);
   }
 }
@@ -1014,7 +1014,7 @@ function activateNow(id) {
   state = {
     ...state,
     active: id,
-    nav: { url, display: url.startsWith('mizu://newtab') ? '' : url, security, loading: t.loading, zoom: state.nav?.zoom, zoom_default: state.nav?.zoom_default },
+    nav: { url, display: url.startsWith('rhrome://newtab') ? '' : url, security, loading: t.loading, zoom: state.nav?.zoom, zoom_default: state.nav?.zoom_default },
   };
   render();
 }
@@ -1073,7 +1073,7 @@ function applySettings(s) {
 // ── Browser events ──────────────────────────────────────────
 // Many state updates can arrive per frame (loading, titles, favicons): render once per frame.
 let renderQueued = false;
-mizu.on('state', (m) => {
+rhrome.on('state', (m) => {
   state = m.state;
   if (renderQueued) return;
   renderQueued = true;
@@ -1082,31 +1082,31 @@ mizu.on('state', (m) => {
     render();
   });
 });
-mizu.on('favicon', (m) => {
+rhrome.on('favicon', (m) => {
   if (m.data) favicons.set(m.id, m.data);
   else favicons.delete(m.id);
   const el = tabEls.get(m.id);
   const t = state?.tabs.find((x) => x.id === m.id);
   if (el && t) fillTab(el, t);
 });
-mizu.on('suggestions', (m) => {
+rhrome.on('suggestions', (m) => {
   suggestions = m.items || [];
   selected = suggestions.length ? 0 : -1;
 });
-mizu.on('settings', (m) => applySettings(m.settings));
-mizu.on('focus_omnibox', () => {
+rhrome.on('settings', (m) => applySettings(m.settings));
+rhrome.on('focus_omnibox', () => {
   if (SIDEBAR) return;
   els.address.focus();
   els.address.select();
 });
-mizu.on('toast', (m) => !SIDEBAR && toast(m.message));
-mizu.on('focus_content', () => {
+rhrome.on('toast', (m) => !SIDEBAR && toast(m.message));
+rhrome.on('focus_content', () => {
   if (SIDEBAR) return;
   editing = false;
   els.address.blur();
   showUrl();
 });
-mizu.on('copy_text', (m) => {
+rhrome.on('copy_text', (m) => {
   if (SIDEBAR) return;
   navigator.clipboard.writeText(m.text).then(
     () => toast(`Copied: ${m.text}`),
@@ -1147,11 +1147,11 @@ const find = (() => {
   let open = false;
   function search() {
     clearTimeout(timer);
-    timer = setTimeout(() => mizu.send('find', { text: input.value, case_sensitive: caseSensitive }), 120);
+    timer = setTimeout(() => rhrome.send('find', { text: input.value, case_sensitive: caseSensitive }), 120);
   }
   function step(forward) {
     if (!input.value) return;
-    mizu.send('find_next', { forward });
+    rhrome.send('find_next', { forward });
   }
   function show(stepDir) {
     if (!open) {
@@ -1181,7 +1181,7 @@ const find = (() => {
     count.textContent = '';
     bar.classList.remove('none');
     reportMetrics();
-    mizu.send('find_close');
+    rhrome.send('find_close');
   }
   input.addEventListener('input', search);
   input.addEventListener('keydown', (e) => {
@@ -1193,8 +1193,8 @@ const find = (() => {
       hide();
     }
   });
-  mizu.on('find_show', (m) => !SIDEBAR && show(m.step));
-  mizu.on('find_result', (m) => {
+  rhrome.on('find_show', (m) => !SIDEBAR && show(m.step));
+  rhrome.on('find_result', (m) => {
     if (!open) return;
     const none = !!input.value && m.count === 0;
     bar.classList.toggle('none', none);
@@ -1202,7 +1202,7 @@ const find = (() => {
   });
   return { hide, get open() { return open; } };
 })();
-mizu.on('download_started', () => !SIDEBAR && flyout('downloads', els.downloads));
+rhrome.on('download_started', () => !SIDEBAR && flyout('downloads', els.downloads));
 
 window.addEventListener('keydown', (e) => {
   // Keep browser shortcuts inside the chrome from triggering page-like behaviour.
@@ -1212,7 +1212,7 @@ document.addEventListener('contextmenu', (e) => {
   if (e.target !== els.address) e.preventDefault();
 });
 
-mizu.request('ready').then((info) => {
+rhrome.request('ready').then((info) => {
   applySettings(info.settings);
   if (info.private) document.documentElement.dataset.private = '';
 });

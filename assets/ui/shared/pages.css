@@ -1,4 +1,4 @@
-/* Shared layout for mizu:// pages. */
+/* Shared layout for rhrome:// pages. */
 
 html {
   background: var(--frame);
@@ -2531,7 +2531,7 @@ body[data-ntbg='image'] .nt-stats {
   margin: 0;
 }
 
-/* ── Welcome tour: the "current" of About Mizu as a living background ───── */
+/* ── Welcome tour: the "current" of About Rhrome as a living background ───── */
 .p-welcome {
   /* Always the deep violet night of the hero, whatever the theme. */
   --ink: #f4eeff;

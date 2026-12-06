@@ -1,8 +1,8 @@
-/* Mizu design system — tokens shared by the browser chrome, flyouts and internal pages.
+/* Rhrome design system — tokens shared by the browser chrome, flyouts and internal pages.
  *
  * Theme attributes on <html>:
  *   data-theme="light|dark"      resolved by theme.js (System → OS setting)
- *   data-palette="mizu|washi|matcha|sumi|sakura|fuji|umi|kohaku|yoru"
+ *   data-palette="rhrome|washi|matcha|sumi|sakura|fuji|umi|kohaku|yoru"
  *   data-density="compact|comfortable|spacious"
  *   data-style="soft|crisp"
  *   data-motion="on|off"
@@ -100,7 +100,7 @@
 
 /* ── Palettes: light ─────────────────────────────────────────── */
 :root,
-[data-palette="mizu"] {
+[data-palette="rhrome"] {
   --frame-0: #e9eff5;
   --surface: #ffffff;
   --surface-2: #f3f6f9;
@@ -150,7 +150,7 @@
 
 /* ── Palettes: dark ──────────────────────────────────────────── */
 [data-theme="dark"],
-[data-theme="dark"][data-palette="mizu"] {
+[data-theme="dark"][data-palette="rhrome"] {
   --frame-0: #141a22;
   --surface: #1d242e;
   --surface-2: #232b36;

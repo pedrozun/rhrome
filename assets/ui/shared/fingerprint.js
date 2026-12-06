@@ -1,4 +1,4 @@
-// Mizu fingerprinting defence. Standard: gives high-entropy APIs protective values — a little
+// Rhrome fingerprinting defence. Standard: gives high-entropy APIs protective values — a little
 // noise in canvas, WebGL and audio readback, rounded hardware numbers, no battery or local
 // fonts API, fewer devices and voices before permission, and reduced user-agent hints.
 // Strict also gives every site the same generic graphics card, a common screen size with no
@@ -6,21 +6,21 @@
 // Noise depends on a key per site and session: one site always sees the same values during a
 // session, two sites see different ones, and nothing is stable across restarts.
 // With `report`, every script that reads these APIs is noted (script address and kind of
-// API, nothing else) and sent to Mizu for the Shield panel; frames pass theirs to the top page.
-// Mizu injects this into web pages (`mizuFingerprintProtect(window, key, {strict, report})`);
-// the check page mizu://fingerprint applies it to blank frames to show the difference.
+// API, nothing else) and sent to Rhrome for the Shield panel; frames pass theirs to the top page.
+// Rhrome injects this into web pages (`rhromeFingerprintProtect(window, key, {strict, report})`);
+// the check page rhrome://fingerprint applies it to blank frames to show the difference.
 'use strict';
 
-function mizuFingerprintProtect(win, seed, opts) {
-  if (!win || win.__mizuFp) return;
+function rhromeFingerprintProtect(win, seed, opts) {
+  if (!win || win.__rhromeFp) return;
   try {
-    Object.defineProperty(win, '__mizuFp', { value: true });
+    Object.defineProperty(win, '__rhromeFp', { value: true });
   } catch {
     return;
   }
   const key = (Number(seed) >>> 0) || 1;
   const strict = !!(opts && opts.strict);
-  const note = opts && opts.report ? mizuFingerprintReporter(win) : () => {};
+  const note = opts && opts.report ? rhromeFingerprintReporter(win) : () => {};
   // A small, fast hash: the same inputs always give the same noise.
   const mix = (a, b) => {
     let h = (a ^ Math.imul(b | 0, 0x9e3779b1)) >>> 0;
@@ -293,8 +293,8 @@ function mizuFingerprintProtect(win, seed, opts) {
 }
 
 // Notes which scripts read fingerprintable APIs. Each kind of API is attributed for its first
-// calls only (reading the call stack is not free); new script/API pairs go to Mizu in batches.
-function mizuFingerprintReporter(win) {
+// calls only (reading the call stack is not free); new script/API pairs go to Rhrome in batches.
+function rhromeFingerprintReporter(win) {
   const URL_RE = /(https?:\/\/[^\s()]+?):\d+:\d+/g;
   let self = '';
   const scriptOf = (stack) => {
@@ -312,13 +312,13 @@ function mizuFingerprintReporter(win) {
   const post = wv ? wv.postMessage.bind(wv) : null;
   const send = (items) => {
     try {
-      if (post) post({ mizu_fp: { items } });
-      else win.top.postMessage({ __mizuFpReport: items }, '*');
+      if (post) post({ rhrome_fp: { items } });
+      else win.top.postMessage({ __rhromeFpReport: items }, '*');
     } catch {}
   };
   if (post) {
     win.addEventListener('message', (e) => {
-      const r = e.data && e.data.__mizuFpReport;
+      const r = e.data && e.data.__rhromeFpReport;
       if (Array.isArray(r) && e.source !== win) send(r.slice(0, 100));
     });
   }

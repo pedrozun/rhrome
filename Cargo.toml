@@ -1,27 +1,27 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
-default-members = ["crates/mizu-browser"]
+default-members = ["crates/rhrome-browser"]
 
 [workspace.package]
 version = "0.4.2"
 edition = "2024"
 rust-version = "1.85"
-authors = ["Onibi Lab"]
+authors = ["Rhrome contributors", "Onibi Lab (original Mizu authors)"]
 license = "MPL-2.0"
-repository = "https://github.com/onibi-lab/mizu"
+repository = "https://github.com/CHANGE_ME/rhrome"
 
 [workspace.dependencies]
-mizu-core = { path = "crates/mizu-core" }
-mizu-storage = { path = "crates/mizu-storage" }
-mizu-settings = { path = "crates/mizu-settings" }
-mizu-privacy = { path = "crates/mizu-privacy" }
-mizu-tabs = { path = "crates/mizu-tabs" }
-mizu-media = { path = "crates/mizu-media" }
-mizu-ui = { path = "crates/mizu-ui" }
-mizu-engine = { path = "crates/mizu-engine" }
-mizu-userscripts = { path = "crates/mizu-userscripts" }
-mizu-update = { path = "crates/mizu-update" }
+rhrome-core = { path = "crates/rhrome-core" }
+rhrome-storage = { path = "crates/rhrome-storage" }
+rhrome-settings = { path = "crates/rhrome-settings" }
+rhrome-privacy = { path = "crates/rhrome-privacy" }
+rhrome-tabs = { path = "crates/rhrome-tabs" }
+rhrome-media = { path = "crates/rhrome-media" }
+rhrome-ui = { path = "crates/rhrome-ui" }
+rhrome-engine = { path = "crates/rhrome-engine" }
+rhrome-userscripts = { path = "crates/rhrome-userscripts" }
+rhrome-update = { path = "crates/rhrome-update" }
 
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

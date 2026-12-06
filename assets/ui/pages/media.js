@@ -75,12 +75,12 @@ async function render() {
   main.replaceChildren(h('div', { class: 'page', style: { maxWidth: '1100px' } }, pageHead('Media diagnostics'), status));
   let system = null;
   try {
-    system = await mizu.request('media_probe');
+    system = await rhrome.request('media_probe');
   } catch (e) {
     status.textContent = `System probe failed: ${e.message}`;
   }
   const page = h('div', { class: 'page', style: { maxWidth: '1100px' } }, pageHead('Media diagnostics'));
-  page.append(h('p', { class: 'muted', text: 'Playback is handled by the Chromium media stack in the engine. "Files" and "Streaming" are what websites can actually use; "System decoders" are Windows Media Foundation decoders the engine can use for hardware acceleration (and for HEVC, which needs a GPU decoder plus the HEVC Video Extensions from the Microsoft Store). Mizu does not bundle any codecs.' }));
+  page.append(h('p', { class: 'muted', text: 'Playback is handled by the Chromium media stack in the engine. "Files" and "Streaming" are what websites can actually use; "System decoders" are Windows Media Foundation decoders the engine can use for hardware acceleration (and for HEVC, which needs a GPU decoder plus the HEVC Video Extensions from the Microsoft Store). Rhrome does not bundle any codecs.' }));
   if (system && system.gpus && system.gpus.length) {
     page.append(h('section', { class: 'card' }, h('h2', { text: 'Graphics' }), ...system.gpus.map((g) => h('div', { class: 'setting' }, h('div', { class: 'txt' }, h('div', { class: 't', text: g.name })), h('span', { class: 'muted', text: g.dedicated_video_memory_mb ? `${g.dedicated_video_memory_mb} MB video memory` : 'Integrated' })))));
   }

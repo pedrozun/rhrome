@@ -27,9 +27,9 @@ function row(e) {
     h('div', { class: 'acts' }, del));
   r.querySelector('a').addEventListener('click', (ev) => {
     ev.preventDefault();
-    mizu.send('open_url', { url: e.url, disposition: ev.ctrlKey || ev.button === 1 ? 'background' : 'current' });
+    rhrome.send('open_url', { url: e.url, disposition: ev.ctrlKey || ev.button === 1 ? 'background' : 'current' });
   });
-  del.addEventListener('click', () => mizu.request('history_delete', { id: e.id }).then(() => r.remove()));
+  del.addEventListener('click', () => rhrome.request('history_delete', { id: e.id }).then(() => r.remove()));
   return r;
 }
 
@@ -44,7 +44,7 @@ async function load(reset) {
   if (exhausted) return;
   loading = true;
   try {
-    const entries = await mizu.request('history_query', { query, offset });
+    const entries = await rhrome.request('history_query', { query, offset });
     offset += entries.length;
     if (entries.length < 100) exhausted = true;
     for (const e of entries) {
@@ -71,7 +71,7 @@ function clearDialog() {
   const dlg = h('dialog', null, h('h3', { text: 'Clear history' }), h('div', { class: 'fields' }, h('label', null, 'Time range', sel)),
     h('p', { class: 'muted', text: 'Cookies, cache and other site data can be cleared in Settings → Privacy.' }),
     h('div', { class: 'actions' }, h('button', { class: 'btn', text: 'Cancel', onclick: () => dlg.close() }), h('button', { class: 'btn danger', text: 'Clear', onclick: () => {
-      mizu.request('history_clear', { range }).then((r) => {
+      rhrome.request('history_clear', { range }).then((r) => {
         showToast(`${r.removed} visit${r.removed === 1 ? '' : 's'} removed`);
         dlg.close();
         load(true);

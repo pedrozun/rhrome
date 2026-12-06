@@ -12,7 +12,7 @@ const theme = (() => {
     const root = document.documentElement;
     const dark = a.theme === 'dark' || (a.theme === 'system' && !!settings._dark) || (a.theme === undefined && !!settings._dark);
     root.dataset.theme = dark ? 'dark' : 'light';
-    root.dataset.palette = a.palette || 'mizu';
+    root.dataset.palette = a.palette || 'rhrome';
     root.dataset.density = a.density || 'comfortable';
     root.dataset.style = a.style || 'soft';
     root.dataset.motion = a.animations === false ? 'off' : 'on';
@@ -31,7 +31,7 @@ const theme = (() => {
     for (const fn of listeners) fn(settings);
   }
 
-  // Interface font: Mizu's standard, the Windows UI font, or an installed family.
+  // Interface font: Rhrome's standard, the Windows UI font, or an installed family.
   function applyFont(root, f) {
     if (!f) {
       root.style.removeProperty('--font');
@@ -67,8 +67,8 @@ const theme = (() => {
 
 // Internal pages: fetch settings once and follow later changes.
 function bootPage(onReady) {
-  mizu.on('settings', (m) => theme.apply(m.settings));
-  mizu
+  rhrome.on('settings', (m) => theme.apply(m.settings));
+  rhrome
     .request('ready')
     .then((info) => {
       theme.apply(info.settings, { private: info.private });

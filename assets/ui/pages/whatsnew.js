@@ -1,51 +1,51 @@
-// What's new: opens once after Mizu updates (Settings → General → Updates turns it off).
-// mizu://whatsnew/?from=0.3.4 shows everything since that version.
+// What's new: opens once after Rhrome updates (Settings → General → Updates turns it off).
+// rhrome://whatsnew/?from=0.3.4 shows everything since that version.
 'use strict';
 
 const main = document.getElementById('main');
-const REPO = 'https://github.com/senzukisu/mizu';
+const REPO = 'https://github.com/CHANGE_ME/rhrome';
 
-// Newest first. [icon, title, text, optional Mizu link]
+// Newest first. [icon, title, text, optional Rhrome link]
 const RELEASES = [
   { v: '0.4.2', name: 'Deep Water', items: [
     ['eye', 'Who is reading your fingerprint', 'The Shield panel now lists the scripts on a page that read your device details — and marks the ones that look like fingerprinting.'],
-    ['shield-check', 'Strict fingerprinting defence', 'Every site sees the same graphics card, a common screen size and the same hardware. For when standard is not enough.', 'mizu://settings/#privacy'],
-    ['zoom-in', 'Your zoom, kept', 'With a default zoom other than 100%, Ctrl+0 and the menu now return to it instead of 100%.', 'mizu://settings/#appearance'],
+    ['shield-check', 'Strict fingerprinting defence', 'Every site sees the same graphics card, a common screen size and the same hardware. For when standard is not enough.', 'rhrome://settings/#privacy'],
+    ['zoom-in', 'Your zoom, kept', 'With a default zoom other than 100%, Ctrl+0 and the menu now return to it instead of 100%.', 'rhrome://settings/#appearance'],
     ['search', 'Calmer suggestions', 'Address bar suggestions no longer replay their animation on every key you press.'],
   ] },
   { v: '0.4.1', name: 'Deep Water', items: [
-    ['shield-check', 'Fingerprinting defence', 'Sites can recognise your browser without cookies. Mizu now gives every site slightly different canvas, audio and hardware values, so your visits cannot be linked — on by default.', 'mizu://settings/#privacy'],
-    ['eye', 'See what sites see', 'A new page shows what websites can read about this PC, with and without the defence.', 'mizu://fingerprint/'],
+    ['shield-check', 'Fingerprinting defence', 'Sites can recognise your browser without cookies. Rhrome now gives every site slightly different canvas, audio and hardware values, so your visits cannot be linked — on by default.', 'rhrome://settings/#privacy'],
+    ['eye', 'See what sites see', 'A new page shows what websites can read about this PC, with and without the defence.', 'rhrome://fingerprint/'],
     ['lock', 'Per-site switch', 'If a site misbehaves, turn the defence off just for it from the lock icon.'],
   ] },
   { v: '0.4.0', name: 'Deep Water', items: [
-    ['lock', 'HTTPS-First', 'Mizu opens the secure version of a site when you go to an http address. If a site has none, it asks before loading it without encryption — and can remember your answer.', 'mizu://settings/#privacy'],
-    ['shield', 'A new Shield dashboard', 'How much was blocked today and this month, a 30-day timeline, and the sites where Shield stopped the most. Kept on this PC only.', 'mizu://shield/'],
-    ['menu', 'New menus', 'The ⋮ menu has big buttons for what you open most, and right-click menus on pages now look like the rest of Mizu.'],
-    ['upload', 'Updates you can watch', 'Settings and the toolbar show the new version downloading, with a progress bar.', 'mizu://settings/#general'],
+    ['lock', 'HTTPS-First', 'Rhrome opens the secure version of a site when you go to an http address. If a site has none, it asks before loading it without encryption — and can remember your answer.', 'rhrome://settings/#privacy'],
+    ['shield', 'A new Shield dashboard', 'How much was blocked today and this month, a 30-day timeline, and the sites where Shield stopped the most. Kept on this PC only.', 'rhrome://shield/'],
+    ['menu', 'New menus', 'The ⋮ menu has big buttons for what you open most, and right-click menus on pages now look like the rest of Rhrome.'],
+    ['upload', 'Updates you can watch', 'Settings and the toolbar show the new version downloading, with a progress bar.', 'rhrome://settings/#general'],
     ['sparkle', 'The start of 0.4', 'Next in this series: fingerprinting defence and encrypted backups.'],
   ] },
   { v: '0.3.6', name: 'Prism', items: [
-    ['sparkle', 'What’s new, after every update', 'This page opens once after Mizu updates, in the language you use Mizu in. Turn it off below, in Settings or in the welcome tour.', 'mizu://settings/#general'],
-    ['download', 'Downloads open in Mizu', 'Click a finished PDF, picture, video or song to open it in a new tab. Other files still open in their Windows app.', 'mizu://settings/#downloads'],
-    ['sun', 'Sites follow your theme', 'Light theme, light sites; dark theme, dark sites. Pages without a background of their own stay readable, and the experimental dark mode for every site only works with the dark theme.', 'mizu://settings/#appearance'],
-    ['reload', 'Restart that always comes back', 'Restarting Mizu to apply a setting now waits for the engine to close, and tries once more by itself if it has to.'],
+    ['sparkle', 'What’s new, after every update', 'This page opens once after Rhrome updates, in the language you use Rhrome in. Turn it off below, in Settings or in the welcome tour.', 'rhrome://settings/#general'],
+    ['download', 'Downloads open in Rhrome', 'Click a finished PDF, picture, video or song to open it in a new tab. Other files still open in their Windows app.', 'rhrome://settings/#downloads'],
+    ['sun', 'Sites follow your theme', 'Light theme, light sites; dark theme, dark sites. Pages without a background of their own stay readable, and the experimental dark mode for every site only works with the dark theme.', 'rhrome://settings/#appearance'],
+    ['reload', 'Restart that always comes back', 'Restarting Rhrome to apply a setting now waits for the engine to close, and tries once more by itself if it has to.'],
     ['gauge', 'Ready for 0.4', 'The next big step — HTTPS-First, fingerprinting defence and encrypted backups — is planned step by step in the roadmap.'],
   ] },
   { v: '0.3.5', items: [
-    ['upload', 'Updates that undo themselves', 'If a new version doesn’t start, Mizu goes back to the previous one and tells you. A beta channel gets versions earlier.', 'mizu://settings/#general'],
-    ['gauge', 'Faster loading', 'Mizu connects to a site while you type its address, loads pinned tabs in the background, and the loading bar shows real progress.', 'mizu://settings/#performance'],
-    ['sliders', 'Clearer settings', 'Grouped into Browser, Protection and More, with Shield, Privacy and Passwords on their own pages.', 'mizu://settings/'],
-    ['sparkle', 'Experimental', 'Dark mode for every site, thin scrollbars, parallel downloading and more to try.', 'mizu://settings/#labs'],
+    ['upload', 'Updates that undo themselves', 'If a new version doesn’t start, Rhrome goes back to the previous one and tells you. A beta channel gets versions earlier.', 'rhrome://settings/#general'],
+    ['gauge', 'Faster loading', 'Rhrome connects to a site while you type its address, loads pinned tabs in the background, and the loading bar shows real progress.', 'rhrome://settings/#performance'],
+    ['sliders', 'Clearer settings', 'Grouped into Browser, Protection and More, with Shield, Privacy and Passwords on their own pages.', 'rhrome://settings/'],
+    ['sparkle', 'Experimental', 'Dark mode for every site, thin scrollbars, parallel downloading and more to try.', 'rhrome://settings/#labs'],
   ] },
   { v: '0.3.4', items: [
-    ['shield', 'Shield hides more', 'Generic and procedural filters remove ad blocks everywhere, even ones a page adds later.', 'mizu://settings/#shield'],
-    ['media', 'Open in your media player', 'Right-click a video → Open in VLC, mpv, PotPlayer or MPC.', 'mizu://settings/#media'],
+    ['shield', 'Shield hides more', 'Generic and procedural filters remove ad blocks everywhere, even ones a page adds later.', 'rhrome://settings/#shield'],
+    ['media', 'Open in your media player', 'Right-click a video → Open in VLC, mpv, PotPlayer or MPC.', 'rhrome://settings/#media'],
   ] },
   { v: '0.3.3', items: [
-    ['tabs', 'Tree tabs', 'With side tabs, a tab opened from a page sits under it. Fold a branch with its arrow.', 'mizu://settings/#tabs'],
+    ['tabs', 'Tree tabs', 'With side tabs, a tab opened from a page sits under it. Fold a branch with its arrow.', 'rhrome://settings/#tabs'],
     ['folder', 'Folders on the new tab page', 'Drop one tile on another to make a folder.'],
-    ['zoom-in', 'Zoom per site', 'Mizu remembers the zoom you choose on each site.'],
+    ['zoom-in', 'Zoom per site', 'Rhrome remembers the zoom you choose on each site.'],
   ] },
   { v: '0.3.2', items: [
     ['sparkle', 'Spaces', 'Separate sets of tabs — work, music, study — each with its own colour and icon.'],
@@ -53,10 +53,10 @@ const RELEASES = [
   ] },
   { v: '0.3.1', items: [
     ['lock', 'Site settings', 'The lock icon opens a page per site: Shield, cookies, Keep me signed in, permissions.'],
-    ['cookie', 'Cookie cleanup', 'Forget sites you haven’t visited for a while.', 'mizu://settings/#privacy'],
+    ['cookie', 'Cookie cleanup', 'Forget sites you haven’t visited for a while.', 'rhrome://settings/#privacy'],
   ] },
   { v: '0.3.0', name: 'Currents', items: [
-    ['import', 'Import from your old browser', 'Bookmarks, history and search engines from Chrome, Edge, Firefox and others.', 'mizu://import/'],
+    ['import', 'Import from your old browser', 'Bookmarks, history and search engines from Chrome, Edge, Firefox and others.', 'rhrome://import/'],
     ['folder', 'Tab groups and quick actions', 'Name and colour groups of tabs; type > in the address bar for quick actions.'],
   ] },
 ];
@@ -72,7 +72,7 @@ function older(a, b) {
 }
 
 function openPage(url) {
-  if (url) mizu.send('open_url', { url, disposition: 'current' });
+  if (url) rhrome.send('open_url', { url, disposition: 'current' });
 }
 
 function itemCard([ic, title, text, url]) {
@@ -133,19 +133,19 @@ function render(settings, version) {
   const g = settings.general;
   const toggle = switchInput(g.whats_new !== false, (v) => {
     g.whats_new = v;
-    mizu.request('set_settings', { settings }).then(() => showToast(v ? 'You’ll see this page after updates' : 'This page won’t open after updates')).catch((e) => showToast(e.message));
+    rhrome.request('set_settings', { settings }).then(() => showToast(v ? 'You’ll see this page after updates' : 'This page won’t open after updates')).catch((e) => showToast(e.message));
   }, { label: 'Show after every update' });
 
   const all = h('button', { class: 'btn' }, icon('file'), h('span', { text: 'Every change, in detail' }));
-  all.addEventListener('click', () => mizu.send('open_url', { url: changelog, disposition: 'new_tab' }));
+  all.addEventListener('click', () => rhrome.send('open_url', { url: changelog, disposition: 'new_tab' }));
   const done = h('button', { class: 'btn primary', text: 'Start browsing' });
-  done.addEventListener('click', () => openPage('mizu://newtab/'));
+  done.addEventListener('click', () => openPage('rhrome://newtab/'));
 
   main.replaceChildren(
     h('section', { class: 'wn-hero' },
       prismCanvas({ fps: 60 }),
       h('div', { class: 'wn-hero-text' },
-        h('div', { class: 'wn-kicker', translate: 'no', text: `Mizu ${current.v}${current.name ? ` · ${current.name}` : ''}` }),
+        h('div', { class: 'wn-kicker', translate: 'no', text: `Rhrome ${current.v}${current.name ? ` · ${current.name}` : ''}` }),
         h('h1', { text: 'What’s new' }),
         h('p', { text: from ? i18n.tr(`Since ${from}, here is what changed.`) : 'Here is what this update brings.' }))),
     h('div', { class: 'page wn' },
@@ -159,9 +159,9 @@ function render(settings, version) {
 }
 
 bootPage(() => {
-  Promise.all([mizu.request('get_settings'), mizu.request('update_state').catch(() => ({}))]).then(([p, u]) => {
+  Promise.all([rhrome.request('get_settings'), rhrome.request('update_state').catch(() => ({}))]).then(([p, u]) => {
     render(structuredClone(p.settings), u.version || RELEASES[0].v);
-    // mizu://whatsnew/#earlier opens at the earlier versions.
+    // rhrome://whatsnew/#earlier opens at the earlier versions.
     if (location.hash === '#earlier') requestAnimationFrame(() => document.querySelector('.wn-earlier')?.scrollIntoView({ block: 'start' }));
   });
 });

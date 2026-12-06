@@ -56,8 +56,8 @@ function searchForm() {
     if (!text) return;
     // A different engine than the default only applies to plain searches.
     const looksLikeUrl = /^[a-z][\w+.-]*:\/\//i.test(text) || (/^[^\s]+\.[a-z]{2,}(\/|$)/i.test(text) && !text.includes(' '));
-    if (engineId && engineId !== data.engine_id && !looksLikeUrl) mizu.send('open_url', { url: searchUrl(text), disposition: 'current' });
-    else mizu.send('navigate', { input: text });
+    if (engineId && engineId !== data.engine_id && !looksLikeUrl) rhrome.send('open_url', { url: searchUrl(text), disposition: 'current' });
+    else rhrome.send('navigate', { input: text });
   });
   setTimeout(() => input.focus(), 0);
   return form;
@@ -74,8 +74,8 @@ function tileDialog(tile, folder = null) {
       if (!/^[a-z][\w+.-]*:/i.test(u)) u = `https://${u}`;
       const name = title.value.trim() || hostOf(u) || u;
       try {
-        if (tile) await mizu.request('shortcut_update', { id: tile.id, title: name, url: u });
-        else await mizu.request('shortcut_add', { title: name, url: u, folder });
+        if (tile) await rhrome.request('shortcut_update', { id: tile.id, title: name, url: u });
+        else await rhrome.request('shortcut_add', { title: name, url: u, folder });
         dlg.close();
         load();
       } catch (e) {
@@ -88,7 +88,7 @@ function tileDialog(tile, folder = null) {
   setTimeout(() => (tile ? title : url).focus(), 30);
 }
 
-const DRAG = 'text/x-mizu-shortcut';
+const DRAG = 'text/x-rhrome-shortcut';
 const tileLabel = (s) => s.title || (s.host || hostOf(s.url) || s.url).replace(/^www\./, '');
 const act = (iconName, title, fn) => {
   const b = h('button', { class: 'nt-tile-act', title }, icon(iconName, { size: 13 }));
@@ -112,17 +112,17 @@ function linkTile(s, list, folder) {
   const a = h('a', { class: 'nt-tile', href: s.url, title: s.url, translate: 'no', draggable: 'true' }, letterAvatar(s.url, s.title), h('span', { text: tileLabel(s) }));
   a.addEventListener('click', (e) => {
     e.preventDefault();
-    mizu.send('open_url', { url: s.url, disposition: e.ctrlKey ? 'background' : 'current' });
+    rhrome.send('open_url', { url: s.url, disposition: e.ctrlKey ? 'background' : 'current' });
   });
   a.addEventListener('auxclick', (e) => {
     if (e.button === 1) {
       e.preventDefault();
-      mizu.send('open_url', { url: s.url, disposition: 'background' });
+      rhrome.send('open_url', { url: s.url, disposition: 'background' });
     }
   });
   const acts = [act('edit', 'Edit', () => tileDialog(s))];
-  if (folder != null) acts.push(act('export', 'Take out of the folder', () => mizu.request('shortcut_move', { id: s.id, index: 999, into: 0 }).then(load)));
-  acts.push(act('close', 'Remove', () => mizu.request('shortcut_delete', { id: s.id }).then(load)));
+  if (folder != null) acts.push(act('export', 'Take out of the folder', () => rhrome.request('shortcut_move', { id: s.id, index: 999, into: 0 }).then(load)));
+  acts.push(act('close', 'Remove', () => rhrome.request('shortcut_delete', { id: s.id }).then(load)));
   a.append(h('div', { class: 'nt-tile-acts' }, ...acts));
   dragTarget(a, s, list, folder);
   return a;
@@ -138,7 +138,7 @@ function folderTile(f, list) {
     openFolder(f.id);
   });
   a.append(h('div', { class: 'nt-tile-acts' },
-    act('close', 'Remove folder (keeps its shortcuts)', () => mizu.request('shortcut_delete', { id: f.id }).then(load))));
+    act('close', 'Remove folder (keeps its shortcuts)', () => rhrome.request('shortcut_delete', { id: f.id }).then(load))));
   dragTarget(a, f, list, null);
   return a;
 }
@@ -171,11 +171,11 @@ function dragTarget(a, s, list, folder) {
     const index = list.findIndex((x) => x.id === s.id);
     const merge = folder == null && dropZone(e, a) === 'merge' && !src.folder;
     if (merge && s.folder) {
-      mizu.request('shortcut_move', { id: src.id, index: 999, into: s.id }).then(load);
+      rhrome.request('shortcut_move', { id: src.id, index: 999, into: s.id }).then(load);
     } else if (merge) {
-      mizu.request('shortcut_folder', { id: src.id, onto: s.id, title: i18n.tr('Folder') }).then(load);
+      rhrome.request('shortcut_folder', { id: src.id, onto: s.id, title: i18n.tr('Folder') }).then(load);
     } else if (index >= 0) {
-      mizu.request('shortcut_move', { id: src.id, index, into: folder ?? 0 }).then(load);
+      rhrome.request('shortcut_move', { id: src.id, index, into: folder ?? 0 }).then(load);
     }
   });
 }
@@ -203,7 +203,7 @@ function openFolder(id) {
   let saveT = 0;
   name.addEventListener('input', () => {
     clearTimeout(saveT);
-    saveT = setTimeout(() => mizu.request('shortcut_update', { id, title: name.value.trim() || i18n.tr('Folder'), url: '' }).then(load), 400);
+    saveT = setTimeout(() => rhrome.request('shortcut_update', { id, title: name.value.trim() || i18n.tr('Folder'), url: '' }).then(load), 400);
   });
   name.addEventListener('keydown', (e) => e.key === 'Enter' && dlg.close());
   const refresh = () => {
@@ -247,7 +247,7 @@ function render() {
   if (isPrivate) {
     content.append(
       h('div', { class: 'nt-private' }, icon('private', { size: 44 }), h('h1', { text: 'Private window' }),
-        h('p', { text: "Mizu won't save your history, cookies, site data or form entries from this window. They are deleted when you close the last private window." }),
+        h('p', { text: "Rhrome won't save your history, cookies, site data or form entries from this window. They are deleted when you close the last private window." }),
         h('p', { class: 'small', text: 'Private browsing does not hide you from the sites you visit, your employer, school or internet provider. Downloads and bookmarks you create are kept.' })),
       searchForm(),
     );
@@ -260,9 +260,9 @@ function render() {
 
   if (data.crashed && data.restorable > 0) {
     const btn = h('button', { class: 'btn primary', text: `Restore ${data.restorable} tab${data.restorable === 1 ? '' : 's'}` });
-    const banner = h('div', { class: 'nt-banner' }, icon('warning', { size: 18 }), h('span', { text: "Mizu didn't shut down correctly." }), btn);
+    const banner = h('div', { class: 'nt-banner' }, icon('warning', { size: 18 }), h('span', { text: "Rhrome didn't shut down correctly." }), btn);
     btn.addEventListener('click', () => {
-      mizu.send('restore_session');
+      rhrome.send('restore_session');
       banner.remove();
     });
     content.append(banner);
@@ -277,10 +277,10 @@ function render() {
     content.append(h('div', { class: 'nt-widgets' }, data.recent ? recentWidget() : null, data.notes ? notesWidget() : null));
   }
   if (!isPrivate && data.engines && data.shield_stats !== false) {
-    const stats = h('a', { class: 'nt-stats', href: '#' }, icon('shield-check', { size: 16 }), h('span', { text: `${Number(data.blocked_lifetime || 0)} ads and trackers blocked by Mizu Shield` }));
+    const stats = h('a', { class: 'nt-stats', href: '#' }, icon('shield-check', { size: 16 }), h('span', { text: `${Number(data.blocked_lifetime || 0)} ads and trackers blocked by Rhrome Shield` }));
     stats.addEventListener('click', (e) => {
       e.preventDefault();
-      mizu.send('open_url', { url: 'mizu://shield/', disposition: 'current' });
+      rhrome.send('open_url', { url: 'rhrome://shield/', disposition: 'current' });
     });
     content.append(stats);
   }
@@ -296,7 +296,7 @@ function drawNowPlaying(items) {
   const m = (items || [])[0];
   npBox.hidden = !m;
   if (!m) return npBox.replaceChildren();
-  const send = (action) => mizu.request('media_control', { tab: m.tab, action });
+  const send = (action) => rhrome.request('media_control', { tab: m.tab, action });
   const btn = (ic, label, action, main) => {
     const b = h('button', { class: `nt-np-btn${main ? ' main' : ''}`, title: label }, icon(ic, { size: main ? 18 : 15 }));
     b.addEventListener('click', () => send(action));
@@ -312,7 +312,7 @@ function nowPlaying() {
   drawNowPlaying(data.media);
   return npBox;
 }
-mizu.on('media', (m) => {
+rhrome.on('media', (m) => {
   data.media = m.items;
   if (data.now_playing !== false) drawNowPlaying(m.items);
 });
@@ -325,7 +325,7 @@ function recentWidget() {
     const a = h('a', { href: c.url, class: 'nt-recent-row', title: c.url }, letterAvatar(c.url, c.title), h('span', { translate: 'no', text: c.title || hostOf(c.url) || c.url }));
     a.addEventListener('click', (e) => {
       e.preventDefault();
-      mizu.send('open_url', { url: c.url, disposition: e.ctrlKey ? 'background' : 'current' });
+      rhrome.send('open_url', { url: c.url, disposition: e.ctrlKey ? 'background' : 'current' });
     });
     list.append(a);
   }
@@ -333,7 +333,7 @@ function recentWidget() {
 }
 
 // Notes stay in this page's local storage, on this PC only.
-const NOTES_KEY = 'mizu.newtab.notes';
+const NOTES_KEY = 'rhrome.newtab.notes';
 function notesWidget() {
   const area = h('textarea', { class: 'nt-notes', placeholder: 'Write something down…', spellcheck: 'true' });
   area.value = store.get(NOTES_KEY) || '';
@@ -363,8 +363,8 @@ const BACKGROUNDS = [
   ['none', 'None'],
 ];
 // Your picture stays in this page's local storage (resized), never in settings files.
-const PIC_KEY = 'mizu.newtab.picture';
-const DIM_KEY = 'mizu.newtab.dim';
+const PIC_KEY = 'rhrome.newtab.picture';
+const DIM_KEY = 'rhrome.newtab.dim';
 const store = {
   get(k) {
     try {
@@ -430,7 +430,7 @@ function openCustomize() {
   };
   const save = () => {
     Object.assign(data, prefs);
-    mizu.request('newtab_prefs', prefs).then(render);
+    rhrome.request('newtab_prefs', prefs).then(render);
   };
   const choose = (id) => {
     prefs.background = id;
@@ -511,13 +511,13 @@ function openCustomize() {
     }, 400);
   });
   const theme = h('button', { class: 'btn ghost nt-theme-link' }, icon('sun', { size: 15 }), h('span', { text: 'Colours and theme' }));
-  theme.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://settings/#appearance', disposition: 'current' }));
+  theme.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://settings/#appearance', disposition: 'current' }));
   const done = h('button', { class: 'btn primary', text: 'Done', autofocus: true });
   const dlg = h('dialog', { class: 'nt-custom' },
     h('h3', { text: 'Customize new tab' }),
     h('div', { class: 'nt-sub', text: 'Background' }), swatches, dimRow,
     h('div', { class: 'nt-sub', text: 'Show on the page' }),
-    h('div', { class: 'nt-checks' }, check('Clock and greeting', 'clock'), check('Shortcut tiles', 'shortcuts'), check('Mizu Shield counter', 'shield_stats')),
+    h('div', { class: 'nt-checks' }, check('Clock and greeting', 'clock'), check('Shortcut tiles', 'shortcuts'), check('Rhrome Shield counter', 'shield_stats')),
     h('div', { class: 'nt-sub', text: 'Widgets' }),
     h('div', { class: 'nt-checks' }, check('Now playing', 'now_playing'), check('Recently closed', 'recent'), check('Notes', 'notes')),
     h('div', { class: 'nt-sub', text: 'Layout' }),
@@ -532,7 +532,7 @@ function openCustomize() {
 }
 
 function load() {
-  return mizu
+  return rhrome
     .request('newtab_data')
     .then((d) => {
       data = d || {};

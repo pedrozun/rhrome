@@ -21,7 +21,7 @@ function status(d) {
     case 'cancelled':
       return 'Cancelled';
     case 'interrupted':
-      return 'Interrupted — Mizu was closed during the download';
+      return 'Interrupted — Rhrome was closed during the download';
     default:
       return 'Failed';
   }
@@ -68,7 +68,7 @@ function render() {
     }
     const act = (name, title, action) => {
       const b = h('button', { class: 'btn ghost', title }, icon(name), h('span', { text: title }));
-      b.addEventListener('click', () => mizu.send('download_action', { id: d.id, action }));
+      b.addEventListener('click', () => rhrome.send('download_action', { id: d.id, action }));
       return b;
     };
     const acts = h('div', { class: 'dl-acts' });
@@ -78,7 +78,7 @@ function render() {
     if (['failed', 'cancelled', 'interrupted'].includes(d.state) || (d.state === 'completed' && !d.exists)) acts.append(act('reload', 'Retry', 'retry'));
     if (!['in_progress', 'paused'].includes(d.state)) {
       const rm = h('button', { class: 'icon-btn', title: 'Remove from list' }, icon('close'));
-      rm.addEventListener('click', () => mizu.send('download_action', { id: d.id, action: 'remove' }));
+      rm.addEventListener('click', () => rhrome.send('download_action', { id: d.id, action: 'remove' }));
       acts.append(rm);
     }
     const meta = h('div', { class: 'main' }, h('div', { class: 't', text: d.file || d.url, translate: 'no' }));
@@ -95,20 +95,20 @@ function render() {
 }
 
 const clear = h('button', { class: 'btn', text: 'Clear list' });
-clear.addEventListener('click', () => mizu.send('downloads_clear'));
+clear.addEventListener('click', () => rhrome.send('downloads_clear'));
 const openFolder = h('button', { class: 'btn' }, icon('folder'), h('span', { text: 'Open folder' }));
-openFolder.addEventListener('click', () => mizu.send('downloads_open_folder'));
+openFolder.addEventListener('click', () => rhrome.send('downloads_open_folder'));
 const summary = h('div', { class: 'dl-summary', hidden: true });
 main.append(h('div', { class: 'page' }, pageHead('Downloads', searchBox('Search downloads', (q) => {
   query = q;
   render();
 }), openFolder, clear), summary, list));
 
-mizu.on('downloads', (m) => {
+rhrome.on('downloads', (m) => {
   items = m.items || [];
   render();
 });
-bootPage(() => mizu.request('downloads_get').then((d) => {
+bootPage(() => rhrome.request('downloads_get').then((d) => {
   items = d || [];
   render();
 }));

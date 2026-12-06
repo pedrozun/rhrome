@@ -1,5 +1,5 @@
-// Welcome to Mizu: shown once on first run and after updating to a new major version.
-// A short tour, how Mizu should look, default browser, import. Every step can be skipped
+// Welcome to Rhrome: shown once on first run and after updating to a new major version.
+// A short tour, how Rhrome should look, default browser, import. Every step can be skipped
 // and everything here is also in Settings.
 'use strict';
 
@@ -12,7 +12,7 @@ let sources = null;
 const STEPS = ['Welcome', 'Your style', 'Default browser', 'Your data', 'Ready'];
 
 const BENEFITS = [
-  ['shield-check', 'Ads and trackers blocked', 'Mizu Shield works out of the box, with uBlock Origin–style lists.'],
+  ['shield-check', 'Ads and trackers blocked', 'Rhrome Shield works out of the box, with uBlock Origin–style lists.'],
   ['cookie', 'Privacy by default', 'Third-party cookies blocked, no telemetry, everything stays on this PC.'],
   ['music', 'Music and video hub', 'Control what plays in any tab, with a volume per site.'],
   ['tabs', 'Tabs your way', 'On top or in a sidebar, with pinned sites and a find bar.'],
@@ -21,7 +21,7 @@ const BENEFITS = [
 ];
 
 function save() {
-  return mizu.request('set_settings', { settings: s }).catch(() => {});
+  return rhrome.request('set_settings', { settings: s }).catch(() => {});
 }
 
 function dots() {
@@ -69,8 +69,8 @@ function screen() {
       return [
         langSwitch(),
         h('div', { class: 'wl-hero' },
-          h('div', { class: 'wl-name' }, h('img', { src: '/_/logo.svg', alt: '' }), h('span', { class: 'wl-word', text: 'Mizu' }), h('span', { class: 'wl-kanji', text: '水' })),
-          h('h1', { text: 'Welcome to Mizu' }),
+          h('div', { class: 'wl-name' }, h('img', { src: '/_/logo.svg', alt: '' }), h('span', { class: 'wl-word', text: 'Rhrome' })),
+          h('h1', { text: 'Welcome to Rhrome' }),
           h('div', { class: 'wl-motto', text: 'Go with the current.' }),
           h('p', { text: 'A calm, fast browser that keeps your data to yourself. Here is what it does, then a few quick choices.' })),
         h('div', { class: 'wl-grid' }, ...BENEFITS.map(([ic, t, d]) => h('div', { class: 'wl-card' }, h('div', { class: 'wl-ic' }, icon(ic, { size: 20 })), h('div', { class: 't', text: t }), h('div', { class: 'd', text: d })))),
@@ -79,7 +79,7 @@ function screen() {
     case 1: {
       const a = s.appearance;
       return [
-        h('h2', { text: 'How should Mizu look?' }),
+        h('h2', { text: 'How should Rhrome look?' }),
         h('p', { class: 'wl-sub', text: 'You can change all of this later in Settings → Appearance.' }),
         h('div', { class: 'wl-label', text: 'Theme' }),
         choice([['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'Like Windows', 'window']], a.theme, (v) => {
@@ -97,14 +97,14 @@ function screen() {
       ];
     }
     case 2: {
-      const status = info.default ? h('div', { class: 'wl-ok' }, icon('check', { size: 18 }), h('span', { text: 'Mizu is your default browser.' })) : null;
-      const make = h('button', { class: 'btn primary wl-big' }, icon('globe', { size: 18 }), h('span', { text: 'Make Mizu the default browser' }));
+      const status = info.default ? h('div', { class: 'wl-ok' }, icon('check', { size: 18 }), h('span', { text: 'Rhrome is your default browser.' })) : null;
+      const make = h('button', { class: 'btn primary wl-big' }, icon('globe', { size: 18 }), h('span', { text: 'Make Rhrome the default browser' }));
       make.addEventListener('click', () => {
-        mizu.request('make_default_browser').then(() => setTimeout(refreshDefault, 4000));
+        rhrome.request('make_default_browser').then(() => setTimeout(refreshDefault, 4000));
       });
       return [
-        h('h2', { text: 'Use Mizu for every link?' }),
-        h('p', { class: 'wl-sub', text: 'Links from other apps (mail, messengers, documents) will open in Mizu. Windows asks you to confirm in its own settings.' }),
+        h('h2', { text: 'Use Rhrome for every link?' }),
+        h('p', { class: 'wl-sub', text: 'Links from other apps (mail, messengers, documents) will open in Rhrome. Windows asks you to confirm in its own settings.' }),
         status || h('div', { class: 'wl-center' }, make),
         h('p', { class: 'wl-later' }, icon('info', { size: 14 }), h('span', { text: 'You can do this any time in Settings → General → Default browser.' })),
         nav('Next', () => go(3), { skip: info.default ? null : 'Not now' }),
@@ -123,7 +123,7 @@ function screen() {
             btn.disabled = true;
             btn.textContent = i18n.tr('Importing…');
             try {
-              const r = await mizu.request('import_run', { id: src.id, bookmarks: true, history: true, engines: true, to_bar: false, bar_name: i18n.tr('Bookmarks bar') });
+              const r = await rhrome.request('import_run', { id: src.id, bookmarks: true, history: true, engines: true, to_bar: true, bar_name: i18n.tr('Bookmarks bar') });
               btn.replaceWith(h('span', { class: 'wl-done-chip' }, icon('check', { size: 14 }), h('span', { text: `${r.bookmarks + r.history} items` })));
             } catch (e) {
               btn.disabled = false;
@@ -135,7 +135,7 @@ function screen() {
       };
       fill();
       if (sources === null) {
-        mizu.request('import_sources').then((l) => {
+        rhrome.request('import_sources').then((l) => {
           sources = l || [];
           fill();
         });
@@ -150,7 +150,7 @@ function screen() {
     }
     default:
       return [
-        h('div', { class: 'wl-hero' }, h('div', { class: 'wl-check' }, icon('check', { size: 34 })), h('h1', { text: 'All set' }), h('p', { text: 'Enjoy Mizu. Press Ctrl+T for a new tab, Ctrl+F to find on a page, and look for the music button while something plays.' })),
+        h('div', { class: 'wl-hero' }, h('div', { class: 'wl-check' }, icon('check', { size: 34 })), h('h1', { text: 'All set' }), h('p', { text: 'Enjoy Rhrome. Press Ctrl+T for a new tab, Ctrl+F to find on a page, and look for the music button while something plays.' })),
         h('label', { class: 'wl-opt' }, switchInput(s.general.whats_new !== false, (v) => {
           s.general.whats_new = v;
           save();
@@ -194,7 +194,7 @@ function accentRow(a) {
 }
 
 function refreshDefault() {
-  return mizu.request('default_browser_status').then((r) => {
+  return rhrome.request('default_browser_status').then((r) => {
     info = r || info;
     if (step === 2) render();
   });
@@ -202,7 +202,7 @@ function refreshDefault() {
 
 // The tour has its own window: finishing closes it (the browser window is already open).
 function finish() {
-  mizu.request('welcome_done');
+  rhrome.request('welcome_done');
 }
 
 function go(n) {
@@ -223,9 +223,9 @@ function render() {
 }
 
 bootPage(() => {
-  mizu.request('get_settings').then((p) => {
+  rhrome.request('get_settings').then((p) => {
     s = structuredClone(p.settings);
-    // mizu://welcome/#3 opens a given step (links from Settings, checks).
+    // rhrome://welcome/#3 opens a given step (links from Settings, checks).
     const n = Number(location.hash.slice(1));
     if (n > 0) step = Math.min(STEPS.length - 1, n);
     refreshDefault();

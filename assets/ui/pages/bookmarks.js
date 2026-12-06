@@ -22,7 +22,7 @@ const childrenOf = (id) => all.filter((b) => b.parent_id === id).sort((a, b) => 
 const byId = (id) => all.find((b) => b.id === id);
 
 async function reload() {
-  all = await mizu.request('bookmarks_get');
+  all = await rhrome.request('bookmarks_get');
   if (!byId(folder)) folder = 1;
   render();
 }
@@ -36,11 +36,11 @@ function editDialog(b) {
     h('div', { class: 'actions' }, h('button', { class: 'btn', text: 'Cancel', onclick: () => dlg.close() }), h('button', { class: 'btn primary', text: 'Save', onclick: async () => {
       try {
         const name = title.value.trim() || (isFolder ? 'New folder' : url.value.trim());
-        if (b.id) await mizu.request('bookmark_update', { id: b.id, title: name, url: isFolder ? null : url.value.trim() });
-        else if (isFolder) await mizu.request('bookmark_add_folder', { parent: folder, title: name });
+        if (b.id) await rhrome.request('bookmark_update', { id: b.id, title: name, url: isFolder ? null : url.value.trim() });
+        else if (isFolder) await rhrome.request('bookmark_add_folder', { parent: folder, title: name });
         else {
-          if (!/^(https?|file|mizu):/i.test(url.value.trim())) throw new Error('Enter a full address, e.g. https://example.com');
-          await mizu.request('bookmark_add', { parent: folder, title: name, url: url.value.trim() });
+          if (!/^(https?|file|rhrome):/i.test(url.value.trim())) throw new Error('Enter a full address, e.g. https://example.com');
+          await rhrome.request('bookmark_add', { parent: folder, title: name, url: url.value.trim() });
         }
         dlg.close();
         reload();
@@ -68,8 +68,8 @@ function renderTree() {
       btn.addEventListener('dragover', (e) => e.preventDefault());
       btn.addEventListener('drop', (e) => {
         e.preventDefault();
-        const id = Number(e.dataTransfer.getData('text/mizu-bookmark'));
-        if (id && id !== f.id) mizu.request('bookmark_move', { id, parent: f.id, index: 1e6 }).then(reload).catch((err) => showToast(err.message));
+        const id = Number(e.dataTransfer.getData('text/rhrome-bookmark'));
+        if (id && id !== f.id) rhrome.request('bookmark_move', { id, parent: f.id, index: 1e6 }).then(reload).catch((err) => showToast(err.message));
       });
       tree.append(btn);
       walk(f.id, depth + 1);
@@ -86,8 +86,8 @@ function renderTree() {
     btn.addEventListener('dragover', (e) => e.preventDefault());
     btn.addEventListener('drop', (e) => {
       e.preventDefault();
-      const id = Number(e.dataTransfer.getData('text/mizu-bookmark'));
-      if (id) mizu.request('bookmark_move', { id, parent: root.id, index: 1e6 }).then(reload);
+      const id = Number(e.dataTransfer.getData('text/rhrome-bookmark'));
+      if (id) rhrome.request('bookmark_move', { id, parent: root.id, index: 1e6 }).then(reload);
     });
     tree.append(btn);
     walk(root.id, 1);
@@ -106,21 +106,21 @@ function itemRow(b, index) {
     if (isFolder) {
       folder = b.id;
       render();
-    } else mizu.send('open_url', { url: b.url, disposition: 'current' });
+    } else rhrome.send('open_url', { url: b.url, disposition: 'current' });
   });
   r.querySelector('.main').addEventListener('click', (e) => {
     if (isFolder) {
       folder = b.id;
       render();
-    } else mizu.send('open_url', { url: b.url, disposition: e.ctrlKey ? 'background' : 'current' });
+    } else rhrome.send('open_url', { url: b.url, disposition: e.ctrlKey ? 'background' : 'current' });
   });
   edit.addEventListener('click', () => editDialog(b));
   del.addEventListener('click', () => {
     if (isFolder && childrenOf(b.id).length && !confirm(`Delete "${b.title}" and everything in it?`)) return;
-    mizu.request('bookmark_delete', { id: b.id }).then(reload);
+    rhrome.request('bookmark_delete', { id: b.id }).then(reload);
   });
   r.addEventListener('dragstart', (e) => {
-    e.dataTransfer.setData('text/mizu-bookmark', String(b.id));
+    e.dataTransfer.setData('text/rhrome-bookmark', String(b.id));
     r.classList.add('drag');
   });
   r.addEventListener('dragend', () => r.classList.remove('drag'));
@@ -132,8 +132,8 @@ function itemRow(b, index) {
   r.addEventListener('drop', (e) => {
     e.preventDefault();
     r.classList.remove('drop-target');
-    const id = Number(e.dataTransfer.getData('text/mizu-bookmark'));
-    if (id && id !== b.id && !query) mizu.request('bookmark_move', { id, parent: b.parent_id, index }).then(reload).catch((err) => showToast(err.message));
+    const id = Number(e.dataTransfer.getData('text/rhrome-bookmark'));
+    if (id && id !== b.id && !query) rhrome.request('bookmark_move', { id, parent: b.parent_id, index }).then(reload).catch((err) => showToast(err.message));
   });
   return r;
 }
@@ -167,7 +167,7 @@ const searchInput = searchWrap.querySelector('input');
 const addBtn = h('button', { class: 'btn', text: 'Add bookmark' });
 addBtn.addEventListener('click', () => editDialog({ kind: 'url' }));
 const importBtn = h('button', { class: 'btn', title: 'Import from another browser' }, icon('import'));
-importBtn.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://import/', disposition: 'current' }));
+importBtn.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://import/', disposition: 'current' }));
 const folderBtn = h('button', { class: 'btn', text: 'New folder' });
 folderBtn.addEventListener('click', () => editDialog({ kind: 'folder' }));
 

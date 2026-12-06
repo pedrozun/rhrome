@@ -15,7 +15,7 @@ const CATEGORIES = [
   ['appearance', 'Appearance', 'sun', 'Browser', 'Theme, colours, toolbar, fonts and zoom.'],
   ['tabs', 'Tabs', 'tabs', 'Browser', 'Where tabs sit, tree tabs and how new tabs open.'],
   ['search', 'Search', 'search', 'Browser', 'Search engine, keywords and address bar suggestions.'],
-  ['shield', 'Mizu Shield', 'shield', 'Protection', 'Ad and tracker blocking: lists, your own rules, exceptions.'],
+  ['shield', 'Rhrome Shield', 'shield', 'Protection', 'Ad and tracker blocking: lists, your own rules, exceptions.'],
   ['privacy', 'Privacy', 'eye-off', 'Protection', 'Cookies, tracking, site permissions and clearing data.'],
   ['security', 'Passwords & security', 'key', 'Protection', 'Saved passwords, SmartScreen and pop-ups.'],
   ['downloads', 'Downloads', 'download', 'More', 'Where files are saved.'],
@@ -30,7 +30,7 @@ function save(immediate) {
   clearTimeout(saveTimer);
   saveTimer = 0;
   const run = () =>
-    mizu
+    rhrome
       .request('set_settings', { settings: s })
       .then((p) => {
         // Keep `s` as the single working copy: controls on screen hold references into it.
@@ -112,29 +112,29 @@ function general() {
   return [
     card('Language', null, setting('Interface language', '"Automatic" follows Windows. A restart applies it everywhere.', lang)),
     card('On startup', null,
-      setting('When Mizu starts', null, seg([['restore_session', 'Continue where I left off'], ['new_tab', 'New tab'], ['home_page', 'Home page']], g.startup, (v) => {
+      setting('When Rhrome starts', null, seg([['restore_session', 'Continue where I left off'], ['new_tab', 'New tab'], ['home_page', 'Home page']], g.startup, (v) => {
         g.startup = v;
         save();
       })),
       setting('Home page', 'Used by the Home button and on startup.', home),
-      toggle('Offer to restore tabs after a crash', 'If Mizu didn\'t close normally, your tabs come back.', () => g.restore_after_crash, (v) => (g.restore_after_crash = v)),
-      toggle('Open windows maximized', 'Mizu starts full-size instead of in a smaller window.', () => g.start_maximized, (v) => (g.start_maximized = v)),
+      toggle('Offer to restore tabs after a crash', 'If Rhrome didn\'t close normally, your tabs come back.', () => g.restore_after_crash, (v) => (g.restore_after_crash = v)),
+      toggle('Open windows maximized', 'Rhrome starts full-size instead of in a smaller window.', () => g.start_maximized, (v) => (g.start_maximized = v)),
     ),
     card('Default browser', null, (() => {
       const status = h('div', { class: 'd', text: '' });
       const b = h('button', { class: 'btn', text: 'Make default' });
-      b.addEventListener('click', () => mizu.request('make_default_browser'));
-      mizu.request('default_browser_status').then((r) => {
-        status.textContent = i18n.tr(r && r.default ? 'Mizu is your default browser.' : 'Links from other apps open in another browser.');
+      b.addEventListener('click', () => rhrome.request('make_default_browser'));
+      rhrome.request('default_browser_status').then((r) => {
+        status.textContent = i18n.tr(r && r.default ? 'Rhrome is your default browser.' : 'Links from other apps open in another browser.');
         b.hidden = !!(r && r.default);
       });
       const tour = h('button', { class: 'btn ghost', text: 'Show the welcome tour' });
-      tour.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://welcome/', disposition: 'new_tab' }));
-      return h('div', { class: 'setting' }, h('div', { class: 'txt' }, h('div', { class: 't', text: 'Open links with Mizu' }), status), tour, b);
+      tour.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://welcome/', disposition: 'new_tab' }));
+      return h('div', { class: 'setting' }, h('div', { class: 'txt' }, h('div', { class: 't', text: 'Open links with Rhrome' }), status), tour, b);
     })()),
     card('Import', null, (() => {
       const b = h('button', { class: 'btn' }, icon('import'), h('span', { text: 'Import from another browser' }));
-      b.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://import/', disposition: 'current' }));
+      b.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://import/', disposition: 'current' }));
       return h('div', { class: 'setting' }, h('div', { class: 'txt' }, h('div', { class: 't', text: 'Bookmarks, history and search engines' }), h('div', { class: 'd', text: 'From Chrome, Edge, Brave, Vivaldi, Opera or Firefox on this PC.' })), b);
     })()),
     updatesCard(g),
@@ -142,7 +142,7 @@ function general() {
 }
 
 const PALETTES = [
-  ['mizu', 'Mizu', '#2f7de1', '#e9eff5'],
+  ['rhrome', 'Rhrome', '#2f7de1', '#e9eff5'],
   ['washi', 'Washi', '#b07a3c', '#f1ede6'],
   ['matcha', 'Matcha', '#4f8a4b', '#e9efe6'],
   ['sumi', 'Sumi', '#333333', '#eeeeee'],
@@ -157,7 +157,7 @@ const ACCENTS = [
   '#d9822b', '#e0672b', '#e5484d', '#d0607b', '#db2777', '#a855f7', '#7a5af5', '#5b6cf0', '#4b5563',
 ];
 
-// Interface font: Mizu standard, the Windows font, or any installed family (with a preview).
+// Interface font: Rhrome standard, the Windows font, or any installed family (with a preview).
 let fontList = null;
 function fontSetting(a) {
   const sel = h('select', { class: 'font-select' });
@@ -167,7 +167,7 @@ function fontSetting(a) {
     return o;
   };
   const fill = () => {
-    sel.replaceChildren(opt('', 'Mizu standard (Segoe UI Variable)'), opt('system', 'System font'));
+    sel.replaceChildren(opt('', 'Rhrome standard (Segoe UI Variable)'), opt('system', 'System font'));
     const group = h('optgroup', { label: 'Installed fonts' });
     for (const f of fontList || []) {
       const o = opt(f, f);
@@ -180,14 +180,14 @@ function fontSetting(a) {
   };
   fill();
   if (!fontList) {
-    mizu.request('system_fonts').then((list) => {
+    rhrome.request('system_fonts').then((list) => {
       fontList = list || [];
       const v = sel.value;
       fill();
       sel.value = v;
     });
   }
-  const preview = h('div', { class: 'font-preview', text: 'Mizu — Быстрая лиса 0123' });
+  const preview = h('div', { class: 'font-preview', text: 'Rhrome — Быстрая лиса 0123' });
   const show = () => (preview.style.fontFamily = sel.value === '' ? '' : sel.value === 'system' ? 'system-ui' : `'${sel.value}'`);
   show();
   sel.addEventListener('change', () => {
@@ -195,7 +195,7 @@ function fontSetting(a) {
     show();
     save(true);
   });
-  return h('div', { class: 'setting' }, h('div', { class: 'txt' }, h('div', { class: 't', text: 'Interface font' }), h('div', { class: 'd', text: 'Menus, tabs, settings and Mizu pages. Websites keep their own fonts.' }), preview), sel);
+  return h('div', { class: 'setting' }, h('div', { class: 'txt' }, h('div', { class: 't', text: 'Interface font' }), h('div', { class: 'd', text: 'Menus, tabs, settings and Rhrome pages. Websites keep their own fonts.' }), preview), sel);
 }
 
 // A small browser drawn with the current tokens, so palette and accent changes show at once.
@@ -254,7 +254,7 @@ function appearance() {
     ),
     card('Toolbar', 'Choose which buttons the toolbar shows.',
       toggle('Bookmark star', 'Ctrl+D works either way.', () => a.toolbar_star !== false, (v) => (a.toolbar_star = v)),
-      toggle('Mizu Shield button', 'Shows how much was blocked on the page.', () => a.toolbar_shield !== false, (v) => (a.toolbar_shield = v)),
+      toggle('Rhrome Shield button', 'Shows how much was blocked on the page.', () => a.toolbar_shield !== false, (v) => (a.toolbar_shield = v)),
       toggle('Music button', 'Appears while a tab plays music or video.', () => a.toolbar_media !== false, (v) => (a.toolbar_media = v)),
       setting('Downloads button', null, seg([['auto', 'After the first download'], ['always', 'Always']], a.toolbar_downloads || 'auto', (v) => {
         a.toolbar_downloads = v;
@@ -274,11 +274,11 @@ function appearance() {
         save(true);
       })),
       toggle('Animations', 'Smooth transitions in the interface. Windows "reduce motion" is always respected.', () => a.animations, (v) => (a.animations = v)),
-      toggle('Mizu-style page menus', 'Right-click menus on web pages are drawn like the rest of Mizu. Off shows the engine\u2019s own menu.', () => a.mizu_page_menu !== false, (v) => (a.mizu_page_menu = v)),
+      toggle('Rhrome-style page menus', 'Right-click menus on web pages are drawn like the rest of Rhrome. Off shows the engine\u2019s own menu.', () => a.rhrome_page_menu !== false, (v) => (a.rhrome_page_menu = v)),
       toggle('Translucent window (Mica)', 'Lets the desktop colour show through the tab strip on Windows 11.', () => a.translucency, (v) => (a.translucency = v)),
     ),
     card('Zoom', null,
-      setting('Default page zoom', 'Mizu also remembers the zoom you choose on each site (Ctrl+plus, Ctrl+minus, Ctrl+wheel); reset it from the lock icon → Site settings.', zoom),
+      setting('Default page zoom', 'Rhrome also remembers the zoom you choose on each site (Ctrl+plus, Ctrl+minus, Ctrl+wheel); reset it from the lock icon → Site settings.', zoom),
     ),
   ];
 }
@@ -346,7 +346,7 @@ function filterLists() {
     const acts = h('div', { class: 'acts', style: { opacity: 1 } });
     if (!l.builtin) {
       const del = h('button', { class: 'icon-btn', title: 'Remove list' }, icon('trash'));
-      del.addEventListener('click', () => mizu.request('filter_list_remove', { id: l.id }).then((pl) => {
+      del.addEventListener('click', () => rhrome.request('filter_list_remove', { id: l.id }).then((pl) => {
         payload = pl;
         s = structuredClone(pl.settings);
         renderContent();
@@ -357,7 +357,7 @@ function filterLists() {
       sub.enabled = v;
       save();
     }, { label: l.name });
-    box.append(h('div', { class: 'list-row' }, h('div', { class: 'main' }, h('div', { class: 't', text: l.name }), h('div', { class: 'u', title: l.last_error || l.url, text: l.url || 'Shipped with Mizu' })), status, l.bytes ? h('span', { class: 'when', text: formatBytes(l.bytes) }) : null, acts, sw));
+    box.append(h('div', { class: 'list-row' }, h('div', { class: 'main' }, h('div', { class: 't', text: l.name }), h('div', { class: 'u', title: l.last_error || l.url, text: l.url || 'Shipped with Rhrome' })), status, l.bytes ? h('span', { class: 'when', text: formatBytes(l.bytes) }) : null, acts, sw));
   }
   return box;
 }
@@ -366,7 +366,7 @@ function shield() {
   const p = s.privacy;
   const update = h('button', { class: 'btn', text: payload.filters_updating ? 'Updating…' : 'Update lists now', disabled: payload.filters_updating });
   update.addEventListener('click', () => {
-    mizu.send('filters_update', { force: true });
+    rhrome.send('filters_update', { force: true });
     update.textContent = 'Updating…';
     update.disabled = true;
   });
@@ -378,7 +378,7 @@ function shield() {
       h('p', { class: 'muted', text: 'Any list in uBlock Origin / Adblock Plus syntax, or a hosts file.' }),
       h('div', { class: 'fields' }, h('label', null, 'Name', name), h('label', null, 'HTTPS address', url)),
       h('div', { class: 'actions' }, h('button', { class: 'btn', text: 'Cancel', onclick: () => dlg.close() }), h('button', { class: 'btn primary', text: 'Subscribe', onclick: () => {
-        mizu.request('filter_list_add', { name: name.value, url: url.value.trim() }).then((pl) => {
+        rhrome.request('filter_list_add', { name: name.value, url: url.value.trim() }).then((pl) => {
           payload = pl;
           s = structuredClone(pl.settings);
           dlg.close();
@@ -411,7 +411,7 @@ function shield() {
   }
 
   return [
-    card('Mizu Shield', 'Blocks ads, trackers and known malicious content with filter lists in uBlock Origin syntax.',
+    card('Rhrome Shield', 'Blocks ads, trackers and known malicious content with filter lists in uBlock Origin syntax.',
       toggle('Block ads and trackers', 'Network filtering, element hiding (site, generic and procedural rules) and scriptlets, like uBlock Origin.', () => p.content_blocking, (v) => (p.content_blocking = v)),
     ),
     card('Filter lists', 'Lists are downloaded over HTTPS directly from their maintainers and refreshed every few days.', filterLists(), h('div', { class: 'setting' }, h('div', { class: 'txt' }), addList, update)),
@@ -437,7 +437,7 @@ function privacy() {
     permissionsCard(),
     externalAppsCard(),
     clearDataCard(),
-    card('Clear when Mizu closes', null,
+    card('Clear when Rhrome closes', null,
       toggle('History', null, () => p.clear_on_exit.history, (v) => (p.clear_on_exit.history = v)),
       toggle('Cookies', 'You will be signed out of websites.', () => p.clear_on_exit.cookies, (v) => (p.clear_on_exit.cookies = v)),
       toggle('Cached files', null, () => p.clear_on_exit.cache, (v) => (p.clear_on_exit.cache = v)),
@@ -460,14 +460,14 @@ function clearDataCard() {
   const btn = h('button', { class: 'btn danger', text: 'Clear data' });
   btn.addEventListener('click', () => {
     btn.disabled = true;
-    mizu.request('clear_data', { range, ...opts }).then(() => showToast('Browsing data cleared')).catch((e) => showToast(e.message)).finally(() => (btn.disabled = false));
+    rhrome.request('clear_data', { range, ...opts }).then(() => showToast('Browsing data cleared')).catch((e) => showToast(e.message)).finally(() => (btn.disabled = false));
   });
   return card('Clear browsing data', null, h('div', { class: 'setting col' }, grid), setting('Time range', null, h('div', { style: { display: 'flex', gap: '10px' } }, select([['hour', 'Last hour'], ['day', 'Last 24 hours'], ['week', 'Last 7 days'], ['month', 'Last 4 weeks'], ['all', 'All time']], range, (v) => (range = v)), btn)));
 }
 
 function permissionsCard() {
   const body = h('div', null, h('p', { class: 'note', style: { padding: '0 20px 12px', color: 'var(--ink-3)' }, text: 'Loading…' }));
-  mizu.request('permissions_get').then((list) => {
+  rhrome.request('permissions_get').then((list) => {
     body.replaceChildren();
     if (!list.length) {
       body.append(h('p', { class: 'note', style: { padding: '0 20px 12px', color: 'var(--ink-3)' }, text: 'Sites ask before using your camera, microphone, location, notifications or clipboard. Remembered answers appear here.' }));
@@ -475,10 +475,10 @@ function permissionsCard() {
     }
     const table = h('table', { class: 'grid' }, h('tr', null, h('th', { text: 'Site' }), h('th', { text: 'Permission' }), h('th', { text: 'Setting' }), h('th')));
     for (const p of list) {
-      const st = select([['allow', 'Allow'], ['block', 'Block']], p.state, (v) => mizu.request('permission_set', { origin: p.origin, kind: p.kind, state: v }).then(() => showToast('Saved')));
+      const st = select([['allow', 'Allow'], ['block', 'Block']], p.state, (v) => rhrome.request('permission_set', { origin: p.origin, kind: p.kind, state: v }).then(() => showToast('Saved')));
       const del = h('button', { class: 'icon-btn', title: 'Reset' }, icon('trash'));
       const row = h('tr', null, h('td', { text: p.origin }), h('td', { text: p.kind.replace(/_/g, ' ') }), h('td', null, st), h('td', null, del));
-      del.addEventListener('click', () => mizu.request('permission_set', { origin: p.origin, kind: p.kind, state: 'reset' }).then(() => row.remove()));
+      del.addEventListener('click', () => rhrome.request('permission_set', { origin: p.origin, kind: p.kind, state: 'reset' }).then(() => row.remove()));
       table.append(row);
     }
     body.append(table);
@@ -506,14 +506,14 @@ function fingerprintCard() {
   };
   draw();
   const check = h('button', { class: 'btn' }, icon('eye'), h('span', { text: 'See what sites see' }));
-  check.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://fingerprint/', disposition: 'new_tab' }));
+  check.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://fingerprint/', disposition: 'new_tab' }));
   const levelNote = () => ({
     standard: 'Noise in canvas, WebGL and audio, rounded hardware numbers. Works on almost every site.',
     strict: 'Also the same graphics card, a common screen size and fixed hardware numbers for every site. Some games, maps and video calls may look or work worse.',
     off: 'Sites see the real values.',
   })[p.fingerprinting || 'standard'];
   const note = h('div', { class: 'd', text: levelNote() });
-  return card('Fingerprinting defence', 'Sites can recognise your browser without cookies, from how it draws, plays sound and what hardware it reports. Mizu gives each site slightly different values, so sites cannot link your visits. It is not anonymity: your IP address and sign-ins still identify you.',
+  return card('Fingerprinting defence', 'Sites can recognise your browser without cookies, from how it draws, plays sound and what hardware it reports. Rhrome gives each site slightly different values, so sites cannot link your visits. It is not anonymity: your IP address and sign-ins still identify you.',
     setting('Protection', null, seg([['standard', 'Standard'], ['strict', 'Strict'], ['off', 'Off']], p.fingerprinting || 'standard', (v) => {
       p.fingerprinting = v;
       note.textContent = i18n.tr(levelNote());
@@ -531,7 +531,7 @@ function httpsCard() {
   const list = h('div', { class: 'keep-list' });
   const draw = () => {
     list.replaceChildren();
-    if (!p.http_allowed.length) list.append(h('div', { class: 'd', text: 'No exceptions. When a site has no secure version, Mizu asks and can remember your answer here.' }));
+    if (!p.http_allowed.length) list.append(h('div', { class: 'd', text: 'No exceptions. When a site has no secure version, Rhrome asks and can remember your answer here.' }));
     p.http_allowed.forEach((host, i) => {
       const del = h('button', { class: 'icon-btn', title: 'Remove' }, icon('close'));
       del.addEventListener('click', () => {
@@ -544,7 +544,7 @@ function httpsCard() {
   };
   draw();
   return card('Secure connections', null,
-    toggle('HTTPS-First', 'Mizu opens the secure (https) version of a site when you go to an http address. If there is none, it asks before loading the site without encryption. Home network devices are left alone.', () => p.https_first !== false, (v) => (p.https_first = v)),
+    toggle('HTTPS-First', 'Rhrome opens the secure (https) version of a site when you go to an http address. If there is none, it asks before loading the site without encryption. Home network devices are left alone.', () => p.https_first !== false, (v) => (p.https_first = v)),
     h('div', { class: 'setting col' }, h('div', { class: 'txt' }, h('div', { class: 't', text: 'Sites allowed without HTTPS' })), list));
 }
 
@@ -568,12 +568,12 @@ function cookieCleanupCard() {
         draw();
       });
       const open = h('button', { class: 'link', translate: 'no', text: host });
-      open.addEventListener('click', () => mizu.send('open_url', { url: `mizu://site/?host=${encodeURIComponent(host)}`, disposition: 'current' }));
+      open.addEventListener('click', () => rhrome.send('open_url', { url: `rhrome://site/?host=${encodeURIComponent(host)}`, disposition: 'current' }));
       list.append(h('div', { class: 'keep-row' }, icon('key', { size: 14 }), open, del));
     });
   };
   draw();
-  return card('Cookie cleanup', 'Sites keep you signed in with cookies. Mizu can forget sites you no longer visit.',
+  return card('Cookie cleanup', 'Sites keep you signed in with cookies. Rhrome can forget sites you no longer visit.',
     setting('Delete cookies of sites not visited for', 'Cookies and site storage are deleted once a day; history and bookmarks stay.', age),
     h('div', { class: 'setting col' }, h('div', { class: 'txt' }, h('div', { class: 't', text: 'Keep me signed in' }), h('div', { class: 'd', text: 'These sites are never cleaned up.' })), list));
 }
@@ -586,7 +586,7 @@ function externalAppsCard() {
   const draw = () => {
     body.replaceChildren();
     if (!p.external_apps.length) {
-      body.append(h('p', { class: 'note', style: { padding: '0 20px 12px', color: 'var(--ink-3)' }, text: 'When a site wants to open a link in another app (Steam, Telegram, Zoom, email), Mizu asks first. Sites you always allow appear here.' }));
+      body.append(h('p', { class: 'note', style: { padding: '0 20px 12px', color: 'var(--ink-3)' }, text: 'When a site wants to open a link in another app (Steam, Telegram, Zoom, email), Rhrome asks first. Sites you always allow appear here.' }));
       return;
     }
     const table = h('table', { class: 'grid' }, h('tr', null, h('th', { text: 'Site' }), h('th', { text: 'Opens' }), h('th')));
@@ -609,13 +609,13 @@ function security() {
   const sec = s.security;
   const p = s.privacy;
   return [
-    card('Passwords', 'Mizu Passwords stores logins encrypted with your Windows account (DPAPI), on this device only.',
+    card('Passwords', 'Rhrome Passwords stores logins encrypted with your Windows account (DPAPI), on this device only.',
       setting('Saved passwords', 'View, edit, import from other browsers or export.', (() => {
         const b = h('button', { class: 'btn primary' }, icon('key'), h('span', { text: 'Open password manager' }));
-        b.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://passwords/', disposition: 'new_tab' }));
+        b.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://passwords/', disposition: 'new_tab' }));
         return b;
       })()),
-      toggle('Offer to save passwords', 'After you sign in, Mizu asks whether to remember the login. Fill it later with the key in the address bar.', () => p.password_manager, (v) => (p.password_manager = v)),
+      toggle('Offer to save passwords', 'After you sign in, Rhrome asks whether to remember the login. Fill it later with the key in the address bar.', () => p.password_manager, (v) => (p.password_manager = v)),
       toggle('Engine form autofill', 'Lets the web engine remember addresses and other form entries.', () => p.engine_autofill, (v) => (p.engine_autofill = v)),
     ),
     card('Protection', null,
@@ -626,7 +626,7 @@ function security() {
     card('Always on', 'These protections cannot be turned off.',
       setting('Process sandbox and site isolation', 'Every site runs in a separate, sandboxed process of the Chromium engine.', h('span', { class: 'pill ok', text: 'On' })),
       setting('Certificate verification', 'Invalid HTTPS certificates are always rejected; there is no "proceed anyway".', h('span', { class: 'pill ok', text: 'On' })),
-      setting('Internal page isolation', 'Websites cannot open or script Mizu\'s own pages.', h('span', { class: 'pill ok', text: 'On' })),
+      setting('Internal page isolation', 'Websites cannot open or script Rhrome\'s own pages.', h('span', { class: 'pill ok', text: 'On' })),
     ),
   ];
 }
@@ -635,7 +635,7 @@ function downloads() {
   const d = s.downloads;
   const path = h('span', { class: 'mono', text: d.directory || payload.download_dir_default });
   const change = h('button', { class: 'btn', text: 'Change…' });
-  change.addEventListener('click', () => mizu.request('choose_download_folder').then((r) => {
+  change.addEventListener('click', () => rhrome.request('choose_download_folder').then((r) => {
     if (r && r.path) {
       d.directory = r.path;
       path.textContent = r.path;
@@ -647,7 +647,7 @@ function downloads() {
       setting('Save files to', null, h('div', { style: { display: 'flex', gap: '10px', alignItems: 'center', minWidth: 0 } }, path, change)),
       toggle('Ask where to save each file', null, () => d.ask_where_to_save, (v) => (d.ask_where_to_save = v)),
       toggle('Show downloads when a download starts', null, () => d.open_panel_on_start, (v) => (d.open_panel_on_start = v)),
-      toggle('Open PDFs, pictures, video and music in Mizu', 'Clicking such a finished download opens it in a new tab. Other files open in their Windows app; "Open with…" is always there.', () => d.open_in_mizu !== false, (v) => (d.open_in_mizu = v)),
+      toggle('Open PDFs, pictures, video and music in Rhrome', 'Clicking such a finished download opens it in a new tab. Other files open in their Windows app; "Open with…" is always there.', () => d.open_in_rhrome !== false, (v) => (d.open_in_rhrome = v)),
     ),
   ];
 }
@@ -656,7 +656,7 @@ function downloads() {
 function playerSelect(m) {
   const sel = h('select', null, h('option', { value: '', text: 'Automatic' }), h('option', { value: 'off', text: 'Off' }));
   sel.value = m.player || '';
-  mizu.request('media_players').then((r) => {
+  rhrome.request('media_players').then((r) => {
     const players = r?.players || [];
     for (const p of players) sel.append(h('option', { value: p.id, text: p.name, translate: 'no' }));
     if (!players.length) sel.append(h('option', { value: '-', text: 'No player found', disabled: true }));
@@ -715,7 +715,7 @@ function performance() {
 function media() {
   const m = s.media;
   const diag = h('button', { class: 'btn', text: 'Open media diagnostics' });
-  diag.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://media/', disposition: 'new_tab' }));
+  diag.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://media/', disposition: 'new_tab' }));
   const vols = Object.entries(m.site_volumes || {});
   const volList = h('div');
   const drawVols = () => {
@@ -737,7 +737,7 @@ function media() {
   drawVols();
   return [
     card('Music and video', 'The music button appears in the toolbar while something plays: control every tab from one place, see the track, and set a volume per site.',
-      toggle('Media panel and media keys', 'The toolbar button, the "Now playing" card on the new tab, and the keyboard media keys while Mizu is focused. Reload open pages to apply.', () => m.media_hub !== false, (v) => (m.media_hub = v)),
+      toggle('Media panel and media keys', 'The toolbar button, the "Now playing" card on the new tab, and the keyboard media keys while Rhrome is focused. Reload open pages to apply.', () => m.media_hub !== false, (v) => (m.media_hub = v)),
       toggle('One sound at a time', 'When a tab starts playing, the others pause. Handy with music in the background.', () => !!m.pause_others, (v) => (m.pause_others = v)),
       h('div', { class: 'setting col' }, h('div', { class: 'txt' }, h('div', { class: 't', text: 'Site volumes' }), h('div', { class: 'd', text: 'Set from the music panel and applied every time the site plays.' })), volList),
     ),
@@ -768,7 +768,7 @@ function advanced() {
   const reset = h('button', { class: 'btn danger', text: 'Reset all settings' });
   reset.addEventListener('click', () => {
     if (!confirm('Reset all settings to their defaults? Your history, bookmarks and passwords are not affected.')) return;
-    mizu.request('reset_settings').then((p) => {
+    rhrome.request('reset_settings').then((p) => {
       payload = p;
       s = structuredClone(p.settings);
       renderContent();
@@ -776,7 +776,7 @@ function advanced() {
     });
   });
   const scripts = h('button', { class: 'btn', text: 'Manage scripts & extensions' });
-  scripts.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://scripts/', disposition: 'new_tab' }));
+  scripts.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://scripts/', disposition: 'new_tab' }));
   return [
     card('Developers', null,
       toggle('Developer tools', 'F12 and "Inspect" in the context menu.', () => a.developer_tools, (v) => (a.developer_tools = v)),
@@ -784,7 +784,7 @@ function advanced() {
       toggle('Update userscripts automatically', 'Checks each script\'s update source once a day and installs newer versions.', () => a.userscript_auto_update, (v) => (a.userscript_auto_update = v)),
       setting('Userscripts and extensions', null, scripts),
     ),
-    card('Engine', null, setting('Microsoft Edge WebView2', 'Updated automatically by Windows, independently of Mizu.', h('span', { class: 'mono', text: payload.engine_version || 'unknown' }))),
+    card('Engine', null, setting('Microsoft Edge WebView2', 'Updated automatically by Windows, independently of Rhrome.', h('span', { class: 'mono', text: payload.engine_version || 'unknown' }))),
     card('Reset', null, setting('Restore default settings', null, reset)),
   ];
 }
@@ -795,21 +795,21 @@ function updateText(u, installed) {
     case 'checking':
       return 'Checking for updates…';
     case 'up_to_date':
-      return 'Mizu is up to date.';
+      return 'Rhrome is up to date.';
     case 'ready':
-      return `Mizu ${u.version} is downloaded and verified. Restart to install it.`;
+      return `Rhrome ${u.version} is downloaded and verified. Restart to install it.`;
     case 'available':
-      return `Mizu ${u.version} is available. This copy is not installed with MizuSetup, so download it from the releases page.`;
+      return `Rhrome ${u.version} is available. This copy is not installed with RhromeSetup, so download it from the releases page.`;
     case 'failed':
       return `Could not check for updates: ${u.error}`;
     default:
-      return installed ? 'Updates are signed by Onibi Lab and installed automatically.' : 'Portable copy: updates are announced here; install Mizu with MizuSetup for automatic updates.';
+      return installed ? 'Updates are signed and installed automatically.' : 'Portable copy: updates are announced here; install Rhrome with RhromeSetup for automatic updates.';
   }
 }
 
 function updatesCard(g) {
   const status = h('div', { class: 'upd-status', text: '' });
-  const version = h('div', { class: 'upd-version', translate: 'no', text: 'Mizu' });
+  const version = h('div', { class: 'upd-version', translate: 'no', text: 'Rhrome' });
   const bar = h('div', { class: 'upd-bar', hidden: true }, h('div', { class: 'upd-fill' }));
   const sizes = h('div', { class: 'upd-sizes', hidden: true });
   const check = h('button', { class: 'btn' }, icon('reload'), h('span', { text: 'Check for updates' }));
@@ -820,7 +820,7 @@ function updatesCard(g) {
   const mb = (n) => `${(n / 1048576).toFixed(1)} MB`;
   const show = (u) => {
     const st = u && u.state;
-    status.textContent = st === 'downloading' ? i18n.tr(`Downloading Mizu ${u.version}…`) : i18n.tr(updateText(u, installed));
+    status.textContent = st === 'downloading' ? i18n.tr(`Downloading Rhrome ${u.version}…`) : i18n.tr(updateText(u, installed));
     status.classList.toggle('warn', st === 'failed');
     check.disabled = st === 'checking' || st === 'downloading';
     const ready = st === 'ready';
@@ -828,8 +828,8 @@ function updatesCard(g) {
     install.hidden = !ready && !available;
     install.lastChild.textContent = i18n.tr(available ? 'Download' : 'Update now');
     install.onclick = () => {
-      if (available) mizu.send('open_url', { url: 'https://github.com/senzukisu/mizu/releases/latest', disposition: 'new_tab' });
-      else mizu.request('update_install').catch((e) => showToast(e.message));
+      if (available) rhrome.send('open_url', { url: 'https://github.com/CHANGE_ME/rhrome/releases/latest', disposition: 'new_tab' });
+      else rhrome.request('update_install').catch((e) => showToast(e.message));
     };
     const dl = st === 'downloading';
     bar.hidden = !dl && st !== 'checking';
@@ -845,16 +845,16 @@ function updatesCard(g) {
     badge.textContent = i18n.tr(ready ? 'Ready to install' : 'Up to date');
     // While something is happening, follow it.
     clearTimeout(poll);
-    if (st === 'checking' || dl) poll = setTimeout(() => mizu.request('update_state').then((r) => show(r.update)).catch(() => {}), 500);
+    if (st === 'checking' || dl) poll = setTimeout(() => rhrome.request('update_state').then((r) => show(r.update)).catch(() => {}), 500);
   };
   check.addEventListener('click', () => {
     show({ state: 'checking' });
-    mizu.request('update_check').then(show).catch((e) => show({ state: 'failed', error: e.message }));
+    rhrome.request('update_check').then(show).catch((e) => show({ state: 'failed', error: e.message }));
   });
   install.hidden = true;
-  mizu.request('update_state').then((r) => {
+  rhrome.request('update_state').then((r) => {
     installed = r.installed;
-    version.textContent = `Mizu ${r.version}`;
+    version.textContent = `Rhrome ${r.version}`;
     show(r.update);
   }).catch(() => show(null));
   return card('Updates', null,
@@ -862,9 +862,9 @@ function updatesCard(g) {
       h('div', { class: 'upd-logo' }, h('img', { src: '/_/logo.svg', alt: '' })),
       h('div', { class: 'upd-main' }, h('div', { class: 'upd-head' }, version, badge), status, bar, sizes),
       h('div', { class: 'upd-btns' }, check, install)),
-    toggle('Update Mizu automatically', 'Checks for new versions when Mizu starts and every few hours, downloads them in the background, then asks before installing.', () => g.auto_update, (v) => (g.auto_update = v)),
+    toggle('Update Rhrome automatically', 'Checks for new versions when Rhrome starts and every few hours, downloads them in the background, then asks before installing.', () => g.auto_update, (v) => (g.auto_update = v)),
     toggle('Show “What’s new” after each update', 'A page with what the new version brings, once, in your language.', () => g.whats_new !== false, (v) => (g.whats_new = v)),
-    setting('Update channel', 'Beta gets new versions earlier, for testing. If an update fails to start, Mizu goes back to the previous version by itself.', seg([['stable', 'Stable'], ['beta', 'Beta']], g.update_channel || 'stable', (v) => {
+    setting('Update channel', 'Beta gets new versions earlier, for testing. If an update fails to start, Rhrome goes back to the previous version by itself.', seg([['stable', 'Stable'], ['beta', 'Beta']], g.update_channel || 'stable', (v) => {
       g.update_channel = v;
       save();
     })),
@@ -950,7 +950,7 @@ function shortcuts() {
       if (stopCapture) stopCapture();
       row.classList.add('capturing');
       list.replaceChildren(h('span', { class: 'kbd-wait', text: 'Press a key combination… (Esc to cancel)' }));
-      mizu.send('shortcut_capture', { on: true });
+      rhrome.send('shortcut_capture', { on: true });
       const onKey = (e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -979,7 +979,7 @@ function shortcuts() {
       };
       const stop = () => {
         window.removeEventListener('keydown', onKey, true);
-        mizu.send('shortcut_capture', { on: false });
+        rhrome.send('shortcut_capture', { on: false });
         row.classList.remove('capturing');
         stopCapture = null;
         draw();
@@ -1068,17 +1068,17 @@ const restartBar = h('div', { class: 'restart-bar', hidden: true });
 function renderRestartBar() {
   restartBar.hidden = !restartNeeded;
   if (!restartNeeded) return;
-  const btn = h('button', { class: 'btn primary', text: 'Restart Mizu' });
+  const btn = h('button', { class: 'btn primary', text: 'Restart Rhrome' });
   btn.addEventListener('click', () => {
     btn.disabled = true;
-    mizu.request('restart_browser').catch((e) => showToast(e.message));
+    rhrome.request('restart_browser').catch((e) => showToast(e.message));
   });
   const later = h('button', { class: 'btn', text: 'Later' });
   later.addEventListener('click', () => {
     restartNeeded = false;
     renderRestartBar();
   });
-  restartBar.replaceChildren(icon('reload'), h('span', { class: 'grow', text: 'Some changes apply after Mizu restarts. Your tabs will come back.' }), later, btn);
+  restartBar.replaceChildren(icon('reload'), h('span', { class: 'grow', text: 'Some changes apply after Rhrome restarts. Your tabs will come back.' }), later, btn);
 }
 
 setSearch.addEventListener('input', () => {
@@ -1184,10 +1184,10 @@ function renderContent() {
 main.append(h('div', { class: 'set' }, h('aside', null, pageHead('Settings'), searchWrap, nav), h('div', { class: 'set-main' }, restartBar, content)));
 
 bootPage(() => {
-  mizu.request('get_settings').then((p) => {
+  rhrome.request('get_settings').then((p) => {
     payload = p;
     s = structuredClone(p.settings);
-    // mizu://settings/#q=cookies opens with a search.
+    // rhrome://settings/#q=cookies opens with a search.
     const q = /^q=(.*)$/.exec(current);
     if (q) {
       setSearch.value = decodeURIComponent(q[1]);
@@ -1199,13 +1199,13 @@ bootPage(() => {
     renderContent();
   });
 });
-mizu.on('toast', (m) => showToast(m.message));
-mizu.on('settings', () => {
+rhrome.on('toast', (m) => showToast(m.message));
+rhrome.on('settings', () => {
   // Another surface changed settings (e.g. bookmarks bar shortcut): refresh our copy.
   clearTimeout(refreshTimer);
   refreshTimer = setTimeout(() => {
     if (saveTimer) return; // our own pending change wins
-    mizu.request('get_settings').then((p) => {
+    rhrome.request('get_settings').then((p) => {
       payload = p;
       if (stripDerived(p.settings) !== stripDerived(s)) {
         s = structuredClone(p.settings);

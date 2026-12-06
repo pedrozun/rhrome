@@ -725,155 +725,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "mizu-browser"
-version = "0.4.2"
-dependencies = [
- "base64 0.22.1",
- "embed-resource",
- "mizu-core",
- "mizu-engine",
- "mizu-media",
- "mizu-privacy",
- "mizu-settings",
- "mizu-storage",
- "mizu-tabs",
- "mizu-ui",
- "mizu-update",
- "mizu-userscripts",
- "serde",
- "serde_json",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "url",
- "windows",
- "windows-core",
- "zip",
-]
-
-[[package]]
-name = "mizu-core"
-version = "0.4.2"
-dependencies = [
- "serde",
- "thiserror 2.0.21",
- "url",
-]
-
-[[package]]
-name = "mizu-engine"
-version = "0.4.2"
-dependencies = [
- "serde",
- "thiserror 2.0.21",
- "tracing",
- "webview2-com",
- "windows",
- "windows-core",
-]
-
-[[package]]
-name = "mizu-media"
-version = "0.4.2"
-dependencies = [
- "serde",
- "tracing",
- "windows",
- "windows-core",
-]
-
-[[package]]
-name = "mizu-privacy"
-version = "0.4.2"
-dependencies = [
- "adblock",
- "base64 0.22.1",
- "mizu-settings",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "ureq",
- "url",
-]
-
-[[package]]
-name = "mizu-settings"
-version = "0.4.2"
-dependencies = [
- "serde",
- "tempfile",
- "thiserror 2.0.21",
- "toml",
- "tracing",
-]
-
-[[package]]
-name = "mizu-setup"
-version = "0.4.2"
-dependencies = [
- "embed-resource",
- "serde_json",
- "webview2-com",
- "windows",
- "windows-core",
-]
-
-[[package]]
-name = "mizu-storage"
-version = "0.4.2"
-dependencies = [
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "mizu-tabs"
-version = "0.4.2"
-dependencies = [
- "mizu-core",
- "serde",
-]
-
-[[package]]
-name = "mizu-ui"
-version = "0.4.2"
-dependencies = [
- "serde",
- "serde_json",
-]
-
-[[package]]
-name = "mizu-update"
-version = "0.4.2"
-dependencies = [
- "base64 0.22.1",
- "ed25519-dalek",
- "getrandom 0.2.17",
- "serde",
- "serde_json",
- "sha2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "mizu-userscripts"
-version = "0.4.2"
-dependencies = [
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "url",
-]
-
-[[package]]
 name = "native-tls"
 version = "0.2.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1155,6 +1006,155 @@ name = "regex-syntax"
 version = "0.8.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4"
+
+[[package]]
+name = "rhrome-browser"
+version = "0.4.2"
+dependencies = [
+ "base64 0.22.1",
+ "embed-resource",
+ "rhrome-core",
+ "rhrome-engine",
+ "rhrome-media",
+ "rhrome-privacy",
+ "rhrome-settings",
+ "rhrome-storage",
+ "rhrome-tabs",
+ "rhrome-ui",
+ "rhrome-update",
+ "rhrome-userscripts",
+ "serde",
+ "serde_json",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "url",
+ "windows",
+ "windows-core",
+ "zip",
+]
+
+[[package]]
+name = "rhrome-core"
+version = "0.4.2"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+ "url",
+]
+
+[[package]]
+name = "rhrome-engine"
+version = "0.4.2"
+dependencies = [
+ "serde",
+ "thiserror 2.0.21",
+ "tracing",
+ "webview2-com",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
+name = "rhrome-media"
+version = "0.4.2"
+dependencies = [
+ "serde",
+ "tracing",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
+name = "rhrome-privacy"
+version = "0.4.2"
+dependencies = [
+ "adblock",
+ "base64 0.22.1",
+ "rhrome-settings",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "ureq",
+ "url",
+]
+
+[[package]]
+name = "rhrome-settings"
+version = "0.4.2"
+dependencies = [
+ "serde",
+ "tempfile",
+ "thiserror 2.0.21",
+ "toml",
+ "tracing",
+]
+
+[[package]]
+name = "rhrome-setup"
+version = "0.4.2"
+dependencies = [
+ "embed-resource",
+ "serde_json",
+ "webview2-com",
+ "windows",
+ "windows-core",
+]
+
+[[package]]
+name = "rhrome-storage"
+version = "0.4.2"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+]
+
+[[package]]
+name = "rhrome-tabs"
+version = "0.4.2"
+dependencies = [
+ "rhrome-core",
+ "serde",
+]
+
+[[package]]
+name = "rhrome-ui"
+version = "0.4.2"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "rhrome-update"
+version = "0.4.2"
+dependencies = [
+ "base64 0.22.1",
+ "ed25519-dalek",
+ "getrandom 0.2.17",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "rhrome-userscripts"
+version = "0.4.2"
+dependencies = [
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "url",
+]
 
 [[package]]
 name = "rsqlite-vfs"

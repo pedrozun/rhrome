@@ -1,4 +1,4 @@
-// The "current": violet streamlines flowing around a chrome drop (About Mizu, Welcome).
+// The "current": violet streamlines flowing around a chrome drop (About Rhrome, Welcome).
 // The drawing runs in a worker on an OffscreenCanvas, so the page itself never waits for it:
 // hover and clicks stay instant at 60 fps. Without OffscreenCanvas it draws on the page at
 // a lower rate. It pauses off screen, in hidden tabs and with reduced motion.

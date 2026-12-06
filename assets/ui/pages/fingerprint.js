@@ -1,5 +1,5 @@
 // Fingerprint check: what websites can read about this PC, measured three times — without
-// protection, as "site A" and as "site B" (two blank frames with Mizu's defence and two
+// protection, as "site A" and as "site B" (two blank frames with Rhrome's defence and two
 // different keys). Nothing is sent anywhere.
 'use strict';
 
@@ -18,7 +18,7 @@ function frame(seed) {
   f.style.cssText = 'position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;border:0';
   f.setAttribute('aria-hidden', 'true');
   document.body.append(f);
-  if (seed) mizuFingerprintProtect(f.contentWindow, seed, { strict });
+  if (seed) rhromeFingerprintProtect(f.contentWindow, seed, { strict });
   return f.contentWindow;
 }
 
@@ -36,7 +36,7 @@ async function measure(win) {
     ctx.fillRect(0, 0, 260, 60);
     ctx.font = '22px Segoe UI, sans-serif';
     ctx.fillStyle = '#fff';
-    ctx.fillText('Mizu 水 fingerprint ✓', 10, 38);
+    ctx.fillText('Rhrome fingerprint ✓', 10, 38);
     out.canvas = hash(c.toDataURL());
   } catch {
     out.canvas = '—';
@@ -85,8 +85,8 @@ async function measure(win) {
 }
 
 const ROWS = [
-  ['canvas', 'Canvas drawing', 'How your graphics card draws a picture. Mizu adds invisible noise: each site sees a different result.', 'site'],
-  ['audio', 'Audio processing', 'How your PC processes sound. Mizu adds inaudible noise per site.', 'site'],
+  ['canvas', 'Canvas drawing', 'How your graphics card draws a picture. Rhrome adds invisible noise: each site sees a different result.', 'site'],
+  ['audio', 'Audio processing', 'How your PC processes sound. Rhrome adds inaudible noise per site.', 'site'],
   ['gpu', 'Graphics card', 'Sites see only the maker, not the model or driver. Strict: a generic card for everyone.', 'same'],
   ['screen', 'Screen size', 'Screen and usable area (without the taskbar). Strict: a common size and no taskbar.', 'same'],
   ['cores', 'Processor cores', 'Rounded to a common value.', 'same'],
@@ -104,12 +104,12 @@ async function run(settings) {
   const again = h('button', { class: 'btn' }, icon('reload'), h('span', { text: 'Measure again' }));
   again.addEventListener('click', () => location.reload());
   const toSettings = h('button', { class: 'btn', text: 'Privacy settings' });
-  toSettings.addEventListener('click', () => mizu.send('open_url', { url: 'mizu://settings/#privacy', disposition: 'current' }));
+  toSettings.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://settings/#privacy', disposition: 'current' }));
   main.replaceChildren(h('div', { class: 'page fp' },
     pageHead('Fingerprint check', again, toSettings),
     h('div', { class: `fp-banner ${on ? 'on' : 'off'}` }, icon(on ? 'shield-check' : 'shield-off', { size: 20 }), h('div', null,
       h('b', { text: on ? (strict ? 'Fingerprinting defence is on (strict)' : 'Fingerprinting defence is on') : 'Fingerprinting defence is off' }),
-      h('span', { text: on ? 'Websites see the values on the right, different for every site and new each time Mizu starts.' : 'Websites see the real values. The columns on the right show what they would see with the defence on.' }))),
+      h('span', { text: on ? 'Websites see the values on the right, different for every site and new each time Rhrome starts.' : 'Websites see the real values. The columns on the right show what they would see with the defence on.' }))),
     body,
     h('p', { class: 'muted', text: 'Measured on this page only; nothing is sent anywhere. Fingerprinting defence makes tracking harder, not impossible: sites still see your IP address and recognise you when you sign in.' })));
 
@@ -129,4 +129,4 @@ async function run(settings) {
   body.replaceChildren(table);
 }
 
-bootPage(() => mizu.request('get_settings').then((p) => run(p.settings)));
+bootPage(() => rhrome.request('get_settings').then((p) => run(p.settings)));

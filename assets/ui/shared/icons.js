@@ -1,4 +1,4 @@
-// Mizu icon set: 24×24 line icons drawn for Mizu (1.7px stroke, round joins).
+// Rhrome icon set: 24×24 line icons drawn for Rhrome (1.7px stroke, round joins).
 // icon('reload') returns an <svg> element; built with DOM APIs, no HTML parsing.
 'use strict';
 
