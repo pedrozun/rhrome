@@ -36,20 +36,14 @@ impl SiteRules {
             let mut out: Vec<String> = Vec::new();
             for s in v {
                 let s = s.trim().trim_end_matches('/').to_string();
-                if !s.is_empty()
-                    && s.len() <= 512
-                    && !out.iter().any(|o| o.eq_ignore_ascii_case(&s))
-                {
+                if !s.is_empty() && s.len() <= 512 && !out.iter().any(|o| o.eq_ignore_ascii_case(&s)) {
                     out.push(s);
                 }
             }
             out.truncate(200);
             out
         };
-        Self {
-            only: clean(self.only),
-            never: clean(self.never),
-        }
+        Self { only: clean(self.only), never: clean(self.never) }
     }
 }
 
@@ -69,20 +63,13 @@ pub fn site_rule_matches(rule: &str, url: &str) -> bool {
     if rule.contains("://") || (rule.starts_with('/') && rule.ends_with('/') && rule.len() > 2) {
         return match_pattern(rule, url) || include_pattern(rule, url);
     }
-    let Ok(parsed) = url::Url::parse(url) else {
-        return false;
-    };
-    let Some(host) = parsed.host_str() else {
-        return false;
-    };
+    let Ok(parsed) = url::Url::parse(url) else { return false };
+    let Some(host) = parsed.host_str() else { return false };
     let (host_rule, path_rule) = match rule.find('/') {
         Some(i) => (&rule[..i], Some(&rule[i..])),
         None => (rule, None),
     };
-    let base = host_rule
-        .trim_start_matches("*.")
-        .trim_start_matches("www.")
-        .to_ascii_lowercase();
+    let base = host_rule.trim_start_matches("*.").trim_start_matches("www.").to_ascii_lowercase();
     let host = host.to_ascii_lowercase();
     let host = host.strip_prefix("www.").unwrap_or(&host);
     let host_ok = if base.contains('*') {
@@ -101,11 +88,7 @@ pub fn site_rule_matches(rule: &str, url: &str) -> bool {
                 path.push('?');
                 path.push_str(q);
             }
-            let p = if p.ends_with('*') {
-                p.to_owned()
-            } else {
-                format!("{p}*")
-            };
+            let p = if p.ends_with('*') { p.to_owned() } else { format!("{p}*") };
             crate::pattern::glob(&p, &path)
         }
     }
@@ -158,11 +141,7 @@ pub struct UserScript {
 impl UserScript {
     /// Whether this script should run on a top-level document at `url`.
     pub fn applies_to(&self, url: &str) -> bool {
-        if !self.enabled
-            || !(url.starts_with("http://")
-                || url.starts_with("https://")
-                || url.starts_with("file://"))
-        {
+        if !self.enabled || !(url.starts_with("http://") || url.starts_with("https://") || url.starts_with("file://")) {
             return false;
         }
         if self.sites.never.iter().any(|r| site_rule_matches(r, url)) {
@@ -177,8 +156,7 @@ impl UserScript {
         if !self.sites.only.is_empty() {
             return self.sites.only.iter().any(|r| site_rule_matches(r, url));
         }
-        m.matches.iter().any(|p| match_pattern(p, url))
-            || m.includes.iter().any(|p| include_pattern(p, url))
+        m.matches.iter().any(|p| match_pattern(p, url)) || m.includes.iter().any(|p| include_pattern(p, url))
     }
 }
 
@@ -245,8 +223,7 @@ impl ScriptStore {
                 tracing::warn!(id = entry.id, "userscript metadata unreadable, skipping");
                 continue;
             };
-            let requires =
-                std::fs::read_to_string(store.path(&entry.id, "require.js")).unwrap_or_default();
+            let requires = std::fs::read_to_string(store.path(&entry.id, "require.js")).unwrap_or_default();
             let values = std::fs::read_to_string(store.path(&entry.id, "values.json"))
                 .ok()
                 .and_then(|t| serde_json::from_str(&t).ok())
@@ -299,12 +276,7 @@ impl ScriptStore {
     }
 
     /// Installs or updates (same namespace + name) a script. Returns its id.
-    pub fn install(
-        &mut self,
-        source: &str,
-        requires: &str,
-        source_url: &str,
-    ) -> Result<String, StoreError> {
+    pub fn install(&mut self, source: &str, requires: &str, source_url: &str) -> Result<String, StoreError> {
         let meta = ScriptMeta::parse(source)?;
         let id = script_id(&meta.identity());
         std::fs::write(self.path(&id, "user.js"), source)?;
@@ -353,9 +325,7 @@ impl ScriptStore {
             .iter()
             .filter(|s| force || now - s.last_checked >= max_age_ms)
             .filter_map(|s| {
-                let https = |u: &str| {
-                    (u.starts_with("https://") || u.starts_with("http://")).then(|| u.to_owned())
-                };
+                let https = |u: &str| (u.starts_with("https://") || u.starts_with("http://")).then(|| u.to_owned());
                 let download = https(&s.meta.download_url).or_else(|| https(&s.source_url))?;
                 let check = https(&s.meta.update_url).unwrap_or_else(|| download.clone());
                 Some(UpdateCheck {
@@ -380,22 +350,14 @@ impl ScriptStore {
     }
 
     pub fn set_enabled(&mut self, id: &str, enabled: bool) -> Result<(), StoreError> {
-        let s = self
-            .scripts
-            .iter_mut()
-            .find(|s| s.id == id)
-            .ok_or(StoreError::NotFound)?;
+        let s = self.scripts.iter_mut().find(|s| s.id == id).ok_or(StoreError::NotFound)?;
         s.enabled = enabled;
         self.save_index()?;
         Ok(())
     }
 
     pub fn set_sites(&mut self, id: &str, sites: SiteRules) -> Result<(), StoreError> {
-        let s = self
-            .scripts
-            .iter_mut()
-            .find(|s| s.id == id)
-            .ok_or(StoreError::NotFound)?;
+        let s = self.scripts.iter_mut().find(|s| s.id == id).ok_or(StoreError::NotFound)?;
         s.sites = sites.normalized();
         self.save_index()?;
         Ok(())
@@ -424,12 +386,7 @@ impl ScriptStore {
         self.values.get(id).cloned().unwrap_or_default()
     }
 
-    pub fn set_value(
-        &mut self,
-        id: &str,
-        key: &str,
-        value: Option<serde_json::Value>,
-    ) -> Result<(), StoreError> {
+    pub fn set_value(&mut self, id: &str, key: &str, value: Option<serde_json::Value>) -> Result<(), StoreError> {
         if self.get(id).is_none() {
             return Err(StoreError::NotFound);
         }
@@ -466,9 +423,7 @@ mod tests {
     fn install_update_match_persist() {
         let dir = tempfile::tempdir().unwrap();
         let mut store = ScriptStore::open(dir.path());
-        let id = store
-            .install(&src("A", "1.0"), "", "https://x/a.user.js")
-            .unwrap();
+        let id = store.install(&src("A", "1.0"), "", "https://x/a.user.js").unwrap();
         let id2 = store.install(&src("A", "1.1"), "", "").unwrap();
         assert_eq!(id, id2);
         assert_eq!(store.scripts().len(), 1);
@@ -479,9 +434,7 @@ mod tests {
         assert_eq!(store.matching("https://www.example.com/private/x").len(), 0);
         assert_eq!(store.matching("https://example.org/").len(), 0);
 
-        store
-            .set_value(&id, "k", Some(serde_json::json!({"a": 1})))
-            .unwrap();
+        store.set_value(&id, "k", Some(serde_json::json!({"a": 1}))).unwrap();
         store.set_enabled(&id, false).unwrap();
         assert!(store.matching("https://www.example.com/page").is_empty());
 
@@ -500,14 +453,10 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         let mut store = ScriptStore::open(dir.path());
         let with_urls = "// ==UserScript==\n// @name U\n// @namespace t\n// @version 1.0\n// @updateURL https://x/u.meta.js\n// @downloadURL https://x/u.user.js\n// ==/UserScript==\n";
-        let local =
-            "// ==UserScript==\n// @name L\n// @namespace t\n// @version 1.0\n// ==/UserScript==\n";
+        let local = "// ==UserScript==\n// @name L\n// @namespace t\n// @version 1.0\n// ==/UserScript==\n";
         let id = store.install(with_urls, "", "").unwrap();
         store.install(local, "", "").unwrap();
-        assert!(
-            store.due_for_update(86_400_000, false).is_empty(),
-            "just installed"
-        );
+        assert!(store.due_for_update(86_400_000, false).is_empty(), "just installed");
         let due = store.due_for_update(0, true);
         assert_eq!(due.len(), 1, "scripts without a remote source are skipped");
         assert_eq!(due[0].check_url, "https://x/u.meta.js");
@@ -535,50 +484,25 @@ mod site_rule_tests {
 
     #[test]
     fn plain_domain_covers_subdomains_and_paths() {
-        assert!(site_rule_matches(
-            "youtube.com",
-            "https://www.youtube.com/watch?v=1"
-        ));
+        assert!(site_rule_matches("youtube.com", "https://www.youtube.com/watch?v=1"));
         assert!(site_rule_matches("youtube.com", "https://m.youtube.com/"));
         assert!(site_rule_matches("*.youtube.com", "https://youtube.com/"));
         assert!(!site_rule_matches("youtube.com", "https://notyoutube.com/"));
-        assert!(!site_rule_matches(
-            "youtube.com",
-            "https://youtube.com.evil.net/"
-        ));
+        assert!(!site_rule_matches("youtube.com", "https://youtube.com.evil.net/"));
     }
 
     #[test]
     fn path_prefix_and_patterns() {
-        assert!(site_rule_matches(
-            "github.com/senzukisu",
-            "https://github.com/senzukisu/rhrome"
-        ));
-        assert!(!site_rule_matches(
-            "github.com/senzukisu",
-            "https://github.com/other"
-        ));
-        assert!(site_rule_matches(
-            "example.com/a*b",
-            "https://example.com/a-x-b/c"
-        ));
-        assert!(site_rule_matches(
-            "https://*.example.org/*",
-            "https://docs.example.org/x"
-        ));
-        assert!(!site_rule_matches(
-            "https://*.example.org/*",
-            "http://docs.example.org/x"
-        ));
+        assert!(site_rule_matches("github.com/senzukisu", "https://github.com/senzukisu/rhrome"));
+        assert!(!site_rule_matches("github.com/senzukisu", "https://github.com/other"));
+        assert!(site_rule_matches("example.com/a*b", "https://example.com/a-x-b/c"));
+        assert!(site_rule_matches("https://*.example.org/*", "https://docs.example.org/x"));
+        assert!(!site_rule_matches("https://*.example.org/*", "http://docs.example.org/x"));
     }
 
     #[test]
     fn normalizes_lists() {
-        let r = SiteRules {
-            only: vec![" a.com/ ".into(), "A.com".into(), String::new()],
-            never: vec![],
-        }
-        .normalized();
+        let r = SiteRules { only: vec![" a.com/ ".into(), "A.com".into(), String::new()], never: vec![] }.normalized();
         assert_eq!(r.only, vec!["a.com".to_string()]);
     }
 }

@@ -19,9 +19,7 @@ use windows::Win32::Graphics::DirectComposition::{
     DCompositionCreateDevice2, IDCompositionDevice, IDCompositionTarget, IDCompositionVisual,
 };
 use windows::Win32::Graphics::Gdi::ScreenToClient;
-use windows::Win32::UI::Input::KeyboardAndMouse::{
-    ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent,
-};
+use windows::Win32::UI::Input::KeyboardAndMouse::{ReleaseCapture, SetCapture, TME_LEAVE, TRACKMOUSEEVENT, TrackMouseEvent};
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows_core::Interface;
 
@@ -70,16 +68,7 @@ fn ensure_host(hwnd: HWND) -> windows_core::Result<()> {
         let root = device.CreateVisual()?;
         target.SetRoot(&root)?;
         device.Commit()?;
-        Host {
-            device,
-            _target: target,
-            root,
-            entries: Vec::new(),
-            hover: None,
-            capture: None,
-            tracking: false,
-            drop_target: None,
-        }
+        Host { device, _target: target, root, entries: Vec::new(), hover: None, capture: None, tracking: false, drop_target: None }
     };
     HOSTS.with(|h| h.borrow_mut().insert(hkey(hwnd), host));
     crate::drop_target::register(hwnd);
@@ -87,12 +76,7 @@ fn ensure_host(hwnd: HWND) -> windows_core::Result<()> {
 }
 
 /// Adds a view's visual to `hwnd`'s composition tree.
-pub(crate) fn register(
-    hwnd: HWND,
-    key: ViewKey,
-    comp: &ICoreWebView2CompositionController,
-    on_top: bool,
-) -> windows_core::Result<()> {
+pub(crate) fn register(hwnd: HWND, key: ViewKey, comp: &ICoreWebView2CompositionController, on_top: bool) -> windows_core::Result<()> {
     ensure_host(hwnd)?;
     HOSTS.with(|h| -> windows_core::Result<()> {
         let mut hosts = h.borrow_mut();
@@ -108,14 +92,7 @@ pub(crate) fn register(
             }
             comp.SetRootVisualTarget(&visual)?;
             host.device.Commit()?;
-            host.entries.push(Entry {
-                key,
-                comp: comp.clone(),
-                visual,
-                bounds: RECT::default(),
-                visible: true,
-                on_top,
-            });
+            host.entries.push(Entry { key, comp: comp.clone(), visual, bounds: RECT::default(), visible: true, on_top });
         }
         Ok(())
     })
@@ -124,9 +101,7 @@ pub(crate) fn register(
 pub(crate) fn unregister(hwnd: HWND, key: ViewKey) {
     HOSTS.with(|h| {
         let mut hosts = h.borrow_mut();
-        let Some(host) = hosts.get_mut(&hkey(hwnd)) else {
-            return;
-        };
+        let Some(host) = hosts.get_mut(&hkey(hwnd)) else { return };
         if let Some(i) = host.entries.iter().position(|e| e.key == key) {
             let e = host.entries.remove(i);
             // SAFETY: DirectComposition calls on the UI thread.
@@ -153,12 +128,8 @@ pub fn release_window(hwnd: HWND) {
 pub(crate) fn set_bounds(hwnd: HWND, key: ViewKey, rect: RECT) {
     HOSTS.with(|h| {
         let mut hosts = h.borrow_mut();
-        let Some(host) = hosts.get_mut(&hkey(hwnd)) else {
-            return;
-        };
-        let Some(e) = host.entries.iter_mut().find(|e| e.key == key) else {
-            return;
-        };
+        let Some(host) = hosts.get_mut(&hkey(hwnd)) else { return };
+        let Some(e) = host.entries.iter_mut().find(|e| e.key == key) else { return };
         if e.bounds == rect {
             return;
         }
@@ -175,9 +146,7 @@ pub(crate) fn set_bounds(hwnd: HWND, key: ViewKey, rect: RECT) {
 pub(crate) fn set_visible(hwnd: HWND, key: ViewKey, visible: bool) {
     HOSTS.with(|h| {
         let mut hosts = h.borrow_mut();
-        let Some(host) = hosts.get_mut(&hkey(hwnd)) else {
-            return;
-        };
+        let Some(host) = hosts.get_mut(&hkey(hwnd)) else { return };
         if let Some(e) = host.entries.iter_mut().find(|e| e.key == key) {
             e.visible = visible;
         }
@@ -196,49 +165,17 @@ fn view_at(hwnd: HWND, pt: POINT) -> Option<(ViewKey, ICoreWebView2CompositionCo
     HOSTS.with(|h| {
         let hosts = h.borrow();
         let host = hosts.get(&hkey(hwnd))?;
-        let inside = |e: &&Entry| {
-            e.visible
-                && pt.x >= e.bounds.left
-                && pt.x < e.bounds.right
-                && pt.y >= e.bounds.top
-                && pt.y < e.bounds.bottom
-        };
-        let e = host
-            .entries
-            .iter()
-            .filter(|e| e.on_top)
-            .find(inside)
-            .or_else(|| host.entries.iter().filter(|e| !e.on_top).find(inside))?;
-        Some((
-            e.key,
-            e.comp.clone(),
-            POINT {
-                x: pt.x - e.bounds.left,
-                y: pt.y - e.bounds.top,
-            },
-        ))
+        let inside = |e: &&Entry| e.visible && pt.x >= e.bounds.left && pt.x < e.bounds.right && pt.y >= e.bounds.top && pt.y < e.bounds.bottom;
+        let e = host.entries.iter().filter(|e| e.on_top).find(inside).or_else(|| host.entries.iter().filter(|e| !e.on_top).find(inside))?;
+        Some((e.key, e.comp.clone(), POINT { x: pt.x - e.bounds.left, y: pt.y - e.bounds.top }))
     })
 }
 
-fn view_by_key(
-    hwnd: HWND,
-    key: ViewKey,
-    pt: POINT,
-) -> Option<(ICoreWebView2CompositionController, POINT)> {
+fn view_by_key(hwnd: HWND, key: ViewKey, pt: POINT) -> Option<(ICoreWebView2CompositionController, POINT)> {
     HOSTS.with(|h| {
         let hosts = h.borrow();
-        let e = hosts
-            .get(&hkey(hwnd))?
-            .entries
-            .iter()
-            .find(|e| e.key == key)?;
-        Some((
-            e.comp.clone(),
-            POINT {
-                x: pt.x - e.bounds.left,
-                y: pt.y - e.bounds.top,
-            },
-        ))
+        let e = hosts.get(&hkey(hwnd))?.entries.iter().find(|e| e.key == key)?;
+        Some((e.comp.clone(), POINT { x: pt.x - e.bounds.left, y: pt.y - e.bounds.top }))
     })
 }
 
@@ -255,11 +192,7 @@ fn send(comp: &ICoreWebView2CompositionController, kind: u32, keys: u32, data: u
 }
 
 fn leave_hover(hwnd: HWND) {
-    let prev = HOSTS.with(|h| {
-        h.borrow_mut()
-            .get_mut(&hkey(hwnd))
-            .and_then(|host| host.hover.take())
-    });
+    let prev = HOSTS.with(|h| h.borrow_mut().get_mut(&hkey(hwnd)).and_then(|host| host.hover.take()));
     if let Some((comp, _)) = prev.and_then(|k| view_by_key(hwnd, k, POINT::default())) {
         send(&comp, WM_MOUSELEAVE, 0, 0, POINT::default());
     }
@@ -270,9 +203,9 @@ const BUTTONS: u32 = 0x0001 | 0x0002 | 0x0010 | 0x0020 | 0x0040; // MK_LBUTTON |
 /// Routes mouse input of `hwnd` to the view under the pointer. Returns `Some` when handled.
 pub fn handle_input(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Option<LRESULT> {
     match msg {
-        WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_RBUTTONDOWN
-        | WM_RBUTTONUP | WM_RBUTTONDBLCLK | WM_MBUTTONDOWN | WM_MBUTTONUP | WM_MBUTTONDBLCLK
-        | WM_XBUTTONDOWN | WM_XBUTTONUP | WM_XBUTTONDBLCLK | WM_MOUSEWHEEL | WM_MOUSEHWHEEL => {}
+        WM_MOUSEMOVE | WM_LBUTTONDOWN | WM_LBUTTONUP | WM_LBUTTONDBLCLK | WM_RBUTTONDOWN | WM_RBUTTONUP | WM_RBUTTONDBLCLK
+        | WM_MBUTTONDOWN | WM_MBUTTONUP | WM_MBUTTONDBLCLK | WM_XBUTTONDOWN | WM_XBUTTONUP | WM_XBUTTONDBLCLK | WM_MOUSEWHEEL
+        | WM_MOUSEHWHEEL => {}
         WM_MOUSELEAVE => {
             HOSTS.with(|h| {
                 if let Some(host) = h.borrow_mut().get_mut(&hkey(hwnd)) {
@@ -299,11 +232,7 @@ pub fn handle_input(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Opt
             if (lparam.0 & 0xffff) as u32 != HTCLIENT {
                 return None;
             }
-            let hover = HOSTS.with(|h| {
-                h.borrow()
-                    .get(&hkey(hwnd))
-                    .and_then(|host| host.capture.or(host.hover))
-            })?;
+            let hover = HOSTS.with(|h| h.borrow().get(&hkey(hwnd)).and_then(|host| host.capture.or(host.hover)))?;
             let (comp, _) = view_by_key(hwnd, hover, POINT::default())?;
             let mut cursor = HCURSOR::default();
             // SAFETY: COM getter and SetCursor on the UI thread.
@@ -318,10 +247,7 @@ pub fn handle_input(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Opt
         _ => return None,
     }
 
-    let mut pt = POINT {
-        x: (lparam.0 & 0xffff) as i16 as i32,
-        y: ((lparam.0 >> 16) & 0xffff) as i16 as i32,
-    };
+    let mut pt = POINT { x: (lparam.0 & 0xffff) as i16 as i32, y: ((lparam.0 >> 16) & 0xffff) as i16 as i32 };
     if msg == WM_MOUSEWHEEL || msg == WM_MOUSEHWHEEL {
         // Wheel positions are in screen coordinates.
         // SAFETY: valid window and point.
@@ -353,12 +279,7 @@ pub fn handle_input(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Opt
         let prev = host.hover.replace(key).filter(|p| *p != key);
         if !host.tracking {
             host.tracking = true;
-            let mut tme = TRACKMOUSEEVENT {
-                cbSize: size_of::<TRACKMOUSEEVENT>() as u32,
-                dwFlags: TME_LEAVE,
-                hwndTrack: hwnd,
-                dwHoverTime: 0,
-            };
+            let mut tme = TRACKMOUSEEVENT { cbSize: size_of::<TRACKMOUSEEVENT>() as u32, dwFlags: TME_LEAVE, hwndTrack: hwnd, dwHoverTime: 0 };
             // SAFETY: valid structure for our own window.
             unsafe {
                 let _ = TrackMouseEvent(&mut tme);
@@ -372,8 +293,8 @@ pub fn handle_input(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Opt
 
     // Keep receiving the drag outside the view (text selection, scrollbars, tab dragging).
     match msg {
-        WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN | WM_LBUTTONDBLCLK
-        | WM_RBUTTONDBLCLK | WM_MBUTTONDBLCLK | WM_XBUTTONDBLCLK => {
+        WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN | WM_LBUTTONDBLCLK | WM_RBUTTONDBLCLK
+        | WM_MBUTTONDBLCLK | WM_XBUTTONDBLCLK => {
             // SAFETY: capturing our own window.
             unsafe {
                 SetCapture(hwnd);
@@ -389,11 +310,7 @@ pub fn handle_input(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> Opt
 
     send(&comp, msg, keys, data, local);
 
-    if matches!(
-        msg,
-        WM_LBUTTONUP | WM_RBUTTONUP | WM_MBUTTONUP | WM_XBUTTONUP
-    ) && keys & BUTTONS == 0
-    {
+    if matches!(msg, WM_LBUTTONUP | WM_RBUTTONUP | WM_MBUTTONUP | WM_XBUTTONUP) && keys & BUTTONS == 0 {
         HOSTS.with(|h| {
             if let Some(host) = h.borrow_mut().get_mut(&hkey(hwnd)) {
                 host.capture = None;
@@ -421,11 +338,7 @@ pub fn non_client_region(hwnd: HWND, client: POINT) -> Option<u32> {
 
 /// A cursor change in view `key`: apply it right away if the pointer is over that view.
 pub(crate) fn cursor_changed(hwnd: HWND, key: ViewKey) {
-    let current = HOSTS.with(|h| {
-        h.borrow()
-            .get(&hkey(hwnd))
-            .and_then(|host| host.capture.or(host.hover))
-    });
+    let current = HOSTS.with(|h| h.borrow().get(&hkey(hwnd)).and_then(|host| host.capture.or(host.hover)));
     if current != Some(key) {
         return;
     }
@@ -442,10 +355,7 @@ pub(crate) fn cursor_changed(hwnd: HWND, key: ViewKey) {
 
 // ── Drag and drop (used by drop_target.rs) ────────────────────────────
 
-pub(crate) fn drag_target_at(
-    hwnd: HWND,
-    screen: POINT,
-) -> Option<(ICoreWebView2CompositionController3, POINT)> {
+pub(crate) fn drag_target_at(hwnd: HWND, screen: POINT) -> Option<(ICoreWebView2CompositionController3, POINT)> {
     let mut pt = screen;
     // SAFETY: valid window and point.
     unsafe {
@@ -462,11 +372,7 @@ pub(crate) fn drag_target_at(
 }
 
 pub(crate) fn current_drag_target(hwnd: HWND) -> Option<ICoreWebView2CompositionController3> {
-    let key = HOSTS.with(|h| {
-        h.borrow_mut()
-            .get_mut(&hkey(hwnd))
-            .and_then(|host| host.drop_target.take())
-    })?;
+    let key = HOSTS.with(|h| h.borrow_mut().get_mut(&hkey(hwnd)).and_then(|host| host.drop_target.take()))?;
     let (comp, _) = view_by_key(hwnd, key, POINT::default())?;
     comp.cast::<ICoreWebView2CompositionController3>().ok()
 }

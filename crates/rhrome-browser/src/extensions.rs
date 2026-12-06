@@ -55,9 +55,7 @@ pub fn refresh_toolbar(app: &mut App) -> bool {
         app.ext_items.clear();
         return true;
     }
-    let Some(view) = profile_view(app) else {
-        return false;
-    };
+    let Some(view) = profile_view(app) else { return false };
     let root = app.paths.extensions();
     // Test hook (docs/TESTING.md): RHROME_TEST_INSTALL_EXT=<.crx | .zip | manifest.json> installs
     // that extension once at start, so the toolbar can be checked without clicking.
@@ -85,21 +83,11 @@ pub fn refresh_toolbar(app: &mut App) -> bool {
             .filter(|e| e.enabled)
             .filter_map(|e| {
                 let (dir, m) = find_ext(&root, &e.id, &e.name)?;
-                Some(ExtItem {
-                    icon: icon_data_url(&dir, &m),
-                    popup: popup_page(&m),
-                    name: e.name,
-                    id: e.id,
-                })
+                Some(ExtItem { icon: icon_data_url(&dir, &m), popup: popup_page(&m), name: e.name, id: e.id })
             })
             .collect();
         for e in &items {
-            tracing::debug!(
-                name = e.name,
-                icon = e.icon.is_some(),
-                popup = e.popup.as_deref().unwrap_or(""),
-                "toolbar extension"
-            );
+            tracing::debug!(name = e.name, icon = e.icon.is_some(), popup = e.popup.as_deref().unwrap_or(""), "toolbar extension");
         }
         queue::with_app(move |app| {
             app.ext_items = items;
@@ -115,32 +103,13 @@ pub fn refresh_toolbar(app: &mut App) -> bool {
                 let first = app
                     .ext_items
                     .iter()
-                    .find(|e| {
-                        if want == "1" {
-                            e.popup.is_some()
-                        } else {
-                            e.name.to_lowercase().contains(&want)
-                        }
-                    })
+                    .find(|e| if want == "1" { e.popup.is_some() } else { e.name.to_lowercase().contains(&want) })
                     .map(|e| e.id.clone());
-                let target = app.windows.first().map(|w| {
-                    (
-                        w.id,
-                        crate::win::client_rect(w.hwnd).right,
-                        crate::win::dpi_scale(w.hwnd),
-                    )
-                });
+                let target = app.windows.first().map(|w| (w.id, crate::win::client_rect(w.hwnd).right, crate::win::dpi_scale(w.hwnd)));
                 if let (Some(id), Some((window, right, scale))) = (first, target) {
-                    let anchor = rhrome_ui::Anchor {
-                        x: f64::from(right) / scale - 90.0,
-                        y: 46.0,
-                        width: 34.0,
-                        height: 34.0,
-                    };
+                    let anchor = rhrome_ui::Anchor { x: f64::from(right) / scale - 90.0, y: 46.0, width: 34.0, height: 34.0 };
                     // After start-up, once the window has taken focus (it would close the popup).
-                    crate::ext_popup::later(3000, move |app| {
-                        open_popup(app, window, id, Some(anchor))
-                    });
+                    crate::ext_popup::later(3000, move |app| open_popup(app, window, id, Some(anchor)));
                 }
             }
         });
@@ -182,17 +151,9 @@ fn icon_data_url(dir: &Path, manifest: &Value) -> Option<String> {
         if let Some(s) = v.as_str() {
             return Some(s.to_owned());
         }
-        let mut sizes: Vec<(u32, &str)> = v
-            .as_object()?
-            .iter()
-            .filter_map(|(k, v)| Some((k.parse().ok()?, v.as_str()?)))
-            .collect();
+        let mut sizes: Vec<(u32, &str)> = v.as_object()?.iter().filter_map(|(k, v)| Some((k.parse().ok()?, v.as_str()?))).collect();
         sizes.sort_by_key(|(size, _)| *size);
-        sizes
-            .iter()
-            .find(|(size, _)| *size >= 32)
-            .or(sizes.last())
-            .map(|(_, p)| (*p).to_owned())
+        sizes.iter().find(|(size, _)| *size >= 32).or(sizes.last()).map(|(_, p)| (*p).to_owned())
     };
     let rel = pick(&manifest["action"]["default_icon"])
         .or_else(|| pick(&manifest["browser_action"]["default_icon"]))
@@ -210,23 +171,14 @@ fn icon_data_url(dir: &Path, manifest: &Value) -> Option<String> {
         "ico" => "image/x-icon",
         _ => return None,
     };
-    let bytes = std::fs::read(&path)
-        .ok()
-        .filter(|b| !b.is_empty() && b.len() <= 512 * 1024)?;
-    Some(format!(
-        "data:{mime};base64,{}",
-        base64::engine::general_purpose::STANDARD.encode(bytes)
-    ))
+    let bytes = std::fs::read(&path).ok().filter(|b| !b.is_empty() && b.len() <= 512 * 1024)?;
+    Some(format!("data:{mime};base64,{}", base64::engine::general_purpose::STANDARD.encode(bytes)))
 }
 
 /// Shows an extension's popup under `anchor` (its toolbar button), or under the button the
 /// puzzle menu was opened from. A second click on the same button closes it.
 pub fn open_popup(app: &mut App, window: WindowId, id: String, anchor: Option<rhrome_ui::Anchor>) {
-    if app
-        .window(window)
-        .and_then(|w| w.ext_popup.as_ref())
-        .is_some_and(|p| p.ext_id == id)
-    {
+    if app.window(window).and_then(|w| w.ext_popup.as_ref()).is_some_and(|p| p.ext_id == id) {
         app.close_ext_popup(window);
         return;
     }
@@ -237,25 +189,17 @@ pub fn open_popup(app: &mut App, window: WindowId, id: String, anchor: Option<rh
         }
     }
     app.close_ext_popup(window);
-    let Some(item) = app.ext_items.iter().find(|e| e.id == id).cloned() else {
-        return;
-    };
+    let Some(item) = app.ext_items.iter().find(|e| e.id == id).cloned() else { return };
     let Some(page) = item.popup else {
         click_without_popup(app, window, id);
         return;
     };
     let devtools = app.settings.advanced.developer_tools;
     let background = crate::theme::page_rgba(&app.settings, false);
-    let Some(w) = app.window_mut(window) else {
-        return;
-    };
+    let Some(w) = app.window_mut(window) else { return };
     let rect = match anchor {
         Some(a) => {
-            let origin = if w.is_maximized() || w.fullscreen.active() {
-                0
-            } else {
-                (4.0 * crate::win::dpi_scale(w.hwnd)).round() as i32
-            };
+            let origin = if w.is_maximized() || w.fullscreen.active() { 0 } else { (4.0 * crate::win::dpi_scale(w.hwnd)).round() as i32 };
             crate::flyout::anchor_rect(w.hwnd, origin, a)
         }
         None => w.flyout.anchor(),
@@ -280,30 +224,20 @@ pub fn open_popup(app: &mut App, window: WindowId, id: String, anchor: Option<rh
     View::create(&app.engine, hwnd, config, app.handler.clone(), move |res| {
         queue::with_app(move |app| match res {
             Ok(view) => {
-                let live = app
-                    .window_mut(window)
-                    .and_then(|w| w.ext_popup.as_mut())
-                    .filter(|p| p.key == key);
+                let live = app.window_mut(window).and_then(|w| w.ext_popup.as_mut()).filter(|p| p.key == key);
                 let Some(p) = live else {
                     view.close();
                     return;
                 };
                 hot::attach_view(key, view.clone());
                 // Laid out at the largest size first, so the page's preferred width can be measured.
-                view.set_bounds(RECT {
-                    left: 0,
-                    top: 0,
-                    right: 800,
-                    bottom: 600,
-                });
+                view.set_bounds(RECT { left: 0, top: 0, right: 800, bottom: 600 });
                 view.set_document_script(Some(crate::ext_popup::SIZE_SCRIPT.into()));
                 view.navigate(&url);
                 p.view = Some(view);
                 // A page that never reports its size still opens, at a typical popup size.
                 crate::ext_popup::later(1500, move |app| {
-                    let Some(w) = app.window_mut(window) else {
-                        return;
-                    };
+                    let Some(w) = app.window_mut(window) else { return };
                     let owner = w.hwnd;
                     if let Some(p) = w.ext_popup.as_mut().filter(|p| p.key == key && !p.shown) {
                         p.resize(owner, 360.0, 480.0);
@@ -349,12 +283,7 @@ pub fn install(app: &mut App, window: WindowId, key: ViewKey, rid: Option<u64>) 
     let owner = app.window(window).map(|w| w.hwnd).unwrap_or_default();
     let dest_root = app.paths.extensions();
     queue::outside(move || {
-        let picked = crate::dialogs::pick_file(
-            owner,
-            "Install extension (.zip, .crx or manifest.json)",
-            "Extensions",
-            "*.zip;*.crx;manifest.json",
-        );
+        let picked = crate::dialogs::pick_file(owner, "Install extension (.zip, .crx or manifest.json)", "Extensions", "*.zip;*.crx;manifest.json");
         let Some(picked) = picked else {
             if let Some(rid) = rid {
                 reply(key, rid, Value::Null);
@@ -372,9 +301,7 @@ pub fn install(app: &mut App, window: WindowId, key: ViewKey, rid: Option<u64>) 
                     return;
                 }
             };
-            let Some(view) = profile_view(app) else {
-                return;
-            };
+            let Some(view) = profile_view(app) else { return };
             let folder_str = folder.to_string_lossy().into_owned();
             view.add_extension(&folder_str, move |res| match res {
                 Ok(info) => {
@@ -425,10 +352,7 @@ pub fn parse_store_url(input: &str) -> Option<(Store, String)> {
     };
     let segments: Vec<&str> = url.path_segments()?.collect();
     let detail = segments.iter().position(|s| *s == "detail")?;
-    segments[detail + 1..]
-        .iter()
-        .find(|s| is_extension_id(s))
-        .map(|id| (store, (*id).to_owned()))
+    segments[detail + 1..].iter().find(|s| is_extension_id(s)).map(|id| (store, (*id).to_owned()))
 }
 
 /// Official update-service URL that redirects to the extension's signed CRX package.
@@ -449,9 +373,8 @@ fn crx_url(store: Store, id: &str) -> String {
 
 pub fn install_from_store(app: &mut App, key: ViewKey, rid: Option<u64>, input: &str) -> CmdResult {
     require_view(app)?;
-    let (store, id) = parse_store_url(input).ok_or(
-        "Paste the address of an extension page on the Chrome Web Store or Microsoft Edge Add-ons.",
-    )?;
+    let (store, id) = parse_store_url(input)
+        .ok_or("Paste the address of an extension page on the Chrome Web Store or Microsoft Edge Add-ons.")?;
     tracing::info!(?store, id, "downloading extension from store");
     let sender = app.worker.clone();
     let url = crx_url(store, &id);
@@ -469,12 +392,7 @@ pub fn install_from_store(app: &mut App, key: ViewKey, rid: Option<u64>, input: 
     Ok(None)
 }
 
-pub fn finish_store_install(
-    app: &mut App,
-    key: ViewKey,
-    rid: Option<u64>,
-    result: Result<Vec<u8>, String>,
-) {
+pub fn finish_store_install(app: &mut App, key: ViewKey, rid: Option<u64>, result: Result<Vec<u8>, String>) {
     let fail = |msg: String| {
         if let Some(rid) = rid {
             reply_err(key, rid, msg);
@@ -488,9 +406,7 @@ pub fn finish_store_install(
         Ok(f) => f,
         Err(e) => return fail(e),
     };
-    let Some(view) = profile_view(app) else {
-        return fail("Open a normal window first.".into());
-    };
+    let Some(view) = profile_view(app) else { return fail("Open a normal window first.".into()) };
     let folder_str = folder.to_string_lossy().into_owned();
     view.add_extension(&folder_str, move |res| match res {
         Ok(info) => {
@@ -511,13 +427,7 @@ pub fn finish_store_install(
     });
 }
 
-pub fn toggle(
-    app: &mut App,
-    key: ViewKey,
-    rid: Option<u64>,
-    id: String,
-    enabled: bool,
-) -> CmdResult {
+pub fn toggle(app: &mut App, key: ViewKey, rid: Option<u64>, id: String, enabled: bool) -> CmdResult {
     let view = require_view(app)?;
     view.enable_extension(&id, enabled, move |ok| {
         queue::with_app(|a| {
@@ -596,22 +506,11 @@ fn open_target(app: &mut App, window: WindowId, id: String, clicked: bool) -> Cm
 fn click_url(dir: &Path, manifest: &Value) -> Option<String> {
     let bg = &manifest["background"];
     let mut files: Vec<&str> = bg["service_worker"].as_str().into_iter().collect();
-    files.extend(
-        bg["scripts"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .filter_map(Value::as_str),
-    );
-    files
-        .into_iter()
-        .filter(|f| !f.contains(".."))
-        .find_map(|f| {
-            let src = std::fs::read_to_string(dir.join(f.trim_start_matches('/')))
-                .ok()
-                .filter(|s| s.len() <= 4 * 1024 * 1024)?;
-            click_url_in(&src)
-        })
+    files.extend(bg["scripts"].as_array().into_iter().flatten().filter_map(Value::as_str));
+    files.into_iter().filter(|f| !f.contains("..")).find_map(|f| {
+        let src = std::fs::read_to_string(dir.join(f.trim_start_matches('/'))).ok().filter(|s| s.len() <= 4 * 1024 * 1024)?;
+        click_url_in(&src)
+    })
 }
 
 /// The first `http(s)://` string literal in a `tabs.create(` call that follows
@@ -626,17 +525,11 @@ fn click_url_in(src: &str) -> Option<String> {
     };
     let handler = window(&src[src.find("onClicked.addListener")?..], 1500);
     let call = window(&handler[handler.find("tabs.create(")?..], 300);
-    let start = ["\"http", "'http", "`http"]
-        .iter()
-        .filter_map(|q| call.find(q))
-        .min()?;
+    let start = ["\"http", "'http", "`http"].iter().filter_map(|q| call.find(q)).min()?;
     let quote = call[start..].chars().next()?;
     let rest = &call[start + 1..];
     let url = &rest[..rest.find(quote)?];
-    let ok = (url.starts_with("https://") || url.starts_with("http://"))
-        && url.len() < 2048
-        && !url.contains(char::is_whitespace)
-        && !url.contains("${");
+    let ok = (url.starts_with("https://") || url.starts_with("http://")) && url.len() < 2048 && !url.contains(char::is_whitespace) && !url.contains("${");
     ok.then(|| url.to_owned())
 }
 
@@ -653,14 +546,9 @@ fn options_page(manifest: &Value) -> Option<String> {
 /// public key, each hex digit written as a letter from a to p.
 fn id_from_key(key_b64: &str) -> Option<String> {
     use base64::Engine as _;
-    let der = base64::engine::general_purpose::STANDARD
-        .decode(key_b64.trim())
-        .ok()?;
+    let der = base64::engine::general_purpose::STANDARD.decode(key_b64.trim()).ok()?;
     let hex = rhrome_update::sha256_hex(&der);
-    hex.get(..32)?
-        .chars()
-        .map(|c| c.to_digit(16).map(|d| char::from(b'a' + d as u8)))
-        .collect()
+    hex.get(..32)?.chars().map(|c| c.to_digit(16).map(|d| char::from(b'a' + d as u8))).collect()
 }
 
 /// Finds an installed extension's folder and manifest. By its id first (store packages carry
@@ -671,14 +559,9 @@ fn find_ext(root: &Path, id: &str, name: &str) -> Option<(PathBuf, Value)> {
     let mut by_name = None;
     for entry in std::fs::read_dir(root).ok()?.flatten() {
         let dir = entry.path();
-        let Some(m) = read_manifest(&dir.join("manifest.json")) else {
-            continue;
-        };
+        let Some(m) = read_manifest(&dir.join("manifest.json")) else { continue };
         if m["key"].as_str().and_then(id_from_key).as_deref() == Some(id) {
-            let modified = entry
-                .metadata()
-                .and_then(|md| md.modified())
-                .unwrap_or(std::time::UNIX_EPOCH);
+            let modified = entry.metadata().and_then(|md| md.modified()).unwrap_or(std::time::UNIX_EPOCH);
             if by_id.as_ref().is_none_or(|(t, ..)| modified > *t) {
                 by_id = Some((modified, dir, m));
             }
@@ -697,36 +580,21 @@ fn read_manifest(path: &Path) -> Option<Value> {
 /// Every name an extension goes by: its manifest name, or for `__MSG_name__` the message in
 /// each of its `_locales/<lang>/messages.json`.
 fn names_of(dir: &Path, manifest: &Value) -> Vec<String> {
-    let Some(raw) = manifest["name"].as_str() else {
-        return Vec::new();
-    };
-    let Some(key) = raw
-        .strip_prefix("__MSG_")
-        .and_then(|k| k.strip_suffix("__"))
-    else {
-        return vec![raw.to_owned()];
-    };
-    let Ok(locales) = std::fs::read_dir(dir.join("_locales")) else {
-        return Vec::new();
-    };
+    let Some(raw) = manifest["name"].as_str() else { return Vec::new() };
+    let Some(key) = raw.strip_prefix("__MSG_").and_then(|k| k.strip_suffix("__")) else { return vec![raw.to_owned()] };
+    let Ok(locales) = std::fs::read_dir(dir.join("_locales")) else { return Vec::new() };
     locales
         .flatten()
         .filter_map(|l| read_manifest(&l.path().join("messages.json")))
         .filter_map(|msgs| {
-            msgs.as_object()?
-                .iter()
-                .find(|(k, _)| k.eq_ignore_ascii_case(key))
-                .and_then(|(_, v)| v["message"].as_str().map(str::to_owned))
+            msgs.as_object()?.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).and_then(|(_, v)| v["message"].as_str().map(str::to_owned))
         })
         .collect()
 }
 
 /// Copies or unpacks the chosen extension into the profile and returns the folder.
 fn prepare(picked: &Path, dest_root: &Path) -> Result<PathBuf, String> {
-    let name = picked
-        .file_name()
-        .map(|n| n.to_string_lossy().to_ascii_lowercase())
-        .unwrap_or_default();
+    let name = picked.file_name().map(|n| n.to_string_lossy().to_ascii_lowercase()).unwrap_or_default();
     if name == "manifest.json" {
         let dest = new_dest(dest_root)?;
         let src = picked.parent().ok_or("invalid path")?;
@@ -746,11 +614,7 @@ fn new_dest(dest_root: &Path) -> Result<PathBuf, String> {
 /// Unpacks a `.crx` (detected by its magic) or `.zip` archive into the profile.
 fn prepare_archive(bytes: &[u8], dest_root: &Path) -> Result<PathBuf, String> {
     let dest = new_dest(dest_root)?;
-    let zip = if bytes.starts_with(b"Cr24") {
-        strip_crx_header(bytes)?
-    } else {
-        bytes
-    };
+    let zip = if bytes.starts_with(b"Cr24") { strip_crx_header(bytes)? } else { bytes };
     let root = finish_prepare(unzip(zip, &dest), dest)?;
     // Store packages keep their key in the CRX header, not in manifest.json. Without it an
     // unpacked extension's id comes from its folder, so a reinstall or update became a "new"
@@ -764,9 +628,7 @@ fn prepare_archive(bytes: &[u8], dest_root: &Path) -> Result<PathBuf, String> {
 fn add_manifest_key(root: &Path, public_key: &[u8]) {
     use base64::Engine as _;
     let path = root.join("manifest.json");
-    let Some(mut manifest) = read_manifest(&path) else {
-        return;
-    };
+    let Some(mut manifest) = read_manifest(&path) else { return };
     if manifest.get("key").is_some() {
         return;
     }
@@ -795,9 +657,7 @@ fn proto_fields(buf: &[u8]) -> Vec<(u64, &[u8])> {
     let mut out = Vec::new();
     let mut pos = 0;
     while pos < buf.len() {
-        let Some(tag) = varint(buf, &mut pos) else {
-            break;
-        };
+        let Some(tag) = varint(buf, &mut pos) else { break };
         match tag & 7 {
             0 => {
                 if varint(buf, &mut pos).is_none() {
@@ -805,9 +665,7 @@ fn proto_fields(buf: &[u8]) -> Vec<(u64, &[u8])> {
                 }
             }
             2 => {
-                let Some(len) = varint(buf, &mut pos) else {
-                    break;
-                };
+                let Some(len) = varint(buf, &mut pos) else { break };
                 let end = pos + len as usize;
                 let Some(data) = buf.get(pos..end) else { break };
                 out.push((tag >> 3, data));
@@ -824,10 +682,7 @@ fn proto_fields(buf: &[u8]) -> Vec<(u64, &[u8])> {
 /// The developer's public key from a CRX3 header: the RSA key whose hash is the extension id
 /// (`CrxFileHeader.sha256_with_rsa[*].public_key` matched against `signed_header_data.crx_id`).
 fn crx3_public_key(bytes: &[u8]) -> Option<Vec<u8>> {
-    if bytes.len() < 12
-        || &bytes[..4] != b"Cr24"
-        || u32::from_le_bytes(bytes[4..8].try_into().ok()?) != 3
-    {
+    if bytes.len() < 12 || &bytes[..4] != b"Cr24" || u32::from_le_bytes(bytes[4..8].try_into().ok()?) != 3 {
         return None;
     }
     let len = u32::from_le_bytes(bytes[8..12].try_into().ok()?) as usize;
@@ -842,18 +697,11 @@ fn crx3_public_key(bytes: &[u8]) -> Option<Vec<u8>> {
     let keys: Vec<Vec<u8>> = fields
         .iter()
         .filter(|(f, _)| *f == 2)
-        .filter_map(|(_, d)| {
-            proto_fields(d)
-                .into_iter()
-                .find(|(f, _)| *f == 1)
-                .map(|(_, k)| k.to_vec())
-        })
+        .filter_map(|(_, d)| proto_fields(d).into_iter().find(|(f, _)| *f == 1).map(|(_, k)| k.to_vec()))
         .collect();
     let id_of = |key: &[u8]| -> Vec<u8> {
         let hex = rhrome_update::sha256_hex(key);
-        (0..16)
-            .filter_map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok())
-            .collect()
+        (0..16).filter_map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).ok()).collect()
     };
     match crx_id {
         Some(id) => keys.into_iter().find(|k| id_of(k) == id),
@@ -870,10 +718,7 @@ fn finish_prepare(result: Result<(), String>, dest: PathBuf) -> Result<PathBuf, 
     let root = if dest.join("manifest.json").exists() {
         dest.clone()
     } else {
-        let mut dirs = std::fs::read_dir(&dest)
-            .map_err(|e| e.to_string())?
-            .flatten()
-            .filter(|e| e.path().is_dir());
+        let mut dirs = std::fs::read_dir(&dest).map_err(|e| e.to_string())?.flatten().filter(|e| e.path().is_dir());
         match (dirs.next(), dirs.next()) {
             (Some(only), None) if only.path().join("manifest.json").exists() => only.path(),
             _ => {
@@ -882,8 +727,7 @@ fn finish_prepare(result: Result<(), String>, dest: PathBuf) -> Result<PathBuf, 
             }
         }
     };
-    let manifest =
-        read_manifest(&root.join("manifest.json")).ok_or("manifest.json is not valid JSON")?;
+    let manifest = read_manifest(&root.join("manifest.json")).ok_or("manifest.json is not valid JSON")?;
     if manifest["manifest_version"].as_i64() == Some(2) {
         tracing::warn!("installing a Manifest V2 extension; the engine may refuse it");
     }
@@ -896,39 +740,27 @@ fn strip_crx_header(bytes: &[u8]) -> Result<&[u8], String> {
         return Err("Not a CRX file".into());
     }
     let version = u32::from_le_bytes(bytes[4..8].try_into().map_err(|_| "bad header")?);
-    let header_len =
-        u32::from_le_bytes(bytes[8..12].try_into().map_err(|_| "bad header")?) as usize;
+    let header_len = u32::from_le_bytes(bytes[8..12].try_into().map_err(|_| "bad header")?) as usize;
     let start = match version {
         3 => 12 + header_len,
         2 => {
             // CRX2: key_len at 8, sig_len at 12.
-            let sig = u32::from_le_bytes(
-                bytes
-                    .get(12..16)
-                    .ok_or("bad header")?
-                    .try_into()
-                    .map_err(|_| "bad header")?,
-            ) as usize;
+            let sig = u32::from_le_bytes(bytes.get(12..16).ok_or("bad header")?.try_into().map_err(|_| "bad header")?) as usize;
             16 + header_len + sig
         }
         _ => return Err(format!("Unsupported CRX version {version}")),
     };
-    bytes
-        .get(start..)
-        .ok_or_else(|| "Truncated CRX file".into())
+    bytes.get(start..).ok_or_else(|| "Truncated CRX file".into())
 }
 
 fn unzip(bytes: &[u8], dest: &Path) -> Result<(), String> {
     const LIMIT: u64 = 300 * 1024 * 1024;
-    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes))
-        .map_err(|e| format!("Invalid archive: {e}"))?;
+    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(bytes)).map_err(|e| format!("Invalid archive: {e}"))?;
     let mut total = 0u64;
     for i in 0..archive.len() {
         let mut file = archive.by_index(i).map_err(|e| e.to_string())?;
         // `enclosed_name` rejects absolute paths and `..` (zip-slip).
-        let Some(rel) = file.enclosed_name() else {
-            continue;
-        };
+        let Some(rel) = file.enclosed_name() else { continue };
         let out = dest.join(rel);
         if file.is_dir() {
             std::fs::create_dir_all(&out).map_err(|e| e.to_string())?;
@@ -938,10 +770,7 @@ fn unzip(bytes: &[u8], dest: &Path) -> Result<(), String> {
             std::fs::create_dir_all(parent).map_err(|e| e.to_string())?;
         }
         let mut buf = Vec::new();
-        (&mut file)
-            .take(LIMIT - total)
-            .read_to_end(&mut buf)
-            .map_err(|e| e.to_string())?;
+        (&mut file).take(LIMIT - total).read_to_end(&mut buf).map_err(|e| e.to_string())?;
         total += buf.len() as u64;
         if total >= LIMIT {
             return Err("Extension archive is too large".into());
@@ -995,9 +824,7 @@ mod tests {
         let dev_key = b"developer-public-key".to_vec();
         let store_key = b"store-public-key".to_vec();
         let hex = rhrome_update::sha256_hex(&dev_key);
-        let id: Vec<u8> = (0..16)
-            .map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap())
-            .collect();
+        let id: Vec<u8> = (0..16).map(|i| u8::from_str_radix(&hex[i * 2..i * 2 + 2], 16).unwrap()).collect();
         let mut header = field(2, &field(1, &store_key));
         header.extend(field(2, &field(1, &dev_key)));
         header.extend(field(10000, &field(1, &id)));
@@ -1037,29 +864,20 @@ mod tests {
     fn parses_store_urls() {
         let id = "ddkjiahejlhfcafbddmgiahcphecmpfh";
         assert_eq!(
-            parse_store_url(&format!(
-                "https://chromewebstore.google.com/detail/ublock-origin-lite/{id}"
-            )),
+            parse_store_url(&format!("https://chromewebstore.google.com/detail/ublock-origin-lite/{id}")),
             Some((Store::Chrome, id.into()))
         );
         assert_eq!(
-            parse_store_url(&format!(
-                "https://chrome.google.com/webstore/detail/x/{id}?hl=en"
-            )),
+            parse_store_url(&format!("https://chrome.google.com/webstore/detail/x/{id}?hl=en")),
             Some((Store::Chrome, id.into()))
         );
         let edge = "cimighlppcgcoapaliogpjjdehbnofhn";
         assert_eq!(
-            parse_store_url(&format!(
-                "https://microsoftedge.microsoft.com/addons/detail/ublock-origin-lite/{edge}"
-            )),
+            parse_store_url(&format!("https://microsoftedge.microsoft.com/addons/detail/ublock-origin-lite/{edge}")),
             Some((Store::Edge, edge.into()))
         );
         assert_eq!(parse_store_url(id), Some((Store::Chrome, id.into())));
-        assert_eq!(
-            parse_store_url("https://evil.example/detail/x/ddkjiahejlhfcafbddmgiahcphecmpfh"),
-            None
-        );
+        assert_eq!(parse_store_url("https://evil.example/detail/x/ddkjiahejlhfcafbddmgiahcphecmpfh"), None);
     }
 
     #[test]
@@ -1077,18 +895,9 @@ mod toolbar_tests {
 
     #[test]
     fn popup_page_comes_from_the_action() {
-        assert_eq!(
-            popup_page(&json!({ "action": { "default_popup": "popup.html" } })).as_deref(),
-            Some("popup.html")
-        );
-        assert_eq!(
-            popup_page(&json!({ "browser_action": { "default_popup": "p.html" } })).as_deref(),
-            Some("p.html")
-        );
-        assert_eq!(
-            popup_page(&json!({ "action": { "default_popup": " " } })),
-            None
-        );
+        assert_eq!(popup_page(&json!({ "action": { "default_popup": "popup.html" } })).as_deref(), Some("popup.html"));
+        assert_eq!(popup_page(&json!({ "browser_action": { "default_popup": "p.html" } })).as_deref(), Some("p.html"));
+        assert_eq!(popup_page(&json!({ "action": { "default_popup": " " } })), None);
         assert_eq!(popup_page(&json!({ "name": "x" })), None);
     }
 
@@ -1101,10 +910,7 @@ mod toolbar_tests {
         let m = json!({ "action": { "default_icon": { "16": "img/16.png", "32": "img/32.png" } } });
         let url = icon_data_url(&dir, &m).unwrap();
         assert!(url.starts_with("data:image/png;base64,"));
-        assert!(url.ends_with(&base64::Engine::encode(
-            &base64::engine::general_purpose::STANDARD,
-            b"thirty-two"
-        )));
+        assert!(url.ends_with(&base64::Engine::encode(&base64::engine::general_purpose::STANDARD, b"thirty-two")));
         // Falls back to "icons", and refuses paths that leave the extension's folder.
         assert!(icon_data_url(&dir, &json!({ "icons": { "16": "img/16.png" } })).is_some());
         assert!(icon_data_url(&dir, &json!({ "icons": { "32": "../secret.png" } })).is_none());
@@ -1126,32 +932,16 @@ mod id_tests {
         assert_eq!(click_url_in(src).as_deref(), Some("https://dolarhoje.com"));
         assert_eq!(click_url_in("chrome.browserAction.onClicked.addListener(function(){chrome.tabs.create({url:'http://a.example/x'})})").as_deref(), Some("http://a.example/x"));
         // Computed addresses and handlers that do something else are not guessed.
-        assert_eq!(
-            click_url_in(
-                "chrome.action.onClicked.addListener(t => chrome.tabs.create({ url: chrome.runtime.getURL('p.html') }))"
-            ),
-            None
-        );
-        assert_eq!(
-            click_url_in(
-                "chrome.action.onClicked.addListener(t => chrome.tabs.create({ url: `https://x.example/${t.id}` }))"
-            ),
-            None
-        );
-        assert_eq!(
-            click_url_in("const u = 'https://x.example'; chrome.tabs.create({ url: u });"),
-            None
-        );
+        assert_eq!(click_url_in("chrome.action.onClicked.addListener(t => chrome.tabs.create({ url: chrome.runtime.getURL('p.html') }))"), None);
+        assert_eq!(click_url_in("chrome.action.onClicked.addListener(t => chrome.tabs.create({ url: `https://x.example/${t.id}` }))"), None);
+        assert_eq!(click_url_in("const u = 'https://x.example'; chrome.tabs.create({ url: u });"), None);
     }
 
     #[test]
     fn id_comes_from_the_manifest_key() {
         // uBlock Origin Lite's public key and its Chrome Web Store id.
         let key = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqJE6DLdtfHXfeaGDSKdUuCvvb3pYEpH7jsuYMdExgIqmKRux2dknlJAnYkamBMcirGBfwCFjqE++TAkCs8AcrYLOGRRMt8oa7DXuFWzgtQpkwigI1+dnIuYLzERLQx/O02/p//fHdDQfxWKvySnN+VHdINOHsUD6OcoC5I7CXIBSrateRpRGpFxxR6F4nWvK3aq2j3L6A/qRg+pr0QVqL8p1TOJG+vSh234YHnsO9Dsys+VNbT0k0n8enCm/VsOCMjihgHpmftd1bSfSr8s1IwBuFdaLVQKghyDn1PvhFNBkuAXu+J/z0/o5Nio+/bIz406ECI9Qtkr9kqVboFDtzwIDAQAB";
-        assert_eq!(
-            id_from_key(key).as_deref(),
-            Some("ddkjiahejlhfcafbddmgiahcphecmpfh")
-        );
+        assert_eq!(id_from_key(key).as_deref(), Some("ddkjiahejlhfcafbddmgiahcphecmpfh"));
         assert_eq!(id_from_key("not base64!"), None);
     }
 
@@ -1160,21 +950,11 @@ mod id_tests {
         let dir = std::env::temp_dir().join(format!("rhrome-ext-names-{}", std::process::id()));
         for (lang, name) in [("en", "Authenticator"), ("pt_BR", "Autenticador")] {
             std::fs::create_dir_all(dir.join("_locales").join(lang)).unwrap();
-            std::fs::write(
-                dir.join("_locales").join(lang).join("messages.json"),
-                format!(r#"{{"extName":{{"message":"{name}"}}}}"#),
-            )
-            .unwrap();
+            std::fs::write(dir.join("_locales").join(lang).join("messages.json"), format!(r#"{{"extName":{{"message":"{name}"}}}}"#)).unwrap();
         }
         let names = names_of(&dir, &json!({ "name": "__MSG_extName__" }));
-        assert!(
-            names.contains(&"Authenticator".to_owned())
-                && names.contains(&"Autenticador".to_owned())
-        );
-        assert_eq!(
-            names_of(&dir, &json!({ "name": "Dólar Hoje" })),
-            vec!["Dólar Hoje".to_owned()]
-        );
+        assert!(names.contains(&"Authenticator".to_owned()) && names.contains(&"Autenticador".to_owned()));
+        assert_eq!(names_of(&dir, &json!({ "name": "Dólar Hoje" })), vec!["Dólar Hoje".to_owned()]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

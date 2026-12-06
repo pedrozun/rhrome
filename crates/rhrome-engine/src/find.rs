@@ -5,10 +5,7 @@ use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
-use webview2_com::{
-    FindActiveMatchIndexChangedEventHandler, FindMatchCountChangedEventHandler,
-    FindStartCompletedHandler,
-};
+use webview2_com::{FindActiveMatchIndexChangedEventHandler, FindMatchCountChangedEventHandler, FindStartCompletedHandler};
 use windows_core::{HSTRING, Interface};
 
 use crate::ViewKey;
@@ -56,12 +53,7 @@ impl View {
 
     /// Starts a search, highlighting every match and scrolling to the first one. `on_result`
     /// is called on the UI thread whenever the active match or the count changes.
-    pub fn find_start(
-        &self,
-        term: &str,
-        case_sensitive: bool,
-        on_result: impl Fn(i32, i32) + 'static,
-    ) {
+    pub fn find_start(&self, term: &str, case_sensitive: bool, on_result: impl Fn(i32, i32) + 'static) {
         let Some(find) = find_of(self) else { return };
         let key = self.key();
         REPORTS.with(|r| r.borrow_mut().insert(key, Box::new(on_result)));
@@ -89,14 +81,10 @@ impl View {
                 );
             }
         }
-        let Some(env) = self.environment15() else {
-            return;
-        };
+        let Some(env) = self.environment15() else { return };
         // SAFETY: COM calls on the UI thread.
         unsafe {
-            let Ok(options) = env.CreateFindOptions() else {
-                return;
-            };
+            let Ok(options) = env.CreateFindOptions() else { return };
             let _ = options.SetFindTerm(&HSTRING::from(term));
             let _ = options.SetIsCaseSensitive(case_sensitive);
             let _ = options.SetShouldHighlightAllMatches(true);
@@ -116,11 +104,7 @@ impl View {
         if let Some(find) = find_of(self) {
             // SAFETY: COM call on the UI thread.
             unsafe {
-                let _ = if forward {
-                    find.FindNext()
-                } else {
-                    find.FindPrevious()
-                };
+                let _ = if forward { find.FindNext() } else { find.FindPrevious() };
             }
         }
     }

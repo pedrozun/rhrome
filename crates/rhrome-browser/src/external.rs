@@ -12,28 +12,14 @@ use windows_core::HSTRING;
 /// Schemes that have been abused to run code or reach local files.
 pub fn is_dangerous(uri: &str) -> bool {
     let lower = uri.to_ascii_lowercase();
-    [
-        "ms-msdt:",
-        "search-ms:",
-        "ms-officecmd:",
-        "ms-cxh",
-        "shell:",
-        "file:",
-        "javascript:",
-        "vbscript:",
-        "ms-appinstaller:",
-    ]
-    .iter()
-    .any(|p| lower.starts_with(p))
+    ["ms-msdt:", "search-ms:", "ms-officecmd:", "ms-cxh", "shell:", "file:", "javascript:", "vbscript:", "ms-appinstaller:"]
+        .iter()
+        .any(|p| lower.starts_with(p))
 }
 
 pub fn scheme_of(uri: &str) -> Option<String> {
     let (scheme, _) = uri.split_once(':')?;
-    let valid = !scheme.is_empty()
-        && scheme.len() <= 64
-        && scheme
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c));
+    let valid = !scheme.is_empty() && scheme.len() <= 64 && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+.-".contains(c));
     valid.then(|| scheme.to_ascii_lowercase())
 }
 
@@ -43,15 +29,7 @@ fn reg_string(key: &str, name: Option<&str>) -> Option<String> {
     let name = name.map(HSTRING::from).unwrap_or_default();
     // SAFETY: RegGetValueW writes at most `size` bytes into `buf`.
     let r = unsafe {
-        RegGetValueW(
-            HKEY_CLASSES_ROOT,
-            &HSTRING::from(key),
-            &name,
-            RRF_RT_REG_SZ,
-            None,
-            Some(buf.as_mut_ptr().cast()),
-            Some(&mut size),
-        )
+        RegGetValueW(HKEY_CLASSES_ROOT, &HSTRING::from(key), &name, RRF_RT_REG_SZ, None, Some(buf.as_mut_ptr().cast()), Some(&mut size))
     };
     if r.is_err() {
         return None;
@@ -67,16 +45,8 @@ pub fn app_name(scheme: &str) -> Option<String> {
         .or_else(|| reg_string(scheme, None))
         .or_else(|| reg_string(&format!(r"{scheme}\shell\open\command"), None))?;
     let label = reg_string(scheme, None).unwrap_or_default();
-    let name = label
-        .trim()
-        .trim_start_matches("URL:")
-        .trim_start_matches("URL ")
-        .trim();
-    let name = name
-        .strip_suffix(" Protocol")
-        .or_else(|| name.strip_suffix(" protocol"))
-        .unwrap_or(name)
-        .trim();
+    let name = label.trim().trim_start_matches("URL:").trim_start_matches("URL ").trim();
+    let name = name.strip_suffix(" Protocol").or_else(|| name.strip_suffix(" protocol")).unwrap_or(name).trim();
     let friendly = match scheme {
         "mailto" => "your email app".to_owned(),
         "tel" | "callto" => "your calling app".to_owned(),
@@ -92,24 +62,14 @@ pub fn launch(uri: &str) {
 
 impl App {
     pub fn on_external_uri(&mut self, key: ViewKey, uri: String, origin: String) {
-        let Some(scheme) = scheme_of(&uri) else {
-            return;
-        };
-        let Some(crate::hot::Role::Tab { window, .. }) = crate::hot::role(key) else {
-            return;
-        };
+        let Some(scheme) = scheme_of(&uri) else { return };
+        let Some(crate::hot::Role::Tab { window, .. }) = crate::hot::role(key) else { return };
         let private = self.window(window).is_some_and(|w| w.private);
         let Some(app) = app_name(&scheme) else {
             self.toast_all(&format!("No app on this PC opens {scheme}: links"));
             return;
         };
-        let allowed = !private
-            && self
-                .settings
-                .privacy
-                .external_apps
-                .iter()
-                .any(|r| r.origin == origin && r.scheme == scheme);
+        let allowed = !private && self.settings.privacy.external_apps.iter().any(|r| r.origin == origin && r.scheme == scheme);
         if allowed {
             launch(&uri);
             return;

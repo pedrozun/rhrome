@@ -112,14 +112,9 @@ const MIGRATIONS: &[&str] = &[
 ];
 
 pub fn run(conn: &mut Connection) -> rusqlite::Result<()> {
-    let current: usize =
-        conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? as usize;
+    let current: usize = conn.query_row("PRAGMA user_version", [], |r| r.get::<_, i64>(0))? as usize;
     if current > MIGRATIONS.len() {
-        tracing::warn!(
-            current,
-            known = MIGRATIONS.len(),
-            "database is newer than this build"
-        );
+        tracing::warn!(current, known = MIGRATIONS.len(), "database is newer than this build");
         return Ok(());
     }
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(current) {
@@ -142,9 +137,7 @@ mod tests {
         let mut conn = Connection::open_in_memory().unwrap();
         run(&mut conn).unwrap();
         run(&mut conn).unwrap();
-        let v: i64 = conn
-            .query_row("PRAGMA user_version", [], |r| r.get(0))
-            .unwrap();
+        let v: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
         assert_eq!(v as usize, MIGRATIONS.len());
     }
 
@@ -162,13 +155,8 @@ mod tests {
         )
         .unwrap();
         run(&mut conn).unwrap();
-        let titles: Vec<String> = conn
-            .prepare("SELECT title FROM shortcuts")
-            .unwrap()
-            .query_map([], |r| r.get(0))
-            .unwrap()
-            .map(Result::unwrap)
-            .collect();
+        let titles: Vec<String> =
+            conn.prepare("SELECT title FROM shortcuts").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
         assert_eq!(titles, ["Twitch"]);
     }
 }

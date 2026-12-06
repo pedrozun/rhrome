@@ -14,8 +14,8 @@ use crate::tabs::OpenOptions;
 use rhrome_core::ids::{TabId, WindowId};
 use rhrome_core::internal::{InternalPage, is_internal_url};
 use rhrome_engine::ViewKey;
-use rhrome_ui::Event;
 use rhrome_ui::protocol::{Command, Disposition, Envelope, FlyoutKind, WindowAction};
+use rhrome_ui::Event;
 use serde_json::{Value, json};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -27,29 +27,13 @@ pub enum Surface {
 
 pub fn reply(key: ViewKey, rid: u64, data: Value) {
     if let Some(v) = hot::view(key) {
-        v.post_json(
-            &Event::Reply {
-                rid,
-                ok: true,
-                data,
-                error: None,
-            }
-            .to_json(),
-        );
+        v.post_json(&Event::Reply { rid, ok: true, data, error: None }.to_json());
     }
 }
 
 pub fn reply_err(key: ViewKey, rid: u64, error: String) {
     if let Some(v) = hot::view(key) {
-        v.post_json(
-            &Event::Reply {
-                rid,
-                ok: false,
-                data: Value::Null,
-                error: Some(error),
-            }
-            .to_json(),
-        );
+        v.post_json(&Event::Reply { rid, ok: false, data: Value::Null, error: Some(error) }.to_json());
     }
 }
 
@@ -59,9 +43,7 @@ pub fn on_message(app: &mut App, key: ViewKey, source: &str, json: &str) {
         Some(Role::Flyout(w)) if source.starts_with("rhrome://flyout/") => (w, Surface::Flyout),
         // An extension popup may only report its size.
         Some(Role::ExtPopup(w)) if source.starts_with("chrome-extension://") => {
-            let Ok(value) = serde_json::from_str::<Value>(json) else {
-                return;
-            };
+            let Ok(value) = serde_json::from_str::<Value>(json) else { return };
             let size = &value["rhrome_popup_size"];
             if let (Some(width), Some(height)) = (size["width"].as_f64(), size["height"].as_f64()) {
                 app.resize_ext_popup(w, key, width, height);
@@ -71,9 +53,7 @@ pub fn on_message(app: &mut App, key: ViewKey, source: &str, json: &str) {
         Some(Role::Tab { window, .. }) if is_internal_url(source) => (window, Surface::Page),
         Some(Role::Tab { window, .. }) => {
             // Untrusted web content: userscript channel only.
-            let Ok(value) = serde_json::from_str::<Value>(json) else {
-                return;
-            };
+            let Ok(value) = serde_json::from_str::<Value>(json) else { return };
             if value.get("rhrome_pw").is_some() {
                 crate::passwords::on_capture(app, key, &value);
                 return;
@@ -92,11 +72,7 @@ pub fn on_message(app: &mut App, key: ViewKey, source: &str, json: &str) {
             }
             let action = hot::with(|h| crate::scripts::handle_gm_message(h, key, &value));
             if let Some(crate::scripts::GmAction::OpenTab { url, background }) = action {
-                let opts = if background {
-                    OpenOptions::background()
-                } else {
-                    OpenOptions::foreground()
-                };
+                let opts = if background { OpenOptions::background() } else { OpenOptions::foreground() };
                 app.open_tab(window, url, opts);
             }
             return;
@@ -166,13 +142,7 @@ fn tab_id(raw: u64) -> TabId {
 }
 
 #[allow(clippy::too_many_lines)]
-fn handle(
-    app: &mut App,
-    window: WindowId,
-    key: ViewKey,
-    surface: Surface,
-    cmd: Command,
-) -> Result<Option<Value>, String> {
+fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: Command) -> Result<Option<Value>, String> {
     match cmd {
         // ── Surfaces ──────────────────────────────────────────────
         Command::Ready => {
@@ -213,10 +183,7 @@ fn handle(
                     }
                     // Test hook: RHROME_TEST_FLYOUT=menu|tab_menu opens that panel once, so its look
                     // can be checked without clicking.
-                    if let Some(kind) = std::env::var("RHROME_TEST_FLYOUT")
-                        .ok()
-                        .and_then(|k| serde_json::from_value::<FlyoutKind>(json!(k)).ok())
-                    {
+                    if let Some(kind) = std::env::var("RHROME_TEST_FLYOUT").ok().and_then(|k| serde_json::from_value::<FlyoutKind>(json!(k)).ok()) {
                         let at = app.window(window).map(|w| {
                             let rc = crate::win::client_rect(w.hwnd);
                             let scale = crate::win::dpi_scale(w.hwnd);
@@ -224,44 +191,15 @@ fn handle(
                         });
                         if let Some((width, tab)) = at {
                             let (anchor, tab_id) = if kind == FlyoutKind::Menu {
-                                (
-                                    rhrome_ui::protocol::Anchor {
-                                        x: width - 46.0,
-                                        y: 70.0,
-                                        width: 32.0,
-                                        height: 32.0,
-                                    },
-                                    None,
-                                )
+                                (rhrome_ui::protocol::Anchor { x: width - 46.0, y: 70.0, width: 32.0, height: 32.0 }, None)
                             } else {
-                                (
-                                    rhrome_ui::protocol::Anchor {
-                                        x: 120.0,
-                                        y: 30.0,
-                                        width: 1.0,
-                                        height: 1.0,
-                                    },
-                                    tab,
-                                )
+                                (rhrome_ui::protocol::Anchor { x: 120.0, y: 30.0, width: 1.0, height: 1.0 }, tab)
                             };
                             let open = move |a: &mut App| {
-                                let _ = handle(
-                                    a,
-                                    window,
-                                    key,
-                                    Surface::Chrome,
-                                    Command::ShowFlyout {
-                                        kind,
-                                        anchor,
-                                        tab_id,
-                                    },
-                                );
+                                let _ = handle(a, window, key, Surface::Chrome, Command::ShowFlyout { kind, anchor, tab_id });
                             };
                             // RHROME_TEST_FLYOUT_DELAY=<ms> waits first (for panels about the page).
-                            match std::env::var("RHROME_TEST_FLYOUT_DELAY")
-                                .ok()
-                                .and_then(|d| d.parse::<u32>().ok())
-                            {
+                            match std::env::var("RHROME_TEST_FLYOUT_DELAY").ok().and_then(|d| d.parse::<u32>().ok()) {
                                 Some(ms) => test_later(ms, open),
                                 None => queue::with_app(open),
                             }
@@ -302,11 +240,7 @@ fn handle(
             }
             ok()
         }
-        Command::ShowFlyout {
-            kind,
-            mut anchor,
-            tab_id,
-        } => {
+        Command::ShowFlyout { kind, mut anchor, tab_id } => {
             tracing::debug!(?kind, "show flyout");
             // The sidebar sits below the toolbar: convert its coordinates to the chrome's.
             if let Some(w) = app.window(window).filter(|w| w.sidebar_key == key) {
@@ -320,10 +254,7 @@ fn handle(
                         return ok();
                     }
                     if let Some((k, t, at)) = w.flyout.last_closed {
-                        if k == kind
-                            && t == tab_id
-                            && at.elapsed() < std::time::Duration::from_millis(350)
-                        {
+                        if k == kind && t == tab_id && at.elapsed() < std::time::Duration::from_millis(350) {
                             w.flyout.last_closed = None;
                             return ok();
                         }
@@ -392,11 +323,7 @@ fn handle(
         Command::CloseFlyout => {
             // Closing the page menu without a choice.
             app.page_menu = None;
-            if app
-                .pending_password
-                .as_ref()
-                .is_some_and(|p| p.window == window)
-            {
+            if app.pending_password.as_ref().is_some_and(|p| p.window == window) {
                 app.pending_password = None;
             }
             let prompt = app.window_mut(window).and_then(|w| {
@@ -418,8 +345,7 @@ fn handle(
             tracing::debug!(width, height, "flyout size");
             if let Some(w) = app.window_mut(window) {
                 let hwnd = w.hwnd;
-                w.flyout
-                    .resize(hwnd, width.clamp(80.0, 900.0), height.clamp(20.0, 900.0));
+                w.flyout.resize(hwnd, width.clamp(80.0, 900.0), height.clamp(20.0, 900.0));
             }
             ok()
         }
@@ -446,11 +372,7 @@ fn handle(
             let Some(active) = active else { return ok() };
             let partner = if active.0 == tab {
                 // Split with a new tab: open it next to the active one, then put them side by side.
-                app.open_tab(
-                    window,
-                    InternalPage::NewTab.url(),
-                    OpenOptions::background(),
-                );
+                app.open_tab(window, InternalPage::NewTab.url(), OpenOptions::background());
                 app.window(window).and_then(|w| {
                     let i = w.strip.index_of(active)?;
                     w.strip.tabs().get(i + 1).map(|t| t.id)
@@ -459,11 +381,7 @@ fn handle(
                 Some(tab_id(tab))
             };
             if let (Some(partner), Some(w)) = (partner, app.window_mut(window)) {
-                w.split = Some(crate::window::Split {
-                    left: active,
-                    right: partner,
-                    ratio: 0.5,
-                });
+                w.split = Some(crate::window::Split { left: active, right: partner, ratio: 0.5 });
                 w.state_dirty = true;
             }
             if let Some(p) = partner {
@@ -503,9 +421,7 @@ fn handle(
             ok()
         }
         Command::TabTreeToggle { id } => {
-            let Some(w) = app.window_mut(window) else {
-                return ok();
-            };
+            let Some(w) = app.window_mut(window) else { return ok() };
             let before = w.active_tab();
             let now = w.strip.toggle_tree(tab_id(id));
             w.state_dirty = true;
@@ -525,14 +441,7 @@ fn handle(
             let root = tab_id(id);
             let mut branch: Vec<TabId> = app
                 .window(window)
-                .map(|w| {
-                    w.strip
-                        .tabs()
-                        .iter()
-                        .filter(|t| w.strip.is_descendant(t.id, root))
-                        .map(|t| t.id)
-                        .collect()
-                })
+                .map(|w| w.strip.tabs().iter().filter(|t| w.strip.is_descendant(t.id, root)).map(|t| t.id).collect())
                 .unwrap_or_default();
             branch.push(root);
             for t in branch {
@@ -554,9 +463,7 @@ fn handle(
             ok()
         }
         Command::SpaceCreate { tab, name } => {
-            let Some(w) = app.window_mut(window) else {
-                return ok();
-            };
+            let Some(w) = app.window_mut(window) else { return ok() };
             let name: String = name.trim().chars().take(30).collect();
             let id = w.strip.create_space(&name);
             w.state_dirty = true;
@@ -571,24 +478,16 @@ fn handle(
             app.session_dirty = true;
             ok()
         }
-        Command::SpaceUpdate {
-            id,
-            name,
-            color,
-            icon,
-        } => {
+        Command::SpaceUpdate { id, name, color, icon } => {
             if let Some(w) = app.window_mut(window) {
                 if let Some(s) = w.strip.space_mut(id) {
                     if let Some(n) = name {
                         s.name = n.trim().chars().take(30).collect();
                     }
-                    if let Some(c) =
-                        color.filter(|c| rhrome_tabs::SPACE_COLORS.contains(&c.as_str()))
-                    {
+                    if let Some(c) = color.filter(|c| rhrome_tabs::SPACE_COLORS.contains(&c.as_str())) {
                         s.color = c;
                     }
-                    if let Some(i) = icon.filter(|i| rhrome_tabs::SPACE_ICONS.contains(&i.as_str()))
-                    {
+                    if let Some(i) = icon.filter(|i| rhrome_tabs::SPACE_ICONS.contains(&i.as_str())) {
                         s.icon = i;
                     }
                 }
@@ -630,24 +529,14 @@ fn handle(
             app.session_dirty = true;
             ok()
         }
-        Command::GroupUpdate {
-            id,
-            name,
-            color,
-            collapsed,
-        } => {
+        Command::GroupUpdate { id, name, color, collapsed } => {
             if let Some(w) = app.window_mut(window) {
-                let active_in_group = w
-                    .active_tab()
-                    .and_then(|t| w.strip.get(t))
-                    .is_some_and(|t| t.group == Some(id));
+                let active_in_group = w.active_tab().and_then(|t| w.strip.get(t)).is_some_and(|t| t.group == Some(id));
                 if let Some(g) = w.strip.group_mut(id) {
                     if let Some(n) = name {
                         g.name = n.trim().chars().take(40).collect();
                     }
-                    if let Some(c) =
-                        color.filter(|c| rhrome_tabs::GROUP_COLORS.contains(&c.as_str()))
-                    {
+                    if let Some(c) = color.filter(|c| rhrome_tabs::GROUP_COLORS.contains(&c.as_str())) {
                         g.color = c;
                     }
                     if let Some(c) = collapsed {
@@ -657,12 +546,7 @@ fn handle(
                 // Collapsing the group of the active tab moves on to a tab outside it.
                 if collapsed == Some(true) && active_in_group {
                     let space = w.strip.active_space();
-                    let next = w
-                        .strip
-                        .tabs()
-                        .iter()
-                        .find(|t| t.group != Some(id) && t.space == space)
-                        .map(|t| t.id);
+                    let next = w.strip.tabs().iter().find(|t| t.group != Some(id) && t.space == space).map(|t| t.id);
                     if let Some(next) = next {
                         app.activate_tab(window, next);
                     }
@@ -683,28 +567,20 @@ fn handle(
             ok()
         }
         Command::GroupClose { id } => {
-            let tabs = app
-                .window(window)
-                .map(|w| w.strip.group_tabs(id))
-                .unwrap_or_default();
+            let tabs = app.window(window).map(|w| w.strip.group_tabs(id)).unwrap_or_default();
             for t in tabs {
                 app.close_tab(window, t);
             }
             ok()
         }
-        Command::Find {
-            text,
-            case_sensitive,
-        } => {
+        Command::Find { text, case_sensitive } => {
             let posted = app.window(window).map(|w| (w.id, w.active_view()));
             if let Some((wid, Some(v))) = posted {
                 if text.is_empty() {
                     v.find_stop();
                     post_find_result(wid, 0, 0);
                 } else {
-                    v.find_start(&text, case_sensitive, move |active, count| {
-                        post_find_result(wid, active, count)
-                    });
+                    v.find_start(&text, case_sensitive, move |active, count| post_find_result(wid, active, count));
                 }
             }
             ok()
@@ -777,32 +653,15 @@ fn handle(
             ok()
         }
         Command::MuteTab { id, muted } => {
-            if let Some(v) = app
-                .window(window)
-                .and_then(|w| w.tabs.get(&tab_id(id)))
-                .and_then(|t| t.view.clone())
-            {
+            if let Some(v) = app.window(window).and_then(|w| w.tabs.get(&tab_id(id))).and_then(|t| t.view.clone()) {
                 v.set_muted(muted);
             }
             ok()
         }
         Command::DuplicateTab { id } => {
-            let url = app
-                .window(window)
-                .and_then(|w| w.strip.get(tab_id(id)))
-                .map(|t| t.url.clone());
+            let url = app.window(window).and_then(|w| w.strip.get(tab_id(id))).map(|t| t.url.clone());
             if let Some(url) = url {
-                app.open_tab(
-                    window,
-                    url,
-                    OpenOptions {
-                        activate: true,
-                        popup: false,
-                        load_now: true,
-                        adjacent: true,
-                        parent: None,
-                    },
-                );
+                app.open_tab(window, url, OpenOptions { activate: true, popup: false, load_now: true, adjacent: true, parent: None });
             }
             ok()
         }
@@ -813,14 +672,7 @@ fn handle(
         Command::CloseOtherTabs { id } => {
             let others: Vec<TabId> = app
                 .window(window)
-                .map(|w| {
-                    w.strip
-                        .space_tabs()
-                        .iter()
-                        .filter(|t| t.id.0 != id && !t.pinned)
-                        .map(|t| t.id)
-                        .collect()
-                })
+                .map(|w| w.strip.space_tabs().iter().filter(|t| t.id.0 != id && !t.pinned).map(|t| t.id).collect())
                 .unwrap_or_default();
             for t in others {
                 app.close_tab(window, t);
@@ -898,48 +750,32 @@ fn handle(
                 .filter(|(_, t)| Some(t.id) != current && !t.url.starts_with("rhrome://newtab"))
                 .map(|(w, t)| (w.0, t.id.0, t.title.clone(), t.url.clone()))
                 .collect();
-            let items =
-                crate::omnibox::suggest(&app.settings, app.storage_for(private), &text, &open_tabs);
-            let anchor = app
-                .window(window)
-                .map(|w| w.omnibox_anchor)
-                .unwrap_or_default();
+            let items = crate::omnibox::suggest(&app.settings, app.storage_for(private), &text, &open_tabs);
+            let anchor = app.window(window).map(|w| w.omnibox_anchor).unwrap_or_default();
             let wants_remote = app.settings.search.remote_suggestions
                 && !private
                 && items.first().is_some_and(|s| s.kind == "search");
             let data = json!({ "items": items, "selected": 0, "width": anchor.width });
             let preconnect = app.settings.performance.preconnect;
-            let search_origin =
-                rhrome_core::omnibox::origin_of(&app.settings.search.active_engine().template);
+            let search_origin = rhrome_core::omnibox::origin_of(&app.settings.search.active_engine().template);
             if let Some(w) = app.window_mut(window) {
                 if preconnect {
                     // Enter goes to the first suggestion: open the connection now.
                     let target = items.first().and_then(|s| match s.kind {
-                        "navigate" | "history" | "bookmark" => {
-                            rhrome_core::omnibox::origin_of(&s.url)
-                        }
+                        "navigate" | "history" | "bookmark" => rhrome_core::omnibox::origin_of(&s.url),
                         "search" => search_origin.clone(),
                         _ => None,
                     });
-                    if let Some(origin) =
-                        target.filter(|o| o.starts_with("https://") || o.starts_with("http://"))
-                    {
+                    if let Some(origin) = target.filter(|o| o.starts_with("https://") || o.starts_with("http://")) {
                         preconnect_origin(w, &origin);
                     }
                 }
                 w.suggestions = items;
                 w.omnibox_query = text.clone();
-                w.post_chrome(
-                    &Event::Suggestions {
-                        items: data["items"].clone(),
-                    }
-                    .to_json(),
-                );
+                w.post_chrome(&Event::Suggestions { items: data["items"].clone() }.to_json());
             }
             if wants_remote {
-                if let Some(template) =
-                    rhrome_settings::suggest_template(&app.settings.search.active_engine().id)
-                {
+                if let Some(template) = rhrome_settings::suggest_template(&app.settings.search.active_engine().id) {
                     crate::omnibox::fetch_remote(window, text.trim(), template, app.worker.clone());
                 }
             }
@@ -967,10 +803,7 @@ fn handle(
             ok()
         }
         Command::OmniboxCommit { index } => {
-            let url = app
-                .window(window)
-                .and_then(|w| w.suggestions.get(index))
-                .map(|s| s.url.clone());
+            let url = app.window(window).and_then(|w| w.suggestions.get(index)).map(|s| s.url.clone());
             if let Some(cmd) = url.as_deref().and_then(|u| u.strip_prefix("rhrome-cmd:")) {
                 if let Some(w) = app.window_mut(window) {
                     w.flyout.hide();
@@ -982,18 +815,10 @@ fn handle(
             }
             if let Some(result) = url.as_deref().and_then(|u| u.strip_prefix("rhrome-calc:")) {
                 if let Some(w) = app.window(window) {
-                    w.post_chrome(
-                        &Event::CopyText {
-                            text: result.to_owned(),
-                        }
-                        .to_json(),
-                    );
+                    w.post_chrome(&Event::CopyText { text: result.to_owned() }.to_json());
                 }
-            } else if let Some(target) = url.as_deref().and_then(|u| u.strip_prefix("rhrome-tab:"))
-            {
-                let ids = target
-                    .split_once(':')
-                    .and_then(|(w, t)| Some((w.parse::<u64>().ok()?, t.parse::<u64>().ok()?)));
+            } else if let Some(target) = url.as_deref().and_then(|u| u.strip_prefix("rhrome-tab:")) {
+                let ids = target.split_once(':').and_then(|(w, t)| Some((w.parse::<u64>().ok()?, t.parse::<u64>().ok()?)));
                 if let Some((w, t)) = ids {
                     let wid = rhrome_core::ids::WindowId(w);
                     app.activate_tab(wid, TabId(t));
@@ -1044,26 +869,15 @@ fn handle(
         }
 
         // ── Prompts & panels ─────────────────────────────────────
-        Command::PermissionResponse {
-            prompt_id,
-            allow,
-            remember,
-        } => {
+        Command::PermissionResponse { prompt_id, allow, remember } => {
             app.answer_prompt(prompt_id, allow, remember);
             ok()
         }
-        Command::ConfirmResponse {
-            accepted,
-            dont_ask_again,
-        } => {
+        Command::ConfirmResponse { accepted, dont_ask_again } => {
             if let Some(w) = app.window_mut(window) {
                 w.flyout.hide();
             }
-            let kind = app
-                .pending_confirm
-                .take()
-                .filter(|(w, _)| *w == window)
-                .map(|(_, k)| k);
+            let kind = app.pending_confirm.take().filter(|(w, _)| *w == window).map(|(_, k)| k);
             if accepted {
                 match kind.unwrap_or(crate::app::ConfirmKind::CloseWindow) {
                     crate::app::ConfirmKind::CloseWindow => {
@@ -1081,40 +895,24 @@ fn handle(
                     crate::app::ConfirmKind::OpenExternal => {
                         if let Some((uri, origin, scheme, private)) = app.pending_external.take() {
                             if dont_ask_again && !private && !origin.is_empty() {
-                                app.settings
-                                    .privacy
-                                    .external_apps
-                                    .retain(|r| !(r.origin == origin && r.scheme == scheme));
-                                app.settings
-                                    .privacy
-                                    .external_apps
-                                    .push(rhrome_settings::ExternalAppRule { origin, scheme });
+                                app.settings.privacy.external_apps.retain(|r| !(r.origin == origin && r.scheme == scheme));
+                                app.settings.privacy.external_apps.push(rhrome_settings::ExternalAppRule { origin, scheme });
                                 app.persist_settings();
                             }
                             crate::external::launch(&uri);
                         }
                     }
                     crate::app::ConfirmKind::DownloadUpdate => {
-                        app.open_tab(
-                            window,
-                            crate::update::RELEASES_URL.to_owned(),
-                            crate::tabs::OpenOptions::foreground(),
-                        );
+                        app.open_tab(window, crate::update::RELEASES_URL.to_owned(), crate::tabs::OpenOptions::foreground());
                     }
                 }
             }
             ok()
         }
         Command::ShieldToggleSite { enabled } => {
-            let host = app
-                .current_url(window)
-                .and_then(|u| rhrome_core::omnibox::host_of(&u))
-                .map(|h| crate::shield::normalize_host(&h));
+            let host = app.current_url(window).and_then(|u| rhrome_core::omnibox::host_of(&u)).map(|h| crate::shield::normalize_host(&h));
             if let Some(host) = host {
-                app.settings
-                    .privacy
-                    .allowlist
-                    .retain(|h| crate::shield::normalize_host(h) != host);
+                app.settings.privacy.allowlist.retain(|h| crate::shield::normalize_host(h) != host);
                 if !enabled {
                     app.settings.privacy.allowlist.push(host);
                 }
@@ -1131,9 +929,7 @@ fn handle(
             ok()
         }
         Command::MediaControl { tab, action, value } => {
-            let Some(key) = app.media_key_for_tab(tab) else {
-                return ok();
-            };
+            let Some(key) = app.media_key_for_tab(tab) else { return ok() };
             match action.as_str() {
                 "volume" => app.set_media_volume(key, value.unwrap_or(1.0)),
                 "focus" => {
@@ -1146,22 +942,14 @@ fn handle(
                         }
                     }
                 }
-                "toggle" | "play" | "pause" | "next" | "prev" => {
-                    crate::media::control(key, &action, None)
-                }
+                "toggle" | "play" | "pause" | "next" | "prev" => crate::media::control(key, &action, None),
                 _ => {}
             }
             ok()
         }
         Command::CrashReports => {
             let dir = rhrome_core::paths::crashes_dir();
-            let count = std::fs::read_dir(&dir)
-                .map(|r| {
-                    r.flatten()
-                        .filter(|e| e.path().extension().is_some_and(|x| x == "txt"))
-                        .count()
-                })
-                .unwrap_or(0);
+            let count = std::fs::read_dir(&dir).map(|r| r.flatten().filter(|e| e.path().extension().is_some_and(|x| x == "txt")).count()).unwrap_or(0);
             Ok(Some(json!({ "count": count })))
         }
         Command::OpenCrashFolder => {
@@ -1170,20 +958,14 @@ fn handle(
             crate::win::shell_open(&dir.to_string_lossy());
             ok()
         }
-        Command::SystemFonts => Ok(Some(
-            serde_json::to_value(crate::win::font_families()).unwrap_or_default(),
-        )),
+        Command::SystemFonts => Ok(Some(serde_json::to_value(crate::win::font_families()).unwrap_or_default())),
         Command::MediaList => {
             let private = app.window(window).is_some_and(|w| w.private);
             Ok(Some(app.media.to_json(private)))
         }
         Command::DownloadsOpenFolder => {
             let dir = &app.settings.downloads.directory;
-            let dir = if dir.trim().is_empty() {
-                crate::downloads::default_dir()
-            } else {
-                std::path::PathBuf::from(dir)
-            };
+            let dir = if dir.trim().is_empty() { crate::downloads::default_dir() } else { std::path::PathBuf::from(dir) };
             crate::win::shell_open(&dir.to_string_lossy());
             ok()
         }
@@ -1205,14 +987,8 @@ fn bookmark_tree(app: &App, folder: i64, depth: usize, budget: &mut usize) -> Ve
         }
         *budget -= 1;
         if b.kind == rhrome_storage::BookmarkKind::Folder {
-            let children = if depth < 12 {
-                bookmark_tree(app, b.id, depth + 1, budget)
-            } else {
-                Vec::new()
-            };
-            out.push(
-                json!({ "id": b.id, "title": b.title, "kind": "folder", "children": children }),
-            );
+            let children = if depth < 12 { bookmark_tree(app, b.id, depth + 1, budget) } else { Vec::new() };
+            out.push(json!({ "id": b.id, "title": b.title, "kind": "folder", "children": children }));
         } else {
             out.push(json!({ "id": b.id, "title": b.title, "url": b.url, "kind": "url", "icon": app.bookmark_icon(b.url.as_deref()) }));
         }
@@ -1228,22 +1004,12 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
         FlyoutKind::PageMenu => Value::Null,
         FlyoutKind::GroupMenu => {
             let g = tab_id.and_then(|id| app.window(window)?.strip.group(id as u32).cloned());
-            let count = tab_id
-                .map(|id| {
-                    app.window(window)
-                        .map(|w| w.strip.group_tabs(id as u32).len())
-                        .unwrap_or(0)
-                })
-                .unwrap_or(0);
+            let count = tab_id.map(|id| app.window(window).map(|w| w.strip.group_tabs(id as u32).len()).unwrap_or(0)).unwrap_or(0);
             json!({ "group": g, "count": count, "colors": rhrome_tabs::GROUP_COLORS })
         }
-        FlyoutKind::Media => {
-            json!({ "items": app.media.to_json(private), "pause_others": app.settings.media.pause_others })
-        }
+        FlyoutKind::Media => json!({ "items": app.media.to_json(private), "pause_others": app.settings.media.pause_others }),
         FlyoutKind::SpaceMenu => {
-            let Some(w) = app.window(window) else {
-                return Value::Null;
-            };
+            let Some(w) = app.window(window) else { return Value::Null };
             let spaces: Vec<Value> = w
                 .strip
                 .spaces()
@@ -1255,10 +1021,7 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
         FlyoutKind::TabMenu => {
             let tab = tab_id.and_then(|id| app.window(window)?.strip.get(TabId(id)).cloned());
             let state = tab_id.and_then(|id| app.window(window)?.tabs.get(&TabId(id)));
-            let count = app
-                .window(window)
-                .map(|w| w.strip.space_tabs().len())
-                .unwrap_or(0);
+            let count = app.window(window).map(|w| w.strip.space_tabs().len()).unwrap_or(0);
             json!({
                 "id": tab_id,
                 "pinned": tab.as_ref().is_some_and(|t| t.pinned),
@@ -1299,12 +1062,8 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
             "enabled": app.settings.advanced.extensions,
         }),
         FlyoutKind::BookmarkFolder => {
-            let Some(id) = tab_id.map(|id| id as i64) else {
-                return Value::Null;
-            };
-            let Ok(folder) = app.storage.bookmark(id) else {
-                return Value::Null;
-            };
+            let Some(id) = tab_id.map(|id| id as i64) else { return Value::Null };
+            let Ok(folder) = app.storage.bookmark(id) else { return Value::Null };
             // The whole subtree, so subfolders open instantly; capped for huge collections.
             let mut budget = 3000usize;
             json!({ "id": folder.id, "title": folder.title, "items": bookmark_tree(app, id, 0, &mut budget) })
@@ -1317,20 +1076,12 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
                     h.page_blocked.get(&key).copied().unwrap_or(0),
                     h.stats.top_trackers(5),
                     crate::shield::allowlisted(&h.allowlist, &url),
-                    h.fp_report
-                        .get(&key)
-                        .map(crate::scripts::FpReport::to_json)
-                        .unwrap_or_else(|| json!([])),
+                    h.fp_report.get(&key).map(crate::scripts::FpReport::to_json).unwrap_or_else(|| json!([])),
                 )
             })
             .unwrap_or_default();
             let host = rhrome_core::omnibox::host_of(&url).unwrap_or_default();
-            let fp_excepted = app
-                .settings
-                .privacy
-                .fingerprint_exceptions
-                .iter()
-                .any(|h| crate::https::site(h) == crate::https::site(&host));
+            let fp_excepted = app.settings.privacy.fingerprint_exceptions.iter().any(|h| crate::https::site(h) == crate::https::site(&host));
             let origin = rhrome_core::omnibox::origin_of(&url).unwrap_or_default();
             let permissions: Vec<Value> = if private {
                 Vec::new()
@@ -1374,11 +1125,7 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
             json!({ "bookmark": bm, "folders": folders })
         }
         FlyoutKind::Menu => {
-            let zoom = app
-                .window(window)
-                .and_then(|w| w.active_tab().and_then(|t| w.tabs.get(&t)))
-                .map(|t| t.zoom)
-                .unwrap_or(1.0);
+            let zoom = app.window(window).and_then(|w| w.active_tab().and_then(|t| w.tabs.get(&t))).map(|t| t.zoom).unwrap_or(1.0);
             json!({
                 "private": private,
                 "zoom": (zoom * 100.0).round(),
@@ -1389,10 +1136,7 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
             })
         }
         FlyoutKind::Logins => crate::passwords::logins_flyout_data(app, window),
-        FlyoutKind::Omnibox
-        | FlyoutKind::Permission
-        | FlyoutKind::Confirm
-        | FlyoutKind::SavePassword => Value::Null,
+        FlyoutKind::Omnibox | FlyoutKind::Permission | FlyoutKind::Confirm | FlyoutKind::SavePassword => Value::Null,
     }
 }
 
@@ -1407,23 +1151,14 @@ fn quick_action(app: &mut App, window: WindowId, key: ViewKey, id: &str) {
         "clear-site" => run(app, Command::SiteDataClear),
         "mute-all" | "unmute-all" => {
             let muted = id == "mute-all";
-            let ids: Vec<u64> = app
-                .window(window)
-                .map(|w| w.strip.tabs().iter().map(|t| t.id.0).collect())
-                .unwrap_or_default();
+            let ids: Vec<u64> = app.window(window).map(|w| w.strip.tabs().iter().map(|t| t.id.0).collect()).unwrap_or_default();
             for t in ids {
                 run(app, Command::MuteTab { id: t, muted });
             }
         }
         "unload-others" => {
             if let Some(t) = active {
-                run(
-                    app,
-                    Command::DiscardTab {
-                        id: t,
-                        others: true,
-                    },
-                );
+                run(app, Command::DiscardTab { id: t, others: true });
             }
         }
         "close-others" => {
@@ -1470,13 +1205,9 @@ fn with_active_view(app: &App, window: WindowId, f: impl FnOnce(ViewKey, &rhrome
 }
 
 fn reload_tab(app: &mut App, window: WindowId, tab: TabId, bypass: bool) {
-    let Some(w) = app.window_mut(window) else {
-        return;
-    };
+    let Some(w) = app.window_mut(window) else { return };
     let url = w.strip.get(tab).map(|t| t.url.clone()).unwrap_or_default();
-    let Some(state) = w.tabs.get_mut(&tab) else {
-        return;
-    };
+    let Some(state) = w.tabs.get_mut(&tab) else { return };
     match &state.view {
         Some(v) if state.crashed => {
             state.crashed = false;
@@ -1496,26 +1227,15 @@ fn reload_tab(app: &mut App, window: WindowId, tab: TabId, bypass: bool) {
 }
 
 fn zoom(app: &mut App, window: WindowId, delta: i32) {
-    const STEPS: [f64; 13] = [
-        0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0,
-    ];
+    const STEPS: [f64; 13] = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0];
     // Reset goes back to the default zoom from Settings, not to 100%.
     let default = f64::from(app.settings.appearance.zoom_percent) / 100.0;
     with_active_view(app, window, |_, v| {
         let current = v.zoom();
         let next = match delta.signum() {
             0 => default,
-            1 => STEPS
-                .iter()
-                .copied()
-                .find(|s| *s > current + 0.001)
-                .unwrap_or(3.0),
-            _ => STEPS
-                .iter()
-                .rev()
-                .copied()
-                .find(|s| *s < current - 0.001)
-                .unwrap_or(0.25),
+            1 => STEPS.iter().copied().find(|s| *s > current + 0.001).unwrap_or(3.0),
+            _ => STEPS.iter().rev().copied().find(|s| *s < current - 0.001).unwrap_or(0.25),
         };
         v.set_zoom(next);
     });
@@ -1539,9 +1259,7 @@ fn toggle_bookmark(app: &mut App, window: WindowId) {
         let folder = app.last_bookmark_folder;
         if app.storage.add_bookmark(folder, &title, &url).is_err() {
             app.last_bookmark_folder = rhrome_storage::OTHER_BOOKMARKS_ID;
-            let _ = app
-                .storage
-                .add_bookmark(rhrome_storage::OTHER_BOOKMARKS_ID, &title, &url);
+            let _ = app.storage.add_bookmark(rhrome_storage::OTHER_BOOKMARKS_ID, &title, &url);
         }
     }
     app.bookmarks_bar = None;
@@ -1554,9 +1272,7 @@ fn toggle_bookmark(app: &mut App, window: WindowId) {
 }
 
 pub fn open_url(app: &mut App, window: WindowId, url: String, disposition: Disposition) {
-    let Some(url) = crate::omnibox::resolve_input(&app.settings, &url) else {
-        return;
-    };
+    let Some(url) = crate::omnibox::resolve_input(&app.settings, &url) else { return };
     // App windows (the welcome tour) show one page: everything else goes to the browser.
     if app.window(window).is_some_and(|w| w.app) {
         let target = match app.main_window(false) {
@@ -1572,17 +1288,7 @@ pub fn open_url(app: &mut App, window: WindowId, url: String, disposition: Dispo
     match disposition {
         Disposition::Current => app.navigate_active(window, &url),
         Disposition::NewTab => {
-            app.open_tab(
-                window,
-                url,
-                OpenOptions {
-                    activate: true,
-                    popup: false,
-                    load_now: true,
-                    adjacent: true,
-                    parent: None,
-                },
-            );
+            app.open_tab(window, url, OpenOptions { activate: true, popup: false, load_now: true, adjacent: true, parent: None });
         }
         Disposition::Background => {
             app.open_tab(window, url, OpenOptions::background());
@@ -1608,32 +1314,16 @@ fn focus_omnibox(app: &App, window: WindowId) {
 fn open_internal(app: &mut App, window: WindowId, page: InternalPage) {
     // Reuse an existing tab showing the page.
     let existing = app.window(window).and_then(|w| {
-        w.strip
-            .tabs()
-            .iter()
-            .find(|t| InternalPage::from_url(&t.url) == Some(page))
-            .map(|t| t.id)
+        w.strip.tabs().iter().find(|t| InternalPage::from_url(&t.url) == Some(page)).map(|t| t.id)
     });
     match existing {
         Some(t) => app.activate_tab(window, t),
         None => {
-            let reuse_newtab = app
-                .current_url(window)
-                .is_some_and(|u| u.starts_with("rhrome://newtab"));
+            let reuse_newtab = app.current_url(window).is_some_and(|u| u.starts_with("rhrome://newtab"));
             if reuse_newtab {
                 app.navigate_active(window, &page.url());
             } else {
-                app.open_tab(
-                    window,
-                    page.url(),
-                    OpenOptions {
-                        activate: true,
-                        popup: false,
-                        load_now: true,
-                        adjacent: true,
-                        parent: None,
-                    },
-                );
+                app.open_tab(window, page.url(), OpenOptions { activate: true, popup: false, load_now: true, adjacent: true, parent: None });
             }
         }
     }
@@ -1642,24 +1332,13 @@ fn open_internal(app: &mut App, window: WindowId, page: InternalPage) {
 pub fn run_shortcut(app: &mut App, window: WindowId, s: Shortcut) {
     // App windows (the welcome tour) have no tabs or toolbar: only zoom, Esc and full screen.
     if app.window(window).is_some_and(|w| w.app)
-        && !matches!(
-            s,
-            Shortcut::ZoomIn
-                | Shortcut::ZoomOut
-                | Shortcut::ZoomReset
-                | Shortcut::Escape
-                | Shortcut::Fullscreen
-        )
+        && !matches!(s, Shortcut::ZoomIn | Shortcut::ZoomOut | Shortcut::ZoomReset | Shortcut::Escape | Shortcut::Fullscreen)
     {
         return;
     }
     match s {
         Shortcut::NewTab => {
-            app.open_tab(
-                window,
-                InternalPage::NewTab.url(),
-                OpenOptions::foreground(),
-            );
+            app.open_tab(window, InternalPage::NewTab.url(), OpenOptions::foreground());
             focus_omnibox(app, window);
         }
         Shortcut::NewWindow => {
@@ -1675,9 +1354,7 @@ pub fn run_shortcut(app: &mut App, window: WindowId, s: Shortcut) {
         }
         Shortcut::ReopenClosedTab => app.reopen_closed_tab(window),
         Shortcut::NextTab | Shortcut::PrevTab => {
-            let next = app
-                .window(window)
-                .and_then(|w| w.strip.cycle(s == Shortcut::NextTab));
+            let next = app.window(window).and_then(|w| w.strip.cycle(s == Shortcut::NextTab));
             if let Some(t) = next {
                 app.activate_tab(window, t);
             }
@@ -1708,8 +1385,7 @@ pub fn run_shortcut(app: &mut App, window: WindowId, s: Shortcut) {
         }
         Shortcut::BookmarkPage => toggle_bookmark(app, window),
         Shortcut::ToggleBookmarksBar => {
-            app.settings.appearance.show_bookmarks_bar =
-                !app.settings.appearance.show_bookmarks_bar;
+            app.settings.appearance.show_bookmarks_bar = !app.settings.appearance.show_bookmarks_bar;
             app.persist_settings();
             app.apply_settings_to_surfaces();
         }
@@ -1772,14 +1448,8 @@ pub fn run_shortcut(app: &mut App, window: WindowId, s: Shortcut) {
 
 /// Shows another space: its last active tab, or a new tab when it has none.
 fn switch_space(app: &mut App, window: WindowId, id: u32) {
-    let Some(w) = app.window_mut(window) else {
-        return;
-    };
-    if w.strip.active_space() == id
-        && w.active_tab()
-            .and_then(|t| w.strip.get(t))
-            .is_some_and(|t| t.space == id)
-    {
+    let Some(w) = app.window_mut(window) else { return };
+    if w.strip.active_space() == id && w.active_tab().and_then(|t| w.strip.get(t)).is_some_and(|t| t.space == id) {
         return;
     }
     let target = w.strip.space_last_tab(id);
@@ -1790,11 +1460,7 @@ fn switch_space(app: &mut App, window: WindowId, id: u32) {
     match target {
         Some(t) => app.activate_tab(window, t),
         None => {
-            app.open_tab(
-                window,
-                InternalPage::NewTab.url(),
-                OpenOptions::foreground(),
-            );
+            app.open_tab(window, InternalPage::NewTab.url(), OpenOptions::foreground());
         }
     }
     app.session_dirty = true;
@@ -1803,9 +1469,7 @@ fn switch_space(app: &mut App, window: WindowId, id: u32) {
 /// Moves a tab to another space. When it was the tab on screen, the current space's previous
 /// tab takes its place (or a new tab, if the space is now empty).
 fn move_to_space(app: &mut App, window: WindowId, tab: TabId, space: u32) {
-    let Some(w) = app.window_mut(window) else {
-        return;
-    };
+    let Some(w) = app.window_mut(window) else { return };
     let was_active = w.active_tab() == Some(tab);
     if w.split.is_some_and(|s| s.left == tab || s.right == tab) {
         w.split = None;
@@ -1824,11 +1488,7 @@ fn move_to_space(app: &mut App, window: WindowId, tab: TabId, space: u32) {
             app.activate_tab(window, n);
         }
         None => {
-            app.open_tab(
-                window,
-                InternalPage::NewTab.url(),
-                OpenOptions::foreground(),
-            );
+            app.open_tab(window, InternalPage::NewTab.url(), OpenOptions::foreground());
         }
     }
     if let Some(w) = app.window(window) {
@@ -1843,9 +1503,7 @@ fn preconnect_origin(w: &mut crate::window::BrowserWindow, origin: &str) {
         return;
     }
     let Some(spare) = &w.spare else { return };
-    let Ok(href) = serde_json::to_string(origin) else {
-        return;
-    };
+    let Ok(href) = serde_json::to_string(origin) else { return };
     spare.execute_script(&format!(
         "(()=>{{const d=document;const add=(r)=>{{const l=d.createElement('link');l.rel=r;l.href={href};(d.head||d.documentElement||d).appendChild(l);}};add('dns-prefetch');add('preconnect');}})()"
     ));
@@ -1883,15 +1541,7 @@ fn page_menu_json(items: &[rhrome_engine::PageMenuItem]) -> Value {
 
 impl App {
     /// Shows a page's context menu in Rhrome's style at the point it was requested.
-    pub fn show_page_menu(
-        &mut self,
-        window: WindowId,
-        tab: TabId,
-        x: i32,
-        y: i32,
-        items: &[rhrome_engine::PageMenuItem],
-        menu: rhrome_engine::PageMenu,
-    ) {
+    pub fn show_page_menu(&mut self, window: WindowId, tab: TabId, x: i32, y: i32, items: &[rhrome_engine::PageMenuItem], menu: rhrome_engine::PageMenu) {
         let Some(w) = self.window(window) else { return };
         let rect = w.tab_rect(tab);
         let scale = crate::win::dpi_scale(w.hwnd);

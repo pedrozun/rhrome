@@ -64,9 +64,7 @@ mod tests {
     fn save_and_load() {
         let s = Storage::in_memory().unwrap();
         assert_eq!(s.load_session::<Snap>().unwrap(), None);
-        let snap = Snap {
-            tabs: vec!["https://a/".into()],
-        };
+        let snap = Snap { tabs: vec!["https://a/".into()] };
         s.save_session(&snap).unwrap();
         assert_eq!(s.load_session::<Snap>().unwrap(), Some(snap));
         s.clear_session().unwrap();

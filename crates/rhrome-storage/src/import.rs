@@ -73,11 +73,7 @@ fn count(nodes: &[Node]) -> usize {
 
 impl ImportData {
     pub fn counts(&self) -> ImportCounts {
-        ImportCounts {
-            bookmarks: count(&self.bar) + count(&self.other),
-            history: self.history.len(),
-            engines: self.engines.len(),
-        }
+        ImportCounts { bookmarks: count(&self.bar) + count(&self.other), history: self.history.len(), engines: self.engines.len() }
     }
 }
 
@@ -93,61 +89,19 @@ pub fn detect() -> Vec<ImportSource> {
     let local = env_dir("LOCALAPPDATA");
     let roaming = env_dir("APPDATA");
     let chromium: [(&str, Option<PathBuf>, bool); 8] = [
-        (
-            "Google Chrome",
-            local.as_ref().map(|d| d.join(r"Google\Chrome\User Data")),
-            false,
-        ),
-        (
-            "Microsoft Edge",
-            local.as_ref().map(|d| d.join(r"Microsoft\Edge\User Data")),
-            false,
-        ),
-        (
-            "Brave",
-            local
-                .as_ref()
-                .map(|d| d.join(r"BraveSoftware\Brave-Browser\User Data")),
-            false,
-        ),
-        (
-            "Vivaldi",
-            local.as_ref().map(|d| d.join(r"Vivaldi\User Data")),
-            false,
-        ),
-        (
-            "Chromium",
-            local.as_ref().map(|d| d.join(r"Chromium\User Data")),
-            false,
-        ),
+        ("Google Chrome", local.as_ref().map(|d| d.join(r"Google\Chrome\User Data")), false),
+        ("Microsoft Edge", local.as_ref().map(|d| d.join(r"Microsoft\Edge\User Data")), false),
+        ("Brave", local.as_ref().map(|d| d.join(r"BraveSoftware\Brave-Browser\User Data")), false),
+        ("Vivaldi", local.as_ref().map(|d| d.join(r"Vivaldi\User Data")), false),
+        ("Chromium", local.as_ref().map(|d| d.join(r"Chromium\User Data")), false),
         // Opera keeps a single profile directly in its folder.
-        (
-            "Opera",
-            roaming
-                .as_ref()
-                .map(|d| d.join(r"Opera Software\Opera Stable")),
-            true,
-        ),
-        (
-            "Opera GX",
-            roaming
-                .as_ref()
-                .map(|d| d.join(r"Opera Software\Opera GX Stable")),
-            true,
-        ),
+        ("Opera", roaming.as_ref().map(|d| d.join(r"Opera Software\Opera Stable")), true),
+        ("Opera GX", roaming.as_ref().map(|d| d.join(r"Opera Software\Opera GX Stable")), true),
         // Always last in the list.
-        (
-            "Yandex Browser",
-            local
-                .as_ref()
-                .map(|d| d.join(r"Yandex\YandexBrowser\User Data")),
-            false,
-        ),
+        ("Yandex Browser", local.as_ref().map(|d| d.join(r"Yandex\YandexBrowser\User Data")), false),
     ];
     for (browser, dir, single) in chromium {
-        let Some(dir) = dir.filter(|d| d.is_dir()) else {
-            continue;
-        };
+        let Some(dir) = dir.filter(|d| d.is_dir()) else { continue };
         if single {
             if has_chromium_data(&dir) {
                 out.push(source(browser, "Default", SourceKind::Chromium, dir));
@@ -167,22 +121,12 @@ pub fn detect() -> Vec<ImportSource> {
             .collect();
         profiles.sort();
         for p in profiles {
-            let folder = p
-                .file_name()
-                .and_then(|n| n.to_str())
-                .unwrap_or_default()
-                .to_owned();
-            let label = names
-                .iter()
-                .find(|(f, _)| *f == folder)
-                .map_or(folder.clone(), |(_, n)| n.clone());
+            let folder = p.file_name().and_then(|n| n.to_str()).unwrap_or_default().to_owned();
+            let label = names.iter().find(|(f, _)| *f == folder).map_or(folder.clone(), |(_, n)| n.clone());
             out.push(source(browser, &label, SourceKind::Chromium, p));
         }
     }
-    if let Some(ff) = roaming
-        .map(|d| d.join(r"Mozilla\Firefox\Profiles"))
-        .filter(|d| d.is_dir())
-    {
+    if let Some(ff) = roaming.map(|d| d.join(r"Mozilla\Firefox\Profiles")).filter(|d| d.is_dir()) {
         let mut profiles: Vec<PathBuf> = std::fs::read_dir(&ff)
             .into_iter()
             .flatten()
@@ -203,13 +147,7 @@ pub fn detect() -> Vec<ImportSource> {
 
 fn source(browser: &str, profile: &str, kind: SourceKind, dir: PathBuf) -> ImportSource {
     let folder = dir.file_name().and_then(|n| n.to_str()).unwrap_or_default();
-    ImportSource {
-        id: format!("{browser}|{folder}"),
-        browser: browser.into(),
-        profile: profile.into(),
-        kind,
-        dir,
-    }
+    ImportSource { id: format!("{browser}|{folder}"), browser: browser.into(), profile: profile.into(), kind, dir }
 }
 
 fn has_chromium_data(p: &Path) -> bool {
@@ -218,19 +156,11 @@ fn has_chromium_data(p: &Path) -> bool {
 
 /// Profile display names from `Local State` (folder → name).
 fn chromium_profile_names(user_data: &Path) -> Vec<(String, String)> {
-    let Ok(text) = std::fs::read_to_string(user_data.join("Local State")) else {
-        return Vec::new();
-    };
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else {
-        return Vec::new();
-    };
+    let Ok(text) = std::fs::read_to_string(user_data.join("Local State")) else { return Vec::new() };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(&text) else { return Vec::new() };
     v["profile"]["info_cache"]
         .as_object()
-        .map(|m| {
-            m.iter()
-                .filter_map(|(k, p)| Some((k.clone(), p["name"].as_str()?.to_owned())))
-                .collect()
-        })
+        .map(|m| m.iter().filter_map(|(k, p)| Some((k.clone(), p["name"].as_str()?.to_owned()))).collect())
         .unwrap_or_default()
 }
 
@@ -238,8 +168,7 @@ fn chromium_profile_names(user_data: &Path) -> Vec<(String, String)> {
 
 /// Copies a database (and its WAL, if any) to a fresh temp folder and opens the copy.
 fn open_copy(file: &Path) -> Option<(Connection, PathBuf)> {
-    let tmp =
-        std::env::temp_dir().join(format!("rhrome-import-{}-{}", std::process::id(), now_ms()));
+    let tmp = std::env::temp_dir().join(format!("rhrome-import-{}-{}", std::process::id(), now_ms()));
     std::fs::create_dir_all(&tmp).ok()?;
     let name = file.file_name()?;
     let dest = tmp.join(name);
@@ -250,11 +179,7 @@ fn open_copy(file: &Path) -> Option<(Connection, PathBuf)> {
             let _ = std::fs::copy(&side, tmp.join(format!("{}{ext}", name.to_string_lossy())));
         }
     }
-    let conn = Connection::open_with_flags(
-        &dest,
-        OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX,
-    )
-    .ok()?;
+    let conn = Connection::open_with_flags(&dest, OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX).ok()?;
     Some((conn, tmp))
 }
 
@@ -278,15 +203,9 @@ fn chromium_nodes(v: &serde_json::Value) -> Vec<Node> {
                 .filter_map(|c| match c["type"].as_str()? {
                     "url" => {
                         let url = c["url"].as_str()?.to_owned();
-                        web_url(&url).then(|| Node::Url {
-                            title: c["name"].as_str().unwrap_or_default().to_owned(),
-                            url,
-                        })
+                        web_url(&url).then(|| Node::Url { title: c["name"].as_str().unwrap_or_default().to_owned(), url })
                     }
-                    "folder" => Some(Node::Folder {
-                        title: c["name"].as_str().unwrap_or_default().to_owned(),
-                        children: chromium_nodes(c),
-                    }),
+                    "folder" => Some(Node::Folder { title: c["name"].as_str().unwrap_or_default().to_owned(), children: chromium_nodes(c) }),
                     _ => None,
                 })
                 .collect()
@@ -302,10 +221,7 @@ fn read_chromium(dir: &Path) -> ImportData {
             data.other = chromium_nodes(&v["roots"]["other"]);
             let synced = chromium_nodes(&v["roots"]["synced"]);
             if !synced.is_empty() {
-                data.other.push(Node::Folder {
-                    title: "Mobile bookmarks".into(),
-                    children: synced,
-                });
+                data.other.push(Node::Folder { title: "Mobile bookmarks".into(), children: synced });
             }
         }
     }
@@ -321,10 +237,7 @@ fn read_chromium(dir: &Path) -> ImportData {
                 .map(|it| it.flatten().collect::<Vec<_>>())
             })
             .unwrap_or_default();
-        data.history = rows
-            .into_iter()
-            .filter(|(u, _, _, t)| web_url(u) && *t > 0)
-            .collect();
+        data.history = rows.into_iter().filter(|(u, _, _, t)| web_url(u) && *t > 0).collect();
         drop(conn);
         let _ = std::fs::remove_dir_all(tmp);
     }
@@ -362,19 +275,14 @@ pub fn read_favicons(src: &ImportSource, data: &ImportData) -> Vec<(String, Vec<
     if urls.is_empty() {
         return Vec::new();
     }
-    let Some((conn, tmp)) = open_copy(&src.dir.join("Favicons")) else {
-        return Vec::new();
-    };
+    let Some((conn, tmp)) = open_copy(&src.dir.join("Favicons")) else { return Vec::new() };
     let rows: Vec<(String, Vec<u8>, i64)> = conn
         .prepare(
             "SELECT m.page_url, b.image_data, b.width FROM icon_mapping m
              JOIN favicon_bitmaps b ON b.icon_id = m.icon_id
              WHERE b.width <= 32 AND length(b.image_data) > 0",
         )
-        .and_then(|mut st| {
-            st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-                .map(|it| it.flatten().collect())
-        })
+        .and_then(|mut st| st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map(|it| it.flatten().collect()))
         .unwrap_or_default();
     drop(conn);
     let _ = std::fs::remove_dir_all(tmp);
@@ -398,9 +306,7 @@ type FfRow = (i64, i64, i64, String, Option<String>, String);
 
 fn read_firefox(dir: &Path) -> ImportData {
     let mut data = ImportData::default();
-    let Some((conn, tmp)) = open_copy(&dir.join("places.sqlite")) else {
-        return data;
-    };
+    let Some((conn, tmp)) = open_copy(&dir.join("places.sqlite")) else { return data };
     // Bookmarks: (id, type, parent, title, url); type 1 = bookmark, 2 = folder.
     let rows: Vec<FfRow> = conn
         .prepare(
@@ -416,14 +322,8 @@ fn read_firefox(dir: &Path) -> ImportData {
         rows.iter()
             .filter(|r| r.2 == parent)
             .filter_map(|(id, ty, _, title, url, _)| match ty {
-                1 => url.clone().filter(|u| web_url(u)).map(|url| Node::Url {
-                    title: title.clone(),
-                    url,
-                }),
-                2 => Some(Node::Folder {
-                    title: title.clone(),
-                    children: build(*id, rows, depth + 1),
-                }),
+                1 => url.clone().filter(|u| web_url(u)).map(|url| Node::Url { title: title.clone(), url }),
+                2 => Some(Node::Folder { title: title.clone(), children: build(*id, rows, depth + 1) }),
                 _ => None,
             })
             .collect()
@@ -432,11 +332,7 @@ fn read_firefox(dir: &Path) -> ImportData {
     if let Some(id) = root("toolbar_____") {
         data.bar = build(id, &rows, 0);
     }
-    for (guid, title) in [
-        ("menu________", "Bookmarks menu"),
-        ("unfiled_____", ""),
-        ("mobile______", "Mobile bookmarks"),
-    ] {
+    for (guid, title) in [("menu________", "Bookmarks menu"), ("unfiled_____", ""), ("mobile______", "Mobile bookmarks")] {
         if let Some(id) = root(guid) {
             let children = build(id, &rows, 0);
             if children.is_empty() {
@@ -445,10 +341,7 @@ fn read_firefox(dir: &Path) -> ImportData {
             if title.is_empty() {
                 data.other.extend(children);
             } else {
-                data.other.push(Node::Folder {
-                    title: title.into(),
-                    children,
-                });
+                data.other.push(Node::Folder { title: title.into(), children });
             }
         }
     }
@@ -472,23 +365,13 @@ impl Storage {
     /// bar becomes a subfolder named `bar_name`. With `to_bar` (the import page's default, like
     /// Chrome) the bar's items go onto Rhrome's own bar instead, skipping addresses already there.
     /// Returns how many bookmarks were added.
-    pub fn import_bookmarks(
-        &mut self,
-        browser: &str,
-        data: &ImportData,
-        to_bar: bool,
-        bar_name: &str,
-    ) -> Result<usize> {
+    pub fn import_bookmarks(&mut self, browser: &str, data: &ImportData, to_bar: bool, bar_name: &str) -> Result<usize> {
         let mut added = 0;
         if data.bar.is_empty() && data.other.is_empty() {
             return Ok(0);
         }
         if to_bar {
-            let on_bar: Vec<String> = self
-                .bookmark_children(BOOKMARKS_BAR_ID)?
-                .into_iter()
-                .filter_map(|b| b.url)
-                .collect();
+            let on_bar: Vec<String> = self.bookmark_children(BOOKMARKS_BAR_ID)?.into_iter().filter_map(|b| b.url).collect();
             for n in &data.bar {
                 match n {
                     Node::Url { url, .. } if on_bar.contains(url) => {}
@@ -500,17 +383,9 @@ impl Storage {
         if to_bar && data.other.is_empty() {
             return Ok(added);
         }
-        let folder =
-            self.add_bookmark_folder(OTHER_BOOKMARKS_ID, &format!("Imported from {browser}"))?;
+        let folder = self.add_bookmark_folder(OTHER_BOOKMARKS_ID, &format!("Imported from {browser}"))?;
         if !to_bar && !data.bar.is_empty() {
-            let bar = self.add_bookmark_folder(
-                folder,
-                if bar_name.trim().is_empty() {
-                    "Bookmarks bar"
-                } else {
-                    bar_name
-                },
-            )?;
+            let bar = self.add_bookmark_folder(folder, if bar_name.trim().is_empty() { "Bookmarks bar" } else { bar_name })?;
             added += self.add_nodes(bar, &data.bar)?;
         }
         added += self.add_nodes(folder, &data.other)?;
@@ -527,14 +402,7 @@ impl Storage {
                     added += 1;
                 }
                 Node::Folder { title, children } => {
-                    let f = self.add_bookmark_folder(
-                        parent,
-                        if title.trim().is_empty() {
-                            "Folder"
-                        } else {
-                            title
-                        },
-                    )?;
+                    let f = self.add_bookmark_folder(parent, if title.trim().is_empty() { "Folder" } else { title })?;
                     added += self.add_nodes(f, children)?;
                 }
             }
@@ -593,34 +461,14 @@ mod tests {
     #[test]
     fn imports_into_bar_and_folder_without_duplicates() {
         let mut s = Storage::in_memory().unwrap();
-        s.add_bookmark(BOOKMARKS_BAR_ID, "Docs", "https://docs.rs/")
-            .unwrap();
+        s.add_bookmark(BOOKMARKS_BAR_ID, "Docs", "https://docs.rs/").unwrap();
         let data = ImportData {
-            bar: vec![
-                Node::Url {
-                    title: "Docs".into(),
-                    url: "https://docs.rs/".into(),
-                },
-                Node::Url {
-                    title: "GH".into(),
-                    url: "https://github.com/".into(),
-                },
-            ],
-            other: vec![Node::Folder {
-                title: "Work".into(),
-                children: vec![Node::Url {
-                    title: "Mail".into(),
-                    url: "https://mail.example.com/".into(),
-                }],
-            }],
+            bar: vec![Node::Url { title: "Docs".into(), url: "https://docs.rs/".into() }, Node::Url { title: "GH".into(), url: "https://github.com/".into() }],
+            other: vec![Node::Folder { title: "Work".into(), children: vec![Node::Url { title: "Mail".into(), url: "https://mail.example.com/".into() }] }],
             ..Default::default()
         };
         // By default Rhrome's bar is left alone: everything goes into the folder.
-        assert_eq!(
-            s.import_bookmarks("Chrome", &data, false, "Bookmarks bar")
-                .unwrap(),
-            3
-        );
+        assert_eq!(s.import_bookmarks("Chrome", &data, false, "Bookmarks bar").unwrap(), 3);
         assert_eq!(s.bookmark_children(BOOKMARKS_BAR_ID).unwrap().len(), 1);
         let folder = s.bookmark_children(OTHER_BOOKMARKS_ID).unwrap();
         assert_eq!(folder[0].title, "Imported from Chrome");
@@ -632,18 +480,8 @@ mod tests {
     #[test]
     fn bar_only_import_onto_bar_leaves_no_empty_folder() {
         let mut s = Storage::in_memory().unwrap();
-        let data = ImportData {
-            bar: vec![Node::Url {
-                title: "GH".into(),
-                url: "https://github.com/".into(),
-            }],
-            ..Default::default()
-        };
-        assert_eq!(
-            s.import_bookmarks("Chrome", &data, true, "Bookmarks bar")
-                .unwrap(),
-            1
-        );
+        let data = ImportData { bar: vec![Node::Url { title: "GH".into(), url: "https://github.com/".into() }], ..Default::default() };
+        assert_eq!(s.import_bookmarks("Chrome", &data, true, "Bookmarks bar").unwrap(), 1);
         assert_eq!(s.bookmark_children(BOOKMARKS_BAR_ID).unwrap().len(), 1);
         assert!(s.bookmark_children(OTHER_BOOKMARKS_ID).unwrap().is_empty());
     }
@@ -656,34 +494,14 @@ mod tests {
             let t = std::time::Instant::now();
             let d = read(&src);
             let icons = read_favicons(&src, &d).len();
-            println!(
-                "{} / {} ({:?}): {:?}, {icons} bookmark icons, in {} ms",
-                src.browser,
-                src.profile,
-                src.kind,
-                d.counts(),
-                t.elapsed().as_millis()
-            );
+            println!("{} / {} ({:?}): {:?}, {icons} bookmark icons, in {} ms", src.browser, src.profile, src.kind, d.counts(), t.elapsed().as_millis());
         }
     }
 
     #[test]
     fn history_merges() {
         let mut s = Storage::in_memory().unwrap();
-        let rows = vec![
-            (
-                "https://a.example/".to_owned(),
-                "A".to_owned(),
-                3,
-                1_700_000_000_000,
-            ),
-            (
-                "https://a.example/".to_owned(),
-                "".to_owned(),
-                5,
-                1_600_000_000_000,
-            ),
-        ];
+        let rows = vec![("https://a.example/".to_owned(), "A".to_owned(), 3, 1_700_000_000_000), ("https://a.example/".to_owned(), "".to_owned(), 5, 1_600_000_000_000)];
         assert_eq!(s.import_history(&rows).unwrap(), 2);
         let h = s.suggest_history("a.example", 5).unwrap();
         assert_eq!(h[0].visit_count, 5);

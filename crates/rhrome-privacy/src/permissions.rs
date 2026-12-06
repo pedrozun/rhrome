@@ -66,10 +66,7 @@ impl PermissionKind {
     }
 
     pub fn parse(s: &str) -> Self {
-        Self::ALL
-            .into_iter()
-            .find(|k| k.as_str() == s)
-            .unwrap_or(Self::Unknown)
+        Self::ALL.into_iter().find(|k| k.as_str() == s).unwrap_or(Self::Unknown)
     }
 
     /// Phrase used in the permission prompt: "<site> wants to <description>".
@@ -112,13 +109,7 @@ mod tests {
             assert_eq!(PermissionKind::parse(k.as_str()), k);
         }
         assert_eq!(PermissionKind::parse("bogus"), PermissionKind::Unknown);
-        assert_eq!(
-            PermissionKind::Camera.default_policy(),
-            PermissionDefault::Ask
-        );
-        assert_eq!(
-            PermissionKind::Unknown.default_policy(),
-            PermissionDefault::Block
-        );
+        assert_eq!(PermissionKind::Camera.default_policy(), PermissionDefault::Ask);
+        assert_eq!(PermissionKind::Unknown.default_policy(), PermissionDefault::Block);
     }
 }

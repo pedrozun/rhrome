@@ -91,10 +91,8 @@ mod tests {
     fn remembers_decisions() {
         let s = Storage::in_memory().unwrap();
         assert_eq!(s.permission("https://a.example", "camera").unwrap(), None);
-        s.set_permission("https://a.example", "camera", PermissionState::Allow)
-            .unwrap();
-        s.set_permission("https://a.example", "camera", PermissionState::Block)
-            .unwrap();
+        s.set_permission("https://a.example", "camera", PermissionState::Allow).unwrap();
+        s.set_permission("https://a.example", "camera", PermissionState::Block).unwrap();
         assert_eq!(
             s.permission("https://a.example", "camera").unwrap(),
             Some(PermissionState::Block)

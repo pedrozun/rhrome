@@ -8,48 +8,23 @@ pub type ViewKey = u64;
 
 #[derive(Debug, Clone)]
 pub enum ViewEvent {
-    SourceChanged {
-        uri: String,
-    },
-    TitleChanged {
-        title: String,
-    },
-    HistoryChanged {
-        can_go_back: bool,
-        can_go_forward: bool,
-    },
+    SourceChanged { uri: String },
+    TitleChanged { title: String },
+    HistoryChanged { can_go_back: bool, can_go_forward: bool },
     /// A top-level navigation was allowed to start (also for redirects).
     NavigationStarting,
     ContentLoading,
-    NavigationCompleted {
-        success: bool,
-        http_status: i32,
-        web_error: i32,
-    },
+    NavigationCompleted { success: bool, http_status: i32, web_error: i32 },
     DomContentLoaded,
     /// PNG bytes of the page icon (empty when the page has none).
-    FaviconChanged {
-        png: Vec<u8>,
-    },
-    AudioChanged {
-        playing: bool,
-        muted: bool,
-    },
-    FullscreenChanged {
-        fullscreen: bool,
-    },
-    ProcessFailed {
-        unresponsive: bool,
-        description: String,
-    },
+    FaviconChanged { png: Vec<u8> },
+    AudioChanged { playing: bool, muted: bool },
+    FullscreenChanged { fullscreen: bool },
+    ProcessFailed { unresponsive: bool, description: String },
     /// `window.close()` from script.
     CloseRequested,
-    StatusText {
-        text: String,
-    },
-    ZoomChanged {
-        factor: f64,
-    },
+    StatusText { text: String },
+    ZoomChanged { factor: f64 },
     GotFocus,
 }
 
@@ -298,14 +273,8 @@ struct PageMenuInner {
 }
 
 impl PageMenu {
-    pub(crate) fn new(
-        args: ICoreWebView2ContextMenuRequestedEventArgs,
-        deferral: ICoreWebView2Deferral,
-    ) -> Self {
-        Self(std::rc::Rc::new(PageMenuInner {
-            args,
-            deferral: std::cell::RefCell::new(Some(deferral)),
-        }))
+    pub(crate) fn new(args: ICoreWebView2ContextMenuRequestedEventArgs, deferral: ICoreWebView2Deferral) -> Self {
+        Self(std::rc::Rc::new(PageMenuInner { args, deferral: std::cell::RefCell::new(Some(deferral)) }))
     }
 
     pub fn select(&self, id: i32) {
@@ -348,11 +317,7 @@ pub struct ContextItem {
 pub trait ViewHandler {
     fn on_event(&self, key: ViewKey, event: ViewEvent);
 
-    fn on_navigation_starting(
-        &self,
-        _key: ViewKey,
-        _request: &NavigationRequest,
-    ) -> NavigationDecision {
+    fn on_navigation_starting(&self, _key: ViewKey, _request: &NavigationRequest) -> NavigationDecision {
         NavigationDecision::Allow
     }
 
@@ -394,26 +359,12 @@ pub trait ViewHandler {
 
     /// The page's context menu, for the browser to draw (at `x`, `y` in view pixels). Return
     /// `true` to take it over; `false` shows the engine's own menu.
-    fn on_page_menu(
-        &self,
-        _key: ViewKey,
-        _x: i32,
-        _y: i32,
-        _items: Vec<PageMenuItem>,
-        _menu: PageMenu,
-    ) -> bool {
+    fn on_page_menu(&self, _key: ViewKey, _x: i32, _y: i32, _items: Vec<PageMenuItem>, _menu: PageMenu) -> bool {
         false
     }
 
     /// Keyboard shortcut pressed while the view has focus. Return `true` if handled.
-    fn on_accelerator(
-        &self,
-        _key: ViewKey,
-        _vk: u32,
-        _ctrl: bool,
-        _shift: bool,
-        _alt: bool,
-    ) -> bool {
+    fn on_accelerator(&self, _key: ViewKey, _vk: u32, _ctrl: bool, _shift: bool, _alt: bool) -> bool {
         false
     }
 
@@ -433,8 +384,9 @@ pub(crate) fn resource_type(ctx: COREWEBVIEW2_WEB_RESOURCE_CONTEXT) -> &'static 
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA => "media",
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FONT => "font",
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT => "script",
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST
-        | COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH => "xmlhttprequest",
+        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST | COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH => {
+            "xmlhttprequest"
+        }
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_WEBSOCKET => "websocket",
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING => "ping",
         COREWEBVIEW2_WEB_RESOURCE_CONTEXT_CSP_VIOLATION_REPORT => "csp_report",

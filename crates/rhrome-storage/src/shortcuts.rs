@@ -20,9 +20,7 @@ impl Storage {
     /// Every shortcut and folder, ordered by position within its level.
     pub fn shortcuts(&self) -> Result<Vec<Shortcut>> {
         let conn = self.conn();
-        let mut stmt = conn.prepare(
-            "SELECT id, title, url, position, folder, kind FROM shortcuts ORDER BY position, id",
-        )?;
+        let mut stmt = conn.prepare("SELECT id, title, url, position, folder, kind FROM shortcuts ORDER BY position, id")?;
         let rows = stmt.query_map([], |r| {
             Ok(Shortcut {
                 id: r.get(0)?,
@@ -37,28 +35,17 @@ impl Storage {
     }
 
     fn shortcut(&self, id: i64) -> Result<Shortcut> {
-        self.shortcuts()?
-            .into_iter()
-            .find(|s| s.id == id)
-            .ok_or(StorageError::NotFound)
+        self.shortcuts()?.into_iter().find(|s| s.id == id).ok_or(StorageError::NotFound)
     }
 
     /// Ids at one level (top level or inside a folder), in order.
     fn level(&self, folder: Option<i64>) -> Result<Vec<i64>> {
-        Ok(self
-            .shortcuts()?
-            .into_iter()
-            .filter(|s| s.folder == folder)
-            .map(|s| s.id)
-            .collect())
+        Ok(self.shortcuts()?.into_iter().filter(|s| s.folder == folder).map(|s| s.id).collect())
     }
 
     fn renumber(&self, ids: &[i64], folder: Option<i64>) -> Result<()> {
         for (pos, id) in ids.iter().enumerate() {
-            self.conn().execute(
-                "UPDATE shortcuts SET position = ?2, folder = ?3 WHERE id = ?1",
-                params![id, pos as i64, folder],
-            )?;
+            self.conn().execute("UPDATE shortcuts SET position = ?2, folder = ?3 WHERE id = ?1", params![id, pos as i64, folder])?;
         }
         Ok(())
     }
@@ -109,11 +96,7 @@ impl Storage {
         }
         let mut from = self.level(s.folder)?;
         from.retain(|&x| x != id);
-        let mut to = if folder == s.folder {
-            from.clone()
-        } else {
-            self.level(folder)?
-        };
+        let mut to = if folder == s.folder { from.clone() } else { self.level(folder)? };
         to.insert(index.min(to.len()), id);
         if folder != s.folder {
             self.renumber(&from, s.folder)?;
@@ -121,8 +104,7 @@ impl Storage {
         self.renumber(&to, folder)?;
         if let Some(old) = s.folder.filter(|o| Some(*o) != folder) {
             if self.level(Some(old))?.is_empty() {
-                self.conn()
-                    .execute("DELETE FROM shortcuts WHERE id = ?1", [old])?;
+                self.conn().execute("DELETE FROM shortcuts WHERE id = ?1", [old])?;
                 let top = self.level(None)?;
                 self.renumber(&top, None)?;
             }
@@ -151,20 +133,14 @@ impl Storage {
         let folder = conn.last_insert_rowid();
         let mut top = self.level(None)?;
         top.retain(|&x| x != a && x != b && x != folder);
-        let at = self
-            .level(None)?
-            .iter()
-            .filter(|&&x| x != a && x != folder)
-            .position(|&x| x == b)
-            .unwrap_or(top.len());
+        let at = self.level(None)?.iter().filter(|&&x| x != a && x != folder).position(|&x| x == b).unwrap_or(top.len());
         top.insert(at.min(top.len()), folder);
         self.renumber(&top, None)?;
         self.renumber(&[b, a], Some(folder))?;
         if let Some(old) = sa.folder {
             let rest = self.level(Some(old))?;
             if rest.is_empty() {
-                self.conn()
-                    .execute("DELETE FROM shortcuts WHERE id = ?1", [old])?;
+                self.conn().execute("DELETE FROM shortcuts WHERE id = ?1", [old])?;
             } else {
                 self.renumber(&rest, Some(old))?;
             }
@@ -185,12 +161,10 @@ impl Storage {
             }
             self.renumber(&top, None)?;
         }
-        self.conn()
-            .execute("DELETE FROM shortcuts WHERE id = ?1", [id])?;
+        self.conn().execute("DELETE FROM shortcuts WHERE id = ?1", [id])?;
         if let Some(f) = s.folder {
             if self.level(Some(f))?.is_empty() {
-                self.conn()
-                    .execute("DELETE FROM shortcuts WHERE id = ?1", [f])?;
+                self.conn().execute("DELETE FROM shortcuts WHERE id = ?1", [f])?;
             }
         }
         Ok(())
@@ -208,8 +182,7 @@ mod tests {
         s.add_shortcut("Docs", "https://docs.rs/").unwrap();
         assert_eq!(s.shortcuts().unwrap().len(), 2);
         assert!(s.bookmark_children(BOOKMARKS_BAR_ID).unwrap().is_empty());
-        s.update_shortcut(id, "Twitch TV", "https://www.twitch.tv/")
-            .unwrap();
+        s.update_shortcut(id, "Twitch TV", "https://www.twitch.tv/").unwrap();
         assert_eq!(s.shortcuts().unwrap()[0].title, "Twitch TV");
         let third = s.add_shortcut("Mail", "https://mail.example.com/").unwrap();
         s.move_shortcut(third, 0).unwrap();
@@ -226,34 +199,15 @@ mod tests {
         let c = s.add_shortcut("C", "https://c/").unwrap();
         // Dropping C onto A makes a folder where A was.
         let f = s.make_shortcut_folder(c, a, "Folder").unwrap();
-        let top: Vec<i64> = s
-            .shortcuts()
-            .unwrap()
-            .into_iter()
-            .filter(|x| x.folder.is_none())
-            .map(|x| x.id)
-            .collect();
+        let top: Vec<i64> = s.shortcuts().unwrap().into_iter().filter(|x| x.folder.is_none()).map(|x| x.id).collect();
         assert_eq!(top, vec![f, b]);
-        let inner: Vec<i64> = s
-            .shortcuts()
-            .unwrap()
-            .into_iter()
-            .filter(|x| x.folder == Some(f))
-            .map(|x| x.id)
-            .collect();
+        let inner: Vec<i64> = s.shortcuts().unwrap().into_iter().filter(|x| x.folder == Some(f)).map(|x| x.id).collect();
         assert_eq!(inner, vec![a, c]);
         // Links go in and out; folders cannot nest.
         s.move_shortcut_to(b, Some(f), 0).unwrap();
         assert!(s.move_shortcut_to(f, Some(f), 0).is_err());
         s.move_shortcut_to(a, None, 5).unwrap();
-        assert_eq!(
-            s.shortcuts()
-                .unwrap()
-                .iter()
-                .filter(|x| x.folder == Some(f))
-                .count(),
-            2
-        );
+        assert_eq!(s.shortcuts().unwrap().iter().filter(|x| x.folder == Some(f)).count(), 2);
         s.add_shortcut_in(Some(f), "D", "https://d/").unwrap();
         // Deleting the folder keeps its links at the top level.
         s.delete_shortcut(f).unwrap();

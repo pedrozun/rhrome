@@ -8,20 +8,11 @@ use crate::app::App;
 
 /// Cookie domains (without leading "." or "www.") that should be forgotten: none of their
 /// hosts was visited since `cutoff` (ms), and none is kept.
-pub fn stale_domains(
-    cookie_domains: &[String],
-    visits: &HashMap<String, (i64, i64)>,
-    keep: &[String],
-    cutoff: i64,
-) -> Vec<String> {
-    let related =
-        |a: &str, b: &str| a == b || a.ends_with(&format!(".{b}")) || b.ends_with(&format!(".{a}"));
+pub fn stale_domains(cookie_domains: &[String], visits: &HashMap<String, (i64, i64)>, keep: &[String], cutoff: i64) -> Vec<String> {
+    let related = |a: &str, b: &str| a == b || a.ends_with(&format!(".{b}")) || b.ends_with(&format!(".{a}"));
     let mut out = BTreeSet::new();
     for raw in cookie_domains {
-        let d = raw
-            .trim_start_matches('.')
-            .trim_start_matches("www.")
-            .to_ascii_lowercase();
+        let d = raw.trim_start_matches('.').trim_start_matches("www.").to_ascii_lowercase();
         if d.is_empty() || keep.iter().any(|k| related(&d, k)) {
             continue;
         }
@@ -45,9 +36,7 @@ impl App {
         if days == 0 {
             return;
         }
-        let Some(view) = crate::internal::any_normal_view(self) else {
-            return;
-        };
+        let Some(view) = crate::internal::any_normal_view(self) else { return };
         let visits = self.storage.host_visits().unwrap_or_default();
         let keep = self.settings.privacy.keep_signed_in.clone();
         let cutoff = rhrome_storage::now_ms() - i64::from(days) * 86_400_000;
@@ -76,18 +65,9 @@ mod tests {
         let mut visits = HashMap::new();
         visits.insert("mail.example.com".to_owned(), (1_000, 3));
         visits.insert("old.test".to_owned(), (10, 1));
-        let cookies = [
-            ".example.com",
-            "old.test",
-            "www.bank.test",
-            "ads.tracker.test",
-        ]
-        .map(String::from);
+        let cookies = [".example.com", "old.test", "www.bank.test", "ads.tracker.test"].map(String::from);
         let keep = vec!["bank.test".to_owned()];
         let stale = stale_domains(&cookies, &visits, &keep, 500);
-        assert_eq!(
-            stale,
-            vec!["ads.tracker.test".to_owned(), "old.test".to_owned()]
-        );
+        assert_eq!(stale, vec!["ads.tracker.test".to_owned(), "old.test".to_owned()]);
     }
 }

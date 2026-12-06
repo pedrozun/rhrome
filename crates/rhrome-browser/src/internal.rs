@@ -88,22 +88,18 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
         // ── Settings ─────────────────────────────────────────────
         Command::GetSettings => Ok(Some(app.settings_payload())),
         Command::SetSettings { settings } => {
-            let mut new: Settings =
-                serde_json::from_value(settings).map_err(|e| format!("invalid settings: {e}"))?;
+            let mut new: Settings = serde_json::from_value(settings).map_err(|e| format!("invalid settings: {e}"))?;
             new.sanitize();
             let old = std::mem::replace(&mut app.settings, new);
             let lists_changed = old.privacy.filter_lists != app.settings.privacy.filter_lists
                 || old.privacy.custom_rules != app.settings.privacy.custom_rules;
-            let restart_needed = old.performance.hardware_acceleration
-                != app.settings.performance.hardware_acceleration
+            let restart_needed = old.performance.hardware_acceleration != app.settings.performance.hardware_acceleration
                 || old.media.autoplay != app.settings.media.autoplay
-                || old.privacy.block_third_party_cookies
-                    != app.settings.privacy.block_third_party_cookies
+                || old.privacy.block_third_party_cookies != app.settings.privacy.block_third_party_cookies
                 || old.advanced.extensions != app.settings.advanced.extensions
                 || old.general.language != app.settings.general.language
                 || old.labs.force_dark_pages != app.settings.labs.force_dark_pages
-                || (app.settings.labs.force_dark_pages
-                    && crate::theme::is_dark(&old) != crate::theme::is_dark(&app.settings))
+                || (app.settings.labs.force_dark_pages && crate::theme::is_dark(&old) != crate::theme::is_dark(&app.settings))
                 || old.labs.overlay_scrollbars != app.settings.labs.overlay_scrollbars
                 || old.labs.parallel_downloads != app.settings.labs.parallel_downloads;
             app.persist_settings();
@@ -113,13 +109,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             }
             if lists_changed {
                 app.filters_updating = true;
-                crate::shield::rebuild(
-                    &app.paths,
-                    &app.settings.privacy,
-                    app.worker.clone(),
-                    true,
-                    false,
-                );
+                crate::shield::rebuild(&app.paths, &app.settings.privacy, app.worker.clone(), true, false);
             }
             let mut payload = app.settings_payload();
             payload["restart_needed"] = Value::Bool(restart_needed);
@@ -129,13 +119,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             app.settings = Settings::default();
             app.persist_settings();
             app.apply_settings_to_surfaces();
-            crate::shield::rebuild(
-                &app.paths,
-                &app.settings.privacy,
-                app.worker.clone(),
-                true,
-                false,
-            );
+            crate::shield::rebuild(&app.paths, &app.settings.privacy, app.worker.clone(), true, false);
             Ok(Some(app.settings_payload()))
         }
         Command::ChooseDownloadFolder => {
@@ -143,8 +127,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             let start = app.settings.downloads.directory.clone();
             let rid = current_rid();
             queue::outside(move || {
-                let picked =
-                    crate::dialogs::pick_folder(owner, "Choose download folder", Some(&start));
+                let picked = crate::dialogs::pick_folder(owner, "Choose download folder", Some(&start));
                 queue::with_app(move |a| {
                     if let Some(p) = &picked {
                         a.settings.downloads.directory = p.clone();
@@ -163,11 +146,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             if private {
                 return data(Vec::<()>::new());
             }
-            data(
-                app.storage
-                    .history_page(&query, 100, offset)
-                    .map_err(storage_err)?,
-            )
+            data(app.storage.history_page(&query, 100, offset).map_err(storage_err)?)
         }
         Command::HistoryDelete { id } => {
             app.storage.delete_history_entry(id).map_err(storage_err)?;
@@ -181,64 +160,35 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
         // ── Bookmarks ────────────────────────────────────────────
         Command::BookmarksGet => data(app.storage.all_bookmarks().map_err(storage_err)?),
         Command::BookmarkAdd { parent, title, url } => {
-            let id = app
-                .storage
-                .add_bookmark(parent, &title, &url)
-                .map_err(storage_err)?;
+            let id = app.storage.add_bookmark(parent, &title, &url).map_err(storage_err)?;
             mark_all_dirty(app);
             data(json!({ "id": id }))
         }
         Command::BookmarkAddFolder { parent, title } => {
-            let id = app
-                .storage
-                .add_bookmark_folder(parent, &title)
-                .map_err(storage_err)?;
+            let id = app.storage.add_bookmark_folder(parent, &title).map_err(storage_err)?;
             mark_all_dirty(app);
             data(json!({ "id": id }))
         }
         Command::BookmarkUpdate { id, title, url } => {
-            app.storage
-                .update_bookmark(id, &title, url.as_deref())
-                .map_err(storage_err)?;
+            app.storage.update_bookmark(id, &title, url.as_deref()).map_err(storage_err)?;
             mark_all_dirty(app);
             ok()
         }
-        Command::BookmarkMove {
-            id,
-            parent,
-            index,
-            remember,
-        } => {
-            app.storage
-                .move_bookmark(id, parent, index)
-                .map_err(storage_err)?;
+        Command::BookmarkMove { id, parent, index, remember } => {
+            app.storage.move_bookmark(id, parent, index).map_err(storage_err)?;
             if remember {
                 app.last_bookmark_folder = parent;
             }
             mark_all_dirty(app);
             ok()
         }
-        Command::ShortcutAdd { title, url, folder } => data(
-            app.storage
-                .add_shortcut_in(folder, &title, &url)
-                .map_err(storage_err)?,
-        ),
+        Command::ShortcutAdd { title, url, folder } => data(app.storage.add_shortcut_in(folder, &title, &url).map_err(storage_err)?),
         Command::ShortcutFolder { id, onto, title } => {
             let title: String = title.trim().chars().take(40).collect();
-            data(
-                app.storage
-                    .make_shortcut_folder(
-                        id,
-                        onto,
-                        if title.is_empty() { "Folder" } else { &title },
-                    )
-                    .map_err(storage_err)?,
-            )
+            data(app.storage.make_shortcut_folder(id, onto, if title.is_empty() { "Folder" } else { &title }).map_err(storage_err)?)
         }
         Command::ShortcutUpdate { id, title, url } => {
-            app.storage
-                .update_shortcut(id, &title, &url)
-                .map_err(storage_err)?;
+            app.storage.update_shortcut(id, &title, &url).map_err(storage_err)?;
             ok()
         }
         Command::ShortcutMove { id, index, into } => {
@@ -250,20 +200,9 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             .map_err(storage_err)?;
             ok()
         }
-        Command::NewtabPrefs {
-            background,
-            clock,
-            shield_stats,
-            shortcuts,
-            now_playing,
-            recent,
-            notes,
-            tile_size,
-            name,
-        } => {
+        Command::NewtabPrefs { background, clock, shield_stats, shortcuts, now_playing, recent, notes, tile_size, name } => {
             const BACKGROUNDS: &[&str] = &[
-                "wave", "accent", "dawn", "dusk", "aurora", "sea", "forest", "sakura", "ember",
-                "nebula", "glacier", "graphite", "none", "image",
+                "wave", "accent", "dawn", "dusk", "aurora", "sea", "forest", "sakura", "ember", "nebula", "glacier", "graphite", "none", "image",
             ];
             let a = &mut app.settings.appearance;
             if BACKGROUNDS.contains(&background.as_str()) {
@@ -336,18 +275,10 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             }
         }
         Command::PermissionsGet => data(app.storage.all_permissions().map_err(storage_err)?),
-        Command::PermissionSet {
-            origin,
-            kind,
-            state,
-        } => {
+        Command::PermissionSet { origin, kind, state } => {
             match state.as_str() {
-                "allow" => app
-                    .storage
-                    .set_permission(&origin, &kind, PermissionState::Allow),
-                "block" => app
-                    .storage
-                    .set_permission(&origin, &kind, PermissionState::Block),
+                "allow" => app.storage.set_permission(&origin, &kind, PermissionState::Allow),
+                "block" => app.storage.set_permission(&origin, &kind, PermissionState::Block),
                 _ => app.storage.reset_permission(&origin, &kind),
             }
             .map_err(storage_err)?;
@@ -356,11 +287,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
 
         Command::SiteGet { host } => {
             let host = crate::shield::normalize_host(&host);
-            if host.is_empty()
-                || !host
-                    .chars()
-                    .all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c))
-            {
+            if host.is_empty() || !host.chars().all(|c| c.is_ascii_alphanumeric() || ".-:".contains(c)) {
                 return Err("Not a site address".into());
             }
             let perms: Vec<Value> = app
@@ -368,20 +295,12 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                 .all_permissions()
                 .unwrap_or_default()
                 .into_iter()
-                .filter(|p| {
-                    rhrome_storage::url_host(&p.origin)
-                        .is_some_and(|h| h.eq_ignore_ascii_case(&host))
-                })
+                .filter(|p| rhrome_storage::url_host(&p.origin).is_some_and(|h| h.eq_ignore_ascii_case(&host)))
                 .map(|p| json!({ "origin": p.origin, "kind": p.kind, "state": p.state }))
                 .collect();
             let visits = app.storage.host_visits().unwrap_or_default();
             let (last, count) = visits.get(&host).copied().unwrap_or((0, 0));
-            let shield_on = !app
-                .settings
-                .privacy
-                .allowlist
-                .iter()
-                .any(|h| crate::shield::normalize_host(h) == host);
+            let shield_on = !app.settings.privacy.allowlist.iter().any(|h| crate::shield::normalize_host(h) == host);
             data(json!({
                 "host": host,
                 "permissions": perms,
@@ -425,9 +344,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
         }
         Command::SiteCookiesFor { host } => {
             let host = crate::shield::normalize_host(&host);
-            let Some(view) = any_normal_view(app) else {
-                return data(json!({ "cookies": [] }));
-            };
+            let Some(view) = any_normal_view(app) else { return data(json!({ "cookies": [] })) };
             let rid = current_rid();
             view.cookies_for(&format!("https://{host}/"), move |list| {
                 let cookies: Vec<Value> = list
@@ -442,10 +359,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
         }
         Command::SiteShield { host, enabled } => {
             let host = crate::shield::normalize_host(&host);
-            app.settings
-                .privacy
-                .allowlist
-                .retain(|h| crate::shield::normalize_host(h) != host);
+            app.settings.privacy.allowlist.retain(|h| crate::shield::normalize_host(h) != host);
             if !enabled {
                 app.settings.privacy.allowlist.push(host);
             }
@@ -466,14 +380,8 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
         }
         Command::SiteForget { host } => {
             let host = crate::shield::normalize_host(&host);
-            let Some(view) = any_normal_view(app) else {
-                return data(json!({ "deleted": 0 }));
-            };
-            for origin in [
-                format!("https://{host}"),
-                format!("https://www.{host}"),
-                format!("http://{host}"),
-            ] {
+            let Some(view) = any_normal_view(app) else { return data(json!({ "deleted": 0 })) };
+            for origin in [format!("https://{host}"), format!("https://www.{host}"), format!("http://{host}")] {
                 view.clear_origin_storage(&origin);
             }
             let rid = current_rid();
@@ -490,10 +398,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             Ok(None)
         }
         Command::SiteCookies | Command::SiteDataClear => {
-            let view = app
-                .window(window)
-                .and_then(|w| w.active_view())
-                .ok_or("no page")?;
+            let view = app.window(window).and_then(|w| w.active_view()).ok_or("no page")?;
             let url = app.current_url(window).unwrap_or_default();
             if !url.starts_with("http://") && !url.starts_with("https://") {
                 return data(json!({ "cookies": [], "deleted": 0 }));
@@ -527,13 +432,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
         // ── Shield ───────────────────────────────────────────────
         Command::FiltersUpdate { force } => {
             app.filters_updating = true;
-            crate::shield::rebuild(
-                &app.paths,
-                &app.settings.privacy,
-                app.worker.clone(),
-                true,
-                force,
-            );
+            crate::shield::rebuild(&app.paths, &app.settings.privacy, app.worker.clone(), true, force);
             ok()
         }
         Command::FilterListAdd { name, url } => {
@@ -541,53 +440,28 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                 return Err("Filter lists must use an https:// address".into());
             }
             let id = format!("custom-{:x}", rhrome_storage::now_ms());
-            app.settings
-                .privacy
-                .filter_lists
-                .push(FilterListSubscription {
-                    id,
-                    name: if name.trim().is_empty() {
-                        url.clone()
-                    } else {
-                        name
-                    },
-                    url,
-                    enabled: true,
-                    builtin: false,
-                });
+            app.settings.privacy.filter_lists.push(FilterListSubscription {
+                id,
+                name: if name.trim().is_empty() { url.clone() } else { name },
+                url,
+                enabled: true,
+                builtin: false,
+            });
             app.persist_settings();
             app.filters_updating = true;
-            crate::shield::rebuild(
-                &app.paths,
-                &app.settings.privacy,
-                app.worker.clone(),
-                true,
-                false,
-            );
+            crate::shield::rebuild(&app.paths, &app.settings.privacy, app.worker.clone(), true, false);
             Ok(Some(app.settings_payload()))
         }
         Command::FilterListRemove { id } => {
-            app.settings
-                .privacy
-                .filter_lists
-                .retain(|l| l.builtin || l.id != id);
+            app.settings.privacy.filter_lists.retain(|l| l.builtin || l.id != id);
             rhrome_privacy::FilterStore::open(&app.paths.filters()).remove_list(&id);
             app.persist_settings();
-            crate::shield::rebuild(
-                &app.paths,
-                &app.settings.privacy,
-                app.worker.clone(),
-                false,
-                false,
-            );
+            crate::shield::rebuild(&app.paths, &app.settings.privacy, app.worker.clone(), false, false);
             Ok(Some(app.settings_payload()))
         }
         Command::ShieldStats => {
             let (stats, rules) = hot::with(|h| {
-                (
-                    h.stats.clone(),
-                    h.blocker.as_ref().map(|b| b.rule_count()).unwrap_or(0),
-                )
+                (h.stats.clone(), h.blocker.as_ref().map(|b| b.rule_count()).unwrap_or(0))
             })
             .unwrap_or_default();
             let days = stats.last_days(30);
@@ -633,20 +507,14 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
         }
         Command::HttpForget { host } => {
             let site = crate::https::site(&host);
-            app.settings
-                .privacy
-                .http_allowed
-                .retain(|h| crate::https::site(h) != site);
+            app.settings.privacy.http_allowed.retain(|h| crate::https::site(h) != site);
             hot::with(|h| h.http_allowed.remove(&site));
             app.persist_settings();
             ok()
         }
         Command::BlockedProceed { url } => {
             if let Some(host) = rhrome_core::omnibox::host_of(&url) {
-                hot::with(|h| {
-                    h.document_exceptions
-                        .insert(host.trim_start_matches("www.").to_ascii_lowercase())
-                });
+                hot::with(|h| h.document_exceptions.insert(host.trim_start_matches("www.").to_ascii_lowercase()));
             }
             if url.starts_with("http://") || url.starts_with("https://") {
                 if let Some(Role::Tab { window, .. }) = hot::role(key) {
@@ -705,16 +573,10 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             }
             ok()
         }
-        Command::DefaultBrowserStatus => data(
-            json!({ "default": crate::win::is_default_browser(), "registered": crate::win::is_registered_browser() }),
-        ),
+        Command::DefaultBrowserStatus => data(json!({ "default": crate::win::is_default_browser(), "registered": crate::win::is_registered_browser() })),
         Command::MakeDefaultBrowser => {
             // Windows 10/11 only let the user choose, in Settings → Default apps.
-            let target = if crate::win::is_registered_browser() {
-                "ms-settings:defaultapps?registeredAppUser=Rhrome"
-            } else {
-                "ms-settings:defaultapps"
-            };
+            let target = if crate::win::is_registered_browser() { "ms-settings:defaultapps?registeredAppUser=Rhrome" } else { "ms-settings:defaultapps" };
             crate::win::shell_open(target);
             ok()
         }
@@ -728,27 +590,11 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                 .collect();
             data(list)
         }
-        Command::ImportRun {
-            id,
-            bookmarks,
-            history,
-            engines,
-            to_bar,
-            bar_name,
-        } => {
-            let src = rhrome_storage::import::detect()
-                .into_iter()
-                .find(|s| s.id == id)
-                .ok_or("That browser profile is no longer there")?;
+        Command::ImportRun { id, bookmarks, history, engines, to_bar, bar_name } => {
+            let src = rhrome_storage::import::detect().into_iter().find(|s| s.id == id).ok_or("That browser profile is no longer there")?;
             tracing::info!(browser = %src.browser, bookmarks, history, engines, "importing");
             let d = rhrome_storage::import::read(&src);
-            let added_bm = if bookmarks {
-                app.storage
-                    .import_bookmarks(&src.browser, &d, to_bar, &bar_name)
-                    .map_err(storage_err)?
-            } else {
-                0
-            };
+            let added_bm = if bookmarks { app.storage.import_bookmarks(&src.browser, &d, to_bar, &bar_name).map_err(storage_err)? } else { 0 };
             if bookmarks {
                 // Their site icons too, so the bar looks like it did in the other browser.
                 let icons = rhrome_storage::import::read_favicons(&src, &d);
@@ -757,46 +603,21 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                     Err(e) => tracing::warn!(error = %e, "could not import bookmark icons"),
                 }
             }
-            let added_h = if history {
-                app.storage
-                    .import_history(&d.history)
-                    .map_err(storage_err)?
-            } else {
-                0
-            };
+            let added_h = if history { app.storage.import_history(&d.history).map_err(storage_err)? } else { 0 };
             let mut added_e = 0;
             if engines {
                 let existing = app.settings.search.all_engines();
                 for (name, keyword, template) in &d.engines {
                     let template = template.trim();
-                    if existing
-                        .iter()
-                        .any(|e| e.template == template || e.name.eq_ignore_ascii_case(name))
-                        || app
-                            .settings
-                            .search
-                            .custom_engines
-                            .iter()
-                            .any(|e| e.template == template)
+                    if existing.iter().any(|e| e.template == template || e.name.eq_ignore_ascii_case(name))
+                        || app.settings.search.custom_engines.iter().any(|e| e.template == template)
                     {
                         continue;
                     }
                     // Rhrome keywords start with '@' and are short; long ones ("example.com") are dropped.
                     let kw = keyword.trim_start_matches('@');
-                    let keyword = if !kw.is_empty()
-                        && kw.len() <= 8
-                        && kw.chars().all(|c| c.is_alphanumeric())
-                    {
-                        format!("@{kw}")
-                    } else {
-                        String::new()
-                    };
-                    let engine = rhrome_settings::SearchEngine {
-                        id: format!("imported-{:x}-{added_e}", rhrome_storage::now_ms()),
-                        name: name.clone(),
-                        template: template.to_owned(),
-                        keyword,
-                    };
+                    let keyword = if !kw.is_empty() && kw.len() <= 8 && kw.chars().all(|c| c.is_alphanumeric()) { format!("@{kw}") } else { String::new() };
+                    let engine = rhrome_settings::SearchEngine { id: format!("imported-{:x}-{added_e}", rhrome_storage::now_ms()), name: name.clone(), template: template.to_owned(), keyword };
                     if engine.is_valid() {
                         app.settings.search.custom_engines.push(engine);
                         added_e += 1;
@@ -821,11 +642,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                 .take(24)
                 .map(|s| {
                     if s.is_folder {
-                        let items: Vec<Value> = all
-                            .iter()
-                            .filter(|x| x.folder == Some(s.id))
-                            .map(tile)
-                            .collect();
+                        let items: Vec<Value> = all.iter().filter(|x| x.folder == Some(s.id)).map(tile).collect();
                         json!({ "id": s.id, "title": s.title, "folder": true, "items": items })
                     } else {
                         tile(s)
@@ -839,9 +656,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                 .into_iter()
                 .map(|e| json!({ "id": e.id, "name": e.name, "template": e.template }))
                 .collect();
-            let (session, lifetime) =
-                hot::with(|h| (h.stats.session_blocked, h.stats.lifetime_blocked))
-                    .unwrap_or_default();
+            let (session, lifetime) = hot::with(|h| (h.stats.session_blocked, h.stats.lifetime_blocked)).unwrap_or_default();
             data(json!({
                 "top": top,
                 "private": private,
@@ -885,9 +700,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
 
         // ── Userscripts ──────────────────────────────────────────
         Command::ScriptsGet => {
-            let scripts =
-                hot::with(|h| serde_json::to_value(h.scripts.scripts()).unwrap_or_default())
-                    .unwrap_or_default();
+            let scripts = hot::with(|h| serde_json::to_value(h.scripts.scripts()).unwrap_or_default()).unwrap_or_default();
             data(scripts)
         }
         Command::ScriptPending => {
@@ -899,9 +712,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                 .iter()
                 .enumerate()
                 .map(|(i, p)| {
-                    let installed =
-                        hot::with(|h| h.scripts.installed_version(&p.meta).map(str::to_owned))
-                            .flatten();
+                    let installed = hot::with(|h| h.scripts.installed_version(&p.meta).map(str::to_owned)).flatten();
                     json!({
                         "index": i,
                         "url": p.url,
@@ -912,11 +723,8 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                     })
                 })
                 .collect();
-            let failures: Vec<Value> = app
-                .pending_failures
-                .iter()
-                .map(|(u, e)| json!({ "url": u, "error": e }))
-                .collect();
+            let failures: Vec<Value> =
+                app.pending_failures.iter().map(|(u, e)| json!({ "url": u, "error": e })).collect();
             data(json!({ "items": items, "failures": failures }))
         }
         Command::ScriptInstallConfirm { indices } => {
@@ -927,8 +735,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                 if indices.as_ref().is_some_and(|ix| !ix.contains(&i)) {
                     continue;
                 }
-                let r = hot::with(|h| h.scripts.install(&p.source, &p.requires, &p.url))
-                    .ok_or("unavailable")?;
+                let r = hot::with(|h| h.scripts.install(&p.source, &p.requires, &p.url)).ok_or("unavailable")?;
                 match r {
                     Ok(_) => {
                         tracing::info!(name = p.meta.name, "userscript installed");
@@ -945,11 +752,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             ok()
         }
         Command::ScriptInstallUrls { urls } => {
-            let urls: Vec<String> = urls
-                .into_iter()
-                .map(|u| u.trim().to_owned())
-                .filter(|u| !u.is_empty())
-                .collect();
+            let urls: Vec<String> = urls.into_iter().map(|u| u.trim().to_owned()).filter(|u| !u.is_empty()).collect();
             if urls.is_empty() {
                 return Err("Paste at least one link".into());
             }
@@ -960,12 +763,7 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             let owner = app.window(window).map(|w| w.hwnd).unwrap_or_default();
             let sender = app.worker.clone();
             queue::outside(move || {
-                let files = crate::dialogs::pick_files(
-                    owner,
-                    "Install userscripts",
-                    "Userscripts",
-                    "*.user.js;*.js",
-                );
+                let files = crate::dialogs::pick_files(owner, "Install userscripts", "Userscripts", "*.user.js;*.js");
                 if !files.is_empty() {
                     crate::scripts::read_files_for_install(Some(key), files, sender);
                 }
@@ -984,19 +782,13 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             data(json!({ "id": id }))
         }
         Command::ScriptToggle { id, enabled } => {
-            hot::with(|h| h.scripts.set_enabled(&id, enabled))
-                .ok_or("unavailable")?
-                .map_err(|e| e.to_string())?;
+            hot::with(|h| h.scripts.set_enabled(&id, enabled)).ok_or("unavailable")?.map_err(|e| e.to_string())?;
             ok()
         }
         Command::ScriptSites { id, only, never } => {
             let rules = rhrome_userscripts::SiteRules { only, never };
-            hot::with(|h| h.scripts.set_sites(&id, rules))
-                .ok_or("unavailable")?
-                .map_err(|e| e.to_string())?;
-            let sites = hot::with(|h| h.scripts.get(&id).map(|s| s.sites.clone()))
-                .flatten()
-                .unwrap_or_default();
+            hot::with(|h| h.scripts.set_sites(&id, rules)).ok_or("unavailable")?.map_err(|e| e.to_string())?;
+            let sites = hot::with(|h| h.scripts.get(&id).map(|s| s.sites.clone())).flatten().unwrap_or_default();
             data(json!({ "sites": sites }))
         }
         Command::ShortcutCapture { on } => {
@@ -1010,15 +802,11 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             ok()
         }
         Command::ScriptRemove { id } => {
-            hot::with(|h| h.scripts.remove(&id))
-                .ok_or("unavailable")?
-                .map_err(|e| e.to_string())?;
+            hot::with(|h| h.scripts.remove(&id)).ok_or("unavailable")?.map_err(|e| e.to_string())?;
             ok()
         }
         Command::ScriptSource { id } => {
-            let src = hot::with(|h| h.scripts.get(&id).map(|s| s.source.clone()))
-                .flatten()
-                .ok_or("unknown script")?;
+            let src = hot::with(|h| h.scripts.get(&id).map(|s| s.source.clone())).flatten().ok_or("unknown script")?;
             data(json!({ "source": src }))
         }
 
@@ -1031,17 +819,11 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
         | Command::PasswordsImport
         | Command::PasswordsExport
         | Command::PasswordFill { .. }
-        | Command::PasswordPromptResponse { .. }) => {
-            crate::passwords::handle(app, window, key, current_rid(), cmd)
-        }
+        | Command::PasswordPromptResponse { .. }) => crate::passwords::handle(app, window, key, current_rid(), cmd),
         Command::ExtensionsGet => crate::extensions::list(app, key, current_rid()),
         Command::ExtensionInstall => crate::extensions::install(app, window, key, current_rid()),
-        Command::ExtensionInstallFromStore { url } => {
-            crate::extensions::install_from_store(app, key, current_rid(), &url)
-        }
-        Command::ExtensionToggle { id, enabled } => {
-            crate::extensions::toggle(app, key, current_rid(), id, enabled)
-        }
+        Command::ExtensionInstallFromStore { url } => crate::extensions::install_from_store(app, key, current_rid(), &url),
+        Command::ExtensionToggle { id, enabled } => crate::extensions::toggle(app, key, current_rid(), id, enabled),
         Command::ExtensionRemove { id } => crate::extensions::remove(app, key, current_rid(), id),
         Command::ExtensionOpen { id } => crate::extensions::open(app, window, id),
 
@@ -1061,9 +843,7 @@ fn mark_all_dirty(app: &mut App) {
 
 pub fn download_action(app: &mut App, window: WindowId, id: u64, action: DownloadAction) {
     let id = DownloadId(id);
-    let Some(item) = app.downloads.get(id) else {
-        return;
-    };
+    let Some(item) = app.downloads.get(id) else { return };
     let path = item.path.clone();
     let url = item.url.clone();
     let op = item.op.clone();
@@ -1132,16 +912,11 @@ thread_local! {
 /// site storage).
 /// Files the web engine shows well itself open in a Rhrome tab (as a `file:` address).
 const VIEWABLE: &[&str] = &[
-    "pdf", "png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "svg", "ico", "mp4", "webm", "m4v",
-    "mov", "mp3", "m4a", "aac", "ogg", "oga", "opus", "flac", "wav", "txt", "log", "md", "json",
-    "csv", "xml",
+    "pdf", "png", "jpg", "jpeg", "gif", "webp", "avif", "bmp", "svg", "ico", "mp4", "webm", "m4v", "mov", "mp3", "m4a", "aac", "ogg", "oga", "opus", "flac", "wav", "txt", "log", "md", "json", "csv", "xml",
 ];
 
 pub fn viewable_file_url(path: &str) -> Option<String> {
-    let ext = std::path::Path::new(path)
-        .extension()?
-        .to_string_lossy()
-        .to_ascii_lowercase();
+    let ext = std::path::Path::new(path).extension()?.to_string_lossy().to_ascii_lowercase();
     if !VIEWABLE.contains(&ext.as_str()) {
         return None;
     }
@@ -1149,11 +924,7 @@ pub fn viewable_file_url(path: &str) -> Option<String> {
 }
 
 pub fn any_normal_view(app: &App) -> Option<rhrome_engine::View> {
-    app.windows
-        .iter()
-        .filter(|w| !w.private)
-        .flat_map(|w| w.tabs.values())
-        .find_map(|t| t.view.clone())
+    app.windows.iter().filter(|w| !w.private).flat_map(|w| w.tabs.values()).find_map(|t| t.view.clone())
 }
 
 /// Request id of the message being handled (for commands that reply asynchronously).
@@ -1188,9 +959,5 @@ fn os_version() -> String {
         let len = buf.iter().position(|&c| c == 0).unwrap_or(buf.len());
         String::from_utf16_lossy(&buf[..len])
     };
-    format!(
-        "Windows {} (build {})",
-        read("DisplayVersion"),
-        read("CurrentBuildNumber")
-    )
+    format!("Windows {} (build {})", read("DisplayVersion"), read("CurrentBuildNumber"))
 }

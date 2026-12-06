@@ -16,15 +16,11 @@ use std::cmp::Ordering;
 /// Rhrome release signing key (public half). The private key never enters the repository.
 pub const RELEASE_PUBLIC_KEY: &str = "A4cCdUG42pPZ/ew0F9x1Nc1FZDANcZBitqUjnU0QCq8=";
 
-pub const MANIFEST_URL: &str =
-    "https://github.com/pedrozun/rhrome/releases/latest/download/rhrome-update.json";
-pub const SIGNATURE_URL: &str =
-    "https://github.com/pedrozun/rhrome/releases/latest/download/rhrome-update.json.sig";
+pub const MANIFEST_URL: &str = "https://github.com/pedrozun/rhrome/releases/latest/download/rhrome-update.json";
+pub const SIGNATURE_URL: &str = "https://github.com/pedrozun/rhrome/releases/latest/download/rhrome-update.json.sig";
 /// The beta channel: a pre-release tagged `beta`, replaced with each test build.
-pub const BETA_MANIFEST_URL: &str =
-    "https://github.com/pedrozun/rhrome/releases/download/beta/rhrome-update.json";
-pub const BETA_SIGNATURE_URL: &str =
-    "https://github.com/pedrozun/rhrome/releases/download/beta/rhrome-update.json.sig";
+pub const BETA_MANIFEST_URL: &str = "https://github.com/pedrozun/rhrome/releases/download/beta/rhrome-update.json";
+pub const BETA_SIGNATURE_URL: &str = "https://github.com/pedrozun/rhrome/releases/download/beta/rhrome-update.json.sig";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
@@ -53,32 +49,19 @@ pub enum UpdateError {
 }
 
 fn public_key(b64: &str) -> Result<VerifyingKey, UpdateError> {
-    let bytes = BASE64_STANDARD
-        .decode(b64.trim())
-        .map_err(|_| UpdateError::BadSignature)?;
+    let bytes = BASE64_STANDARD.decode(b64.trim()).map_err(|_| UpdateError::BadSignature)?;
     let arr: [u8; 32] = bytes.try_into().map_err(|_| UpdateError::BadSignature)?;
     VerifyingKey::from_bytes(&arr).map_err(|_| UpdateError::BadSignature)
 }
 
 /// Verifies `signature_b64` over `manifest_bytes` with `key_b64` and parses the manifest.
-pub fn verify_with_key(
-    manifest_bytes: &[u8],
-    signature_b64: &str,
-    key_b64: &str,
-) -> Result<Manifest, UpdateError> {
+pub fn verify_with_key(manifest_bytes: &[u8], signature_b64: &str, key_b64: &str) -> Result<Manifest, UpdateError> {
     let key = public_key(key_b64)?;
-    let sig_bytes = BASE64_STANDARD
-        .decode(signature_b64.trim())
-        .map_err(|_| UpdateError::BadSignature)?;
+    let sig_bytes = BASE64_STANDARD.decode(signature_b64.trim()).map_err(|_| UpdateError::BadSignature)?;
     let sig = Signature::from_slice(&sig_bytes).map_err(|_| UpdateError::BadSignature)?;
-    key.verify(manifest_bytes, &sig)
-        .map_err(|_| UpdateError::BadSignature)?;
-    let m: Manifest = serde_json::from_slice(manifest_bytes)
-        .map_err(|e| UpdateError::BadManifest(e.to_string()))?;
-    if !m
-        .url
-        .starts_with("https://github.com/pedrozun/rhrome/releases/download/")
-    {
+    key.verify(manifest_bytes, &sig).map_err(|_| UpdateError::BadSignature)?;
+    let m: Manifest = serde_json::from_slice(manifest_bytes).map_err(|e| UpdateError::BadManifest(e.to_string()))?;
+    if !m.url.starts_with("https://github.com/pedrozun/rhrome/releases/download/") {
         return Err(UpdateError::UntrustedUrl);
     }
     if m.sha256.len() != 64 || !m.sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -93,16 +76,11 @@ pub fn verify(manifest_bytes: &[u8], signature_b64: &str) -> Result<Manifest, Up
 }
 
 pub fn sha256_hex(bytes: &[u8]) -> String {
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    Sha256::digest(bytes).iter().map(|b| format!("{b:02x}")).collect()
 }
 
 pub fn check_installer(bytes: &[u8], manifest: &Manifest) -> Result<(), UpdateError> {
-    if bytes.len() as u64 != manifest.size
-        || !sha256_hex(bytes).eq_ignore_ascii_case(&manifest.sha256)
-    {
+    if bytes.len() as u64 != manifest.size || !sha256_hex(bytes).eq_ignore_ascii_case(&manifest.sha256) {
         return Err(UpdateError::ChecksumMismatch);
     }
     Ok(())
@@ -172,9 +150,7 @@ mod tests {
     fn manifest() -> Vec<u8> {
         serde_json::to_vec(&Manifest {
             version: "0.2.0".into(),
-            url:
-                "https://github.com/pedrozun/rhrome/releases/download/v0.2.0/RhromeSetup-0.2.0.exe"
-                    .into(),
+            url: "https://github.com/pedrozun/rhrome/releases/download/v0.2.0/RhromeSetup-0.2.0.exe".into(),
             sha256: sha256_hex(b"installer"),
             size: 9,
             notes: String::new(),
@@ -191,10 +167,7 @@ mod tests {
         let parsed = verify_with_key(&m, &sig, &pk).unwrap();
         assert_eq!(parsed.version, "0.2.0");
         assert!(check_installer(b"installer", &parsed).is_ok());
-        assert_eq!(
-            check_installer(b"installeR", &parsed),
-            Err(UpdateError::ChecksumMismatch)
-        );
+        assert_eq!(check_installer(b"installeR", &parsed), Err(UpdateError::ChecksumMismatch));
     }
 
     #[test]
@@ -204,20 +177,11 @@ mod tests {
         let sig = BASE64_STANDARD.encode(sk.sign(&m).to_bytes());
         let mut tampered = m.clone();
         tampered[10] ^= 1;
-        assert_eq!(
-            verify_with_key(&tampered, &sig, &pk),
-            Err(UpdateError::BadSignature)
-        );
+        assert_eq!(verify_with_key(&tampered, &sig, &pk), Err(UpdateError::BadSignature));
         let other = SigningKey::from_bytes(&[9u8; 32]);
         let other_sig = BASE64_STANDARD.encode(other.sign(&m).to_bytes());
-        assert_eq!(
-            verify_with_key(&m, &other_sig, &pk),
-            Err(UpdateError::BadSignature)
-        );
-        assert_eq!(
-            verify_with_key(&m, "garbage", &pk),
-            Err(UpdateError::BadSignature)
-        );
+        assert_eq!(verify_with_key(&m, &other_sig, &pk), Err(UpdateError::BadSignature));
+        assert_eq!(verify_with_key(&m, "garbage", &pk), Err(UpdateError::BadSignature));
     }
 
     #[test]
@@ -227,10 +191,7 @@ mod tests {
         m.url = "https://evil.example/RhromeSetup.exe".into();
         let bytes = serde_json::to_vec(&m).unwrap();
         let sig = BASE64_STANDARD.encode(sk.sign(&bytes).to_bytes());
-        assert_eq!(
-            verify_with_key(&bytes, &sig, &pk),
-            Err(UpdateError::UntrustedUrl)
-        );
+        assert_eq!(verify_with_key(&bytes, &sig, &pk), Err(UpdateError::UntrustedUrl));
     }
 
     #[test]

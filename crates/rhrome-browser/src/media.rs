@@ -39,14 +39,9 @@ setTimeout(report,180);},enumerable:false,configurable:false});
 })();"#;
 
 pub fn script(token: &str, volume: Option<u32>) -> String {
-    let vol = volume.map_or("-1".to_owned(), |v| {
-        format!("{}", f64::from(v.min(100)) / 100.0)
-    });
+    let vol = volume.map_or("-1".to_owned(), |v| format!("{}", f64::from(v.min(100)) / 100.0));
     MEDIA_SCRIPT
-        .replace(
-            "__TOKEN__",
-            &serde_json::to_string(token).unwrap_or_default(),
-        )
+        .replace("__TOKEN__", &serde_json::to_string(token).unwrap_or_default())
         .replace("__VOL__", &vol)
 }
 
@@ -86,11 +81,7 @@ impl MediaHub {
     /// Tabs with media for a window kind (private windows only see private tabs), playing
     /// first, then most recently changed.
     pub fn list(&self, private: bool) -> Vec<&MediaInfo> {
-        let mut v: Vec<&MediaInfo> = self
-            .items
-            .values()
-            .filter(|m| m.private == private)
-            .collect();
+        let mut v: Vec<&MediaInfo> = self.items.values().filter(|m| m.private == private).collect();
         v.sort_by(|a, b| b.playing.cmp(&a.playing).then(b.stamp.cmp(&a.stamp)));
         v
     }
@@ -117,9 +108,7 @@ fn clip(v: &Value, key: &str, max: usize) -> String {
 
 /// `{"rhrome_media": …}` from a page: verify the token, then update the hub.
 pub fn on_report(app: &mut App, key: ViewKey, value: &Value) {
-    let Some(raw) = value.get("rhrome_media") else {
-        return;
-    };
+    let Some(raw) = value.get("rhrome_media") else { return };
     let token = raw["token"].as_str().unwrap_or_default();
     let (valid, top, private) = hot::with(|h| {
         (
@@ -132,23 +121,10 @@ pub fn on_report(app: &mut App, key: ViewKey, value: &Value) {
     if !valid {
         return;
     }
-    let Some(Role::Tab { window, tab }) = hot::role(key) else {
-        return;
-    };
-    let page_title = app
-        .window(window)
-        .and_then(|w| w.strip.get(tab))
-        .map(|t| t.title.clone())
-        .unwrap_or_default();
+    let Some(Role::Tab { window, tab }) = hot::role(key) else { return };
+    let page_title = app.window(window).and_then(|w| w.strip.get(tab)).map(|t| t.title.clone()).unwrap_or_default();
     let artwork = clip(raw, "artwork", 2048);
-    let artwork = if artwork.starts_with("https://")
-        || artwork.starts_with("http://")
-        || artwork.starts_with("data:image/")
-    {
-        artwork
-    } else {
-        String::new()
-    };
+    let artwork = if artwork.starts_with("https://") || artwork.starts_with("http://") || artwork.starts_with("data:image/") { artwork } else { String::new() };
     let playing = raw["playing"].as_bool().unwrap_or(false);
     let was_playing = app.media.items.get(&key).is_some_and(|m| m.playing);
     app.media.next_stamp += 1;
@@ -166,10 +142,7 @@ pub fn on_report(app: &mut App, key: ViewKey, value: &Value) {
         muted: raw["muted"].as_bool().unwrap_or(false),
         position: raw["position"].as_u64().unwrap_or(0),
         duration: raw["duration"].as_u64().unwrap_or(0),
-        site: rhrome_core::omnibox::host_of(&top)
-            .unwrap_or_default()
-            .trim_start_matches("www.")
-            .to_owned(),
+        site: rhrome_core::omnibox::host_of(&top).unwrap_or_default().trim_start_matches("www.").to_owned(),
         page_title,
         private,
         stamp: app.media.next_stamp,
@@ -194,26 +167,18 @@ pub fn on_report(app: &mut App, key: ViewKey, value: &Value) {
 
 /// Runs a control command in a tab's page: toggle, play, pause, next, prev, volume.
 pub fn control(key: ViewKey, cmd: &str, value: Option<f64>) {
-    let Some(token) = hot::with(|h| h.media_tokens.get(&key).cloned()).flatten() else {
-        return;
-    };
+    let Some(token) = hot::with(|h| h.media_tokens.get(&key).cloned()).flatten() else { return };
     let Some(view) = hot::view(key) else { return };
     let name = serde_json::to_string(&format!("__rhromeMedia_{token}")).unwrap_or_default();
     let cmd = serde_json::to_string(cmd).unwrap_or_default();
     let v = value.map_or("null".to_owned(), |v| format!("{v}"));
-    view.execute_script(&format!(
-        "(()=>{{const f=window[{name}];if(typeof f==='function')f({cmd},{v});}})();"
-    ));
+    view.execute_script(&format!("(()=>{{const f=window[{name}];if(typeof f==='function')f({cmd},{v});}})();"));
 }
 
 impl App {
     /// Finds the view key of a tab (for media commands that name a tab id).
     pub fn media_key_for_tab(&self, tab: u64) -> Option<ViewKey> {
-        self.media
-            .items
-            .iter()
-            .find(|(_, m)| m.tab_raw == tab)
-            .map(|(k, _)| *k)
+        self.media.items.iter().find(|(_, m)| m.tab_raw == tab).map(|(k, _)| *k)
     }
 
     /// The tab that the media keys and shortcuts act on: the one playing, or the latest.
@@ -226,13 +191,7 @@ impl App {
     pub fn set_media_volume(&mut self, key: ViewKey, volume: f64) {
         let volume = volume.clamp(0.0, 1.0);
         control(key, "volume", Some(volume));
-        let (top, private) = hot::with(|h| {
-            (
-                h.top_urls.get(&key).cloned().unwrap_or_default(),
-                h.private.contains(&key),
-            )
-        })
-        .unwrap_or_default();
+        let (top, private) = hot::with(|h| (h.top_urls.get(&key).cloned().unwrap_or_default(), h.private.contains(&key))).unwrap_or_default();
         if private {
             return;
         }

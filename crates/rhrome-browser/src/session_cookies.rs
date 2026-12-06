@@ -29,9 +29,7 @@ impl App {
             return;
         }
         let Some(bytes) = saved else { return };
-        let cookies: Option<Vec<CookieData>> = crate::vault::decrypt(&bytes)
-            .ok()
-            .and_then(|json| serde_json::from_str(&json).ok());
+        let cookies: Option<Vec<CookieData>> = crate::vault::decrypt(&bytes).ok().and_then(|json| serde_json::from_str(&json).ok());
         if let Some(c) = cookies.filter(|c| !c.is_empty()) {
             tracing::info!(count = c.len(), "session cookies to restore");
             self.pending_session_cookies = Some(c);
@@ -51,11 +49,7 @@ impl App {
 
     /// Before the last normal window closes: collect the session cookies, then call `then`.
     /// Returns false when nothing needs saving (the caller closes right away).
-    pub fn save_session_cookies_then(
-        &mut self,
-        view: Option<View>,
-        then: impl FnOnce(&mut App) + 'static,
-    ) -> bool {
+    pub fn save_session_cookies_then(&mut self, view: Option<View>, then: impl FnOnce(&mut App) + 'static) -> bool {
         if !restore_enabled(self) || self.saving_session_cookies {
             return false;
         }

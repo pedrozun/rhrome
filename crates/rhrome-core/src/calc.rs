@@ -8,19 +8,12 @@ pub fn evaluate(input: &str) -> Option<String> {
     if text.is_empty() || text.len() > 200 {
         return None;
     }
-    if !text
-        .chars()
-        .all(|c| c.is_ascii_digit() || " .,+-*/x×÷^%()".contains(c))
-    {
+    if !text.chars().all(|c| c.is_ascii_digit() || " .,+-*/x×÷^%()".contains(c)) {
         return None;
     }
     // A lone number (or a date-like "2024-11-15" with no spaces is still maths, but a
     // plain "42" or "-3" is not worth a suggestion).
-    let mut p = Parser {
-        s: text.as_bytes(),
-        i: 0,
-        ops: 0,
-    };
+    let mut p = Parser { s: text.as_bytes(), i: 0, ops: 0 };
     let v = p.expr()?;
     p.skip_ws();
     if p.i != p.s.len() || p.ops == 0 || !v.is_finite() {
@@ -153,11 +146,7 @@ impl Parser<'_> {
         if self.i == start {
             return None;
         }
-        std::str::from_utf8(&self.s[start..self.i])
-            .ok()?
-            .replace(',', ".")
-            .parse()
-            .ok()
+        std::str::from_utf8(&self.s[start..self.i]).ok()?.replace(',', ".").parse().ok()
     }
 }
 
@@ -178,17 +167,7 @@ mod tests {
 
     #[test]
     fn not_maths() {
-        for s in [
-            "42",
-            "-3",
-            "1.2.3.4",
-            "example.com",
-            "rust 2+2",
-            "1/0",
-            "2+",
-            "",
-            "(1+2",
-        ] {
+        for s in ["42", "-3", "1.2.3.4", "example.com", "rust 2+2", "1/0", "2+", "", "(1+2"] {
             assert_eq!(evaluate(s), None, "{s}");
         }
     }
@@ -200,111 +179,20 @@ mod tests {
 const UNITS: &[(&[&str], &str, f64)] = &[
     (&["mm", "мм", "millimeter", "millimeters"], "len", 0.001),
     (&["cm", "см", "centimeter", "centimeters"], "len", 0.01),
-    (
-        &[
-            "m",
-            "м",
-            "meter",
-            "meters",
-            "metre",
-            "metres",
-            "метр",
-            "метров",
-            "метра",
-        ],
-        "len",
-        1.0,
-    ),
-    (
-        &[
-            "km",
-            "км",
-            "kilometer",
-            "kilometers",
-            "километр",
-            "километров",
-            "километра",
-        ],
-        "len",
-        1000.0,
-    ),
-    (
-        &["in", "inch", "inches", "дюйм", "дюймов", "дюйма"],
-        "len",
-        0.0254,
-    ),
-    (
-        &["ft", "foot", "feet", "фут", "футов", "фута"],
-        "len",
-        0.3048,
-    ),
+    (&["m", "м", "meter", "meters", "metre", "metres", "метр", "метров", "метра"], "len", 1.0),
+    (&["km", "км", "kilometer", "kilometers", "километр", "километров", "километра"], "len", 1000.0),
+    (&["in", "inch", "inches", "дюйм", "дюймов", "дюйма"], "len", 0.0254),
+    (&["ft", "foot", "feet", "фут", "футов", "фута"], "len", 0.3048),
     (&["yd", "yard", "yards", "ярд", "ярдов"], "len", 0.9144),
-    (
-        &["mi", "mile", "miles", "миля", "миль", "мили", "милях"],
-        "len",
-        1609.344,
-    ),
-    (
-        &["g", "г", "gram", "grams", "грамм", "граммов"],
-        "mass",
-        0.001,
-    ),
-    (
-        &[
-            "kg",
-            "кг",
-            "kilogram",
-            "kilograms",
-            "килограмм",
-            "килограммов",
-        ],
-        "mass",
-        1.0,
-    ),
-    (
-        &[
-            "lb",
-            "lbs",
-            "pound",
-            "pounds",
-            "фунт",
-            "фунтов",
-            "фунта",
-            "фунтах",
-        ],
-        "mass",
-        0.453_592_37,
-    ),
-    (
-        &["oz", "ounce", "ounces", "унция", "унций"],
-        "mass",
-        0.028_349_523_125,
-    ),
-    (
-        &["t", "т", "tonne", "tonnes", "тонна", "тонн"],
-        "mass",
-        1000.0,
-    ),
+    (&["mi", "mile", "miles", "миля", "миль", "мили", "милях"], "len", 1609.344),
+    (&["g", "г", "gram", "grams", "грамм", "граммов"], "mass", 0.001),
+    (&["kg", "кг", "kilogram", "kilograms", "килограмм", "килограммов"], "mass", 1.0),
+    (&["lb", "lbs", "pound", "pounds", "фунт", "фунтов", "фунта", "фунтах"], "mass", 0.453_592_37),
+    (&["oz", "ounce", "ounces", "унция", "унций"], "mass", 0.028_349_523_125),
+    (&["t", "т", "tonne", "tonnes", "тонна", "тонн"], "mass", 1000.0),
     (&["ml", "мл"], "vol", 0.001),
-    (
-        &[
-            "l",
-            "л",
-            "liter",
-            "liters",
-            "litre",
-            "litres",
-            "литр",
-            "литров",
-        ],
-        "vol",
-        1.0,
-    ),
-    (
-        &["gal", "gallon", "gallons", "галлон", "галлонов"],
-        "vol",
-        3.785_411_784,
-    ),
+    (&["l", "л", "liter", "liters", "litre", "litres", "литр", "литров"], "vol", 1.0),
+    (&["gal", "gallon", "gallons", "галлон", "галлонов"], "vol", 3.785_411_784),
     (&["kmh", "km/h", "kph", "км/ч"], "speed", 1.0 / 3.6),
     (&["mph"], "speed", 0.447_04),
     (&["m/s", "мс", "м/с"], "speed", 1.0),
@@ -316,10 +204,7 @@ const UNITS: &[(&[&str], &str, f64)] = &[
 
 fn unit(name: &str) -> Option<(&'static str, f64, &'static str)> {
     let n = name.trim().trim_end_matches('.').to_lowercase();
-    UNITS
-        .iter()
-        .find(|(a, _, _)| a.contains(&n.as_str()))
-        .map(|(a, k, f)| (*k, *f, a[0]))
+    UNITS.iter().find(|(a, _, _)| a.contains(&n.as_str())).map(|(a, k, f)| (*k, *f, a[0]))
 }
 
 fn temp(name: &str) -> Option<&'static str> {
@@ -334,13 +219,9 @@ fn temp(name: &str) -> Option<&'static str> {
 /// "10 km in mi" → "6.214 mi". Accepts "to", "in", "в", "=", "->".
 pub fn convert(input: &str) -> Option<String> {
     let text = input.trim().to_lowercase().replace(',', ".");
-    let (left, right) = ["->", " to ", " in ", " в ", " = "]
-        .iter()
-        .find_map(|sep| text.split_once(sep))?;
+    let (left, right) = ["->", " to ", " in ", " в ", " = "].iter().find_map(|sep| text.split_once(sep))?;
     let left = left.trim();
-    let split = left
-        .find(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-' || c == ' '))
-        .unwrap_or(left.len());
+    let split = left.find(|c: char| !(c.is_ascii_digit() || c == '.' || c == '-' || c == ' ')).unwrap_or(left.len());
     let value: f64 = left[..split].trim().parse().ok()?;
     let from = left[split..].trim();
     let to = right.trim();
@@ -366,11 +247,7 @@ pub fn convert(input: &str) -> Option<String> {
 }
 
 fn round(v: f64) -> String {
-    let r = if v.abs() >= 100.0 {
-        (v * 100.0).round() / 100.0
-    } else {
-        (v * 10_000.0).round() / 10_000.0
-    };
+    let r = if v.abs() >= 100.0 { (v * 100.0).round() / 100.0 } else { (v * 10_000.0).round() / 10_000.0 };
     format_number(r)
 }
 

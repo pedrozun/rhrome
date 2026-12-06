@@ -52,9 +52,7 @@ document.addEventListener('enterpictureinpicture',e=>controls(e.target),true);
 
 /// Unpredictable token for the userscript message channel (SipHash with OS-random keys).
 pub fn random_token() -> String {
-    let a = std::collections::hash_map::RandomState::new()
-        .build_hasher()
-        .finish();
+    let a = std::collections::hash_map::RandomState::new().build_hasher().finish();
     let mut h = std::collections::hash_map::RandomState::new().build_hasher();
     h.write_u64(a);
     h.write_u128(
@@ -102,16 +100,13 @@ pub fn document_script(h: &mut Hot, key: ViewKey, uri: &str) -> Option<String> {
             }
             if !cosmetic.procedural.is_empty() {
                 let list = format!("[{}]", cosmetic.procedural.join(","));
-                parts.push(
-                    PROCEDURAL_SCRIPT.replace("__RHROME_FILTERS__", &list.replace("</", "<\\/")),
-                );
+                parts.push(PROCEDURAL_SCRIPT.replace("__RHROME_FILTERS__", &list.replace("</", "<\\/")));
             }
             if cosmetic.generichide {
                 h.cosmetic_pages.remove(&key);
             } else {
                 let token = random_token();
-                h.cosmetic_pages
-                    .insert(key, (token.clone(), cosmetic.exceptions));
+                h.cosmetic_pages.insert(key, (token.clone(), cosmetic.exceptions));
                 parts.push(GENERIC_SCRIPT.replace("__RHROME_TOKEN__", &token));
             }
         } else {
@@ -132,15 +127,8 @@ pub fn document_script(h: &mut Hot, key: ViewKey, uri: &str) -> Option<String> {
 
     // Media hub: report what plays, accept play/pause/next/volume from the browser.
     if h.media_hub {
-        let token = h
-            .media_tokens
-            .entry(key)
-            .or_insert_with(random_token)
-            .clone();
-        parts.push(crate::media::script(
-            &token,
-            h.site_volumes.get(&origin).copied(),
-        ));
+        let token = h.media_tokens.entry(key).or_insert_with(random_token).clone();
+        parts.push(crate::media::script(&token, h.site_volumes.get(&origin).copied()));
     } else {
         h.media_tokens.remove(&key);
     }
@@ -186,15 +174,12 @@ pub enum GmAction {
 
 /// Validates and applies a `{"rhrome_gm": …}` message from web content.
 pub fn handle_gm_message(h: &mut Hot, key: ViewKey, json: &serde_json::Value) -> GmAction {
-    let Some(raw) = json.get("rhrome_gm") else {
-        return GmAction::None;
-    };
-    let Ok(msg) = serde_json::from_value::<GmMessage>(raw.clone()) else {
-        return GmAction::None;
-    };
-    let authorised = h.gm_tokens.get(&key).is_some_and(|(token, ids)| {
-        token == msg.token() && ids.iter().any(|i| i == msg.script_id())
-    });
+    let Some(raw) = json.get("rhrome_gm") else { return GmAction::None };
+    let Ok(msg) = serde_json::from_value::<GmMessage>(raw.clone()) else { return GmAction::None };
+    let authorised = h
+        .gm_tokens
+        .get(&key)
+        .is_some_and(|(token, ids)| token == msg.token() && ids.iter().any(|i| i == msg.script_id()));
     if !authorised {
         tracing::warn!(key, "rejected userscript message with invalid token");
         return GmAction::None;
@@ -211,9 +196,7 @@ pub fn handle_gm_message(h: &mut Hot, key: ViewKey, json: &serde_json::Value) ->
             let _ = h.scripts.set_value(&sid, &k, None);
             GmAction::None
         }
-        GmMessage::OpenInTab {
-            url, background, ..
-        } => {
+        GmMessage::OpenInTab { url, background, .. } => {
             if url.starts_with("https://") || url.starts_with("http://") {
                 GmAction::OpenTab { url, background }
             } else {
@@ -270,15 +253,8 @@ pub fn fetch_for_install(key: Option<ViewKey>, urls: Vec<String>, sender: Worker
             match fetch_script_text(url.trim()) {
                 Ok((resolved, text)) => {
                     for source in rhrome_userscripts::split_scripts(&text) {
-                        match ScriptMeta::parse(&source)
-                            .map_err(|e| e.to_string())
-                            .and_then(|m| fetch_requires(&m))
-                        {
-                            Ok(requires) => items.push(Fetched {
-                                url: resolved.clone(),
-                                source,
-                                requires,
-                            }),
+                        match ScriptMeta::parse(&source).map_err(|e| e.to_string()).and_then(|m| fetch_requires(&m)) {
+                            Ok(requires) => items.push(Fetched { url: resolved.clone(), source, requires }),
                             Err(e) => failures.push((url.clone(), e)),
                         }
                     }
@@ -286,11 +262,7 @@ pub fn fetch_for_install(key: Option<ViewKey>, urls: Vec<String>, sender: Worker
                 Err(e) => failures.push((url, e)),
             }
         }
-        sender.send(WorkerResult::ScriptsFetched {
-            key,
-            items,
-            failures,
-        });
+        sender.send(WorkerResult::ScriptsFetched { key, items, failures });
     });
 }
 
@@ -304,11 +276,7 @@ pub fn read_files_for_install(key: Option<ViewKey>, paths: Vec<String>, sender: 
 }
 
 /// Checks scripts for newer versions and downloads the ones that changed.
-pub fn check_updates(
-    checks: Vec<rhrome_userscripts::UpdateCheck>,
-    reply: Option<(ViewKey, u64)>,
-    sender: WorkerSender,
-) {
+pub fn check_updates(checks: Vec<rhrome_userscripts::UpdateCheck>, reply: Option<(ViewKey, u64)>, sender: WorkerSender) {
     std::thread::spawn(move || {
         let mut updated = Vec::new();
         let mut checked = Vec::new();
@@ -317,9 +285,7 @@ pub fn check_updates(
             let result = (|| -> Result<Option<Fetched>, String> {
                 let (_, head) = fetch_script_text(&c.check_url)?;
                 let remote = ScriptMeta::parse(&head).map_err(|e| e.to_string())?;
-                if rhrome_userscripts::compare_versions(&remote.version, &c.version)
-                    != std::cmp::Ordering::Greater
-                {
+                if rhrome_userscripts::compare_versions(&remote.version, &c.version) != std::cmp::Ordering::Greater {
                     return Ok(None);
                 }
                 let (url, source) = if c.check_url == c.download_url {
@@ -328,17 +294,11 @@ pub fn check_updates(
                     fetch_script_text(&c.download_url)?
                 };
                 let meta = ScriptMeta::parse(&source).map_err(|e| e.to_string())?;
-                if meta.identity() != format!("{}::{}", remote.namespace, remote.name)
-                    && meta.name != c.name
-                {
+                if meta.identity() != format!("{}::{}", remote.namespace, remote.name) && meta.name != c.name {
                     return Err("downloaded script does not match the installed one".into());
                 }
                 let requires = fetch_requires(&meta)?;
-                Ok(Some(Fetched {
-                    url,
-                    source,
-                    requires,
-                }))
+                Ok(Some(Fetched { url, source, requires }))
             })();
             match result {
                 Ok(Some(f)) => {
@@ -354,12 +314,7 @@ pub fn check_updates(
                 }
             }
         }
-        sender.send(WorkerResult::ScriptUpdates {
-            updated,
-            checked,
-            failed,
-            reply,
-        });
+        sender.send(WorkerResult::ScriptUpdates { updated, checked, failed, reply });
     });
 }
 
@@ -383,13 +338,10 @@ fn fetch(url: &str) -> Result<String, String> {
     rhrome_privacy::fetch_https_text(&url).map_err(|e| e.to_string())
 }
 
+
 /// Settings the picture-in-picture script reads (`__RHROME_PIP__`).
 pub fn pip_config(m: &rhrome_settings::MediaSettings) -> String {
-    let position = if m.pip_position == "top-left" {
-        "top-left"
-    } else {
-        "top-right"
-    };
+    let position = if m.pip_position == "top-left" { "top-left" } else { "top-right" };
     serde_json::json!({ "button": m.pip_button, "position": position, "compact": m.pip_compact, "controls": m.pip_controls }).to_string()
 }
 
@@ -407,8 +359,7 @@ pub fn fingerprint_base_script(h: &Hot) -> Option<String> {
         return None;
     }
     let strict = h.fp_strict;
-    let exceptions = serde_json::to_string(&h.fp_exceptions.iter().collect::<Vec<_>>())
-        .unwrap_or_else(|_| "[]".into());
+    let exceptions = serde_json::to_string(&h.fp_exceptions.iter().collect::<Vec<_>>()).unwrap_or_else(|_| "[]".into());
     Some(format!(
         "(()=>{{try{{const anc=location.ancestorOrigins;const topUrl=anc&&anc.length?anc[anc.length-1]:location.href;if(!/^https?:/.test(topUrl))return;let top=location.hostname;         if(anc&&anc.length){{try{{top=new URL(anc[anc.length-1]).hostname;}}catch(e){{}}}}         top=top.toLowerCase().replace(/^www[.]/,'');if({exceptions}.includes(top))return;         let k={secret};for(let i=0;i<top.length;i++)k=Math.imul(k^top.charCodeAt(i),16777619)>>>0;         {FINGERPRINT_SCRIPT}\n;rhromeFingerprintProtect(window,k||1,{{strict:{strict},report:true}});}}catch(e){{}}}})();",
         secret = h.fp_secret,
@@ -416,9 +367,7 @@ pub fn fingerprint_base_script(h: &Hot) -> Option<String> {
 }
 
 /// The kinds of API the fingerprinting report knows (see `fingerprint.js`).
-const FP_APIS: [&str; 9] = [
-    "canvas", "webgl", "audio", "fonts", "screen", "hardware", "devices", "voices", "ua",
-];
+const FP_APIS: [&str; 9] = ["canvas", "webgl", "audio", "fonts", "screen", "hardware", "devices", "voices", "ua"];
 /// At most this many scripts are listed for one page.
 const FP_MAX_SCRIPTS: usize = 60;
 
@@ -430,15 +379,9 @@ pub struct FpReport(std::collections::BTreeMap<String, std::collections::BTreeSe
 impl FpReport {
     /// Adds one script/API pair; unknown APIs and malformed addresses are ignored.
     pub fn add(&mut self, script: &str, api: &str) {
-        let Some(i) = FP_APIS.iter().position(|a| *a == api) else {
-            return;
-        };
+        let Some(i) = FP_APIS.iter().position(|a| *a == api) else { return };
         let script = script.split(['?', '#']).next().unwrap_or_default();
-        let script = if script.starts_with("https://") || script.starts_with("http://") {
-            script.chars().take(200).collect()
-        } else {
-            String::new()
-        };
+        let script = if script.starts_with("https://") || script.starts_with("http://") { script.chars().take(200).collect() } else { String::new() };
         if !self.0.contains_key(&script) && self.0.len() >= FP_MAX_SCRIPTS {
             return;
         }
@@ -453,8 +396,7 @@ impl FpReport {
         serde_json::Value::Array(
             list.into_iter()
                 .map(|(script, apis)| {
-                    let likely = apis.len() >= 3
-                        || (apis.contains(&0) && (apis.contains(&1) || apis.contains(&2)));
+                    let likely = apis.len() >= 3 || (apis.contains(&0) && (apis.contains(&1) || apis.contains(&2)));
                     serde_json::json!({
                         "script": script,
                         "apis": apis.iter().map(|i| FP_APIS[*i]).collect::<Vec<_>>(),
@@ -468,9 +410,7 @@ impl FpReport {
 
 /// `{"rhrome_fp": {items: [[script, api], ...]}}` from a page's fingerprinting defence.
 pub fn on_fp_report(h: &mut Hot, key: ViewKey, value: &serde_json::Value) {
-    let Some(items) = value["rhrome_fp"]["items"].as_array() else {
-        return;
-    };
+    let Some(items) = value["rhrome_fp"]["items"].as_array() else { return };
     let report = h.fp_report.entry(key).or_default();
     for item in items.iter().take(100) {
         if let (Some(script), Some(api)) = (item[0].as_str(), item[1].as_str()) {
@@ -526,17 +466,7 @@ pub fn on_cosmetic(key: ViewKey, value: &serde_json::Value) {
     let raw = &value["rhrome_cosmetic"];
     let token = raw["token"].as_str().unwrap_or_default();
     let list = |k: &str| -> Vec<String> {
-        raw[k]
-            .as_array()
-            .map(|a| {
-                a.iter()
-                    .filter_map(|v| v.as_str())
-                    .filter(|s| s.len() <= 200)
-                    .take(1000)
-                    .map(str::to_owned)
-                    .collect()
-            })
-            .unwrap_or_default()
+        raw[k].as_array().map(|a| a.iter().filter_map(|v| v.as_str()).filter(|s| s.len() <= 200).take(1000).map(str::to_owned).collect()).unwrap_or_default()
     };
     let (classes, ids) = (list("classes"), list("ids"));
     let css = crate::hot::with(|h| {
@@ -549,10 +479,7 @@ pub fn on_cosmetic(key: ViewKey, value: &serde_json::Value) {
     .flatten();
     if let Some(css) = css.filter(|c| !c.is_empty()) {
         if let Some(v) = crate::hot::view(key) {
-            v.execute_script(&format!(
-                "try{{window['__rhromeCos_{token}']({})}}catch(e){{}}",
-                js_str(&css)
-            ));
+            v.execute_script(&format!("try{{window['__rhromeCos_{token}']({})}}catch(e){{}}", js_str(&css)));
         }
     }
 }
@@ -575,10 +502,7 @@ mod tests {
         assert_eq!(list[0]["script"], "https://cdn.example/fp.js");
         assert_eq!(list[0]["apis"], serde_json::json!(["canvas", "webgl"]));
         assert_eq!(list[0]["likely"], true);
-        assert!(
-            list.iter()
-                .any(|x| x["script"] == "" && x["likely"] == false)
-        );
+        assert!(list.iter().any(|x| x["script"] == "" && x["likely"] == false));
     }
 
     #[test]

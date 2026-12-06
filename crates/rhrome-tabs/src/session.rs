@@ -46,12 +46,7 @@ pub struct Space {
 impl Space {
     /// The space every window starts with.
     pub fn main() -> Self {
-        Self {
-            id: 0,
-            name: String::new(),
-            color: "blue".into(),
-            icon: "home".into(),
-        }
+        Self { id: 0, name: String::new(), color: "blue".into(), icon: "home".into() }
     }
 }
 

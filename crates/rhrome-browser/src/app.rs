@@ -1,6 +1,5 @@
 //! Browser state and lifecycle.
 
-use crate::LaunchArgs;
 use crate::downloads::Downloads;
 use crate::flyout::Flyout;
 use crate::handler::Dispatcher;
@@ -8,6 +7,7 @@ use crate::hot::{self, Hot, Role};
 use crate::queue::{self, Queued, WM_RHROME_PUMP, WM_RHROME_WORKER, WorkerResult, WorkerSender};
 use crate::single_instance;
 use crate::window::{self, BrowserWindow};
+use crate::LaunchArgs;
 use rhrome_core::ids::{TabId, WindowId};
 use rhrome_core::paths::ProfilePaths;
 use rhrome_engine::{Engine, EngineOptions, ProfileKind, View, ViewConfig, ViewEvent, ViewKey};
@@ -154,14 +154,8 @@ fn engine_args(settings: &Settings) -> Vec<String> {
     let labs = &settings.labs;
     let features: Vec<&str> = [
         // Sites follow Rhrome's theme: forced darkening only while the theme is dark.
-        (
-            labs.force_dark_pages && crate::theme::is_dark(settings),
-            "WebContentsForceDark",
-        ),
-        (
-            labs.overlay_scrollbars,
-            "OverlayScrollbar,msOverlayScrollbarWinStyle,msOverlayScrollbarWinStyleAnimation",
-        ),
+        (labs.force_dark_pages && crate::theme::is_dark(settings), "WebContentsForceDark"),
+        (labs.overlay_scrollbars, "OverlayScrollbar,msOverlayScrollbarWinStyle,msOverlayScrollbarWinStyleAnimation"),
         (labs.parallel_downloads, "ParallelDownloading"),
     ]
     .into_iter()
@@ -205,9 +199,7 @@ fn create_message_window(paths: &ProfilePaths) -> HWND {
 }
 
 pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
-    paths
-        .ensure()
-        .map_err(|e| format!("Could not create the profile folder:\n{e}"))?;
+    paths.ensure().map_err(|e| format!("Could not create the profile folder:\n{e}"))?;
 
     let crashed_last_time = paths.crash_marker().exists();
     let _ = std::fs::write(paths.crash_marker(), std::process::id().to_string());
@@ -218,28 +210,20 @@ pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
         .map_err(|e| format!("Could not open the profile database:\n{e}"))?;
     let startup_notice = match outcome {
         rhrome_storage::OpenOutcome::Clean => None,
-        rhrome_storage::OpenOutcome::RestoredFromBackup { .. } => Some(
-            "Your profile database was damaged and has been restored from the last backup."
-                .to_owned(),
-        ),
-        rhrome_storage::OpenOutcome::RecreatedEmpty { .. } => Some(
-            "Your profile database was damaged and could not be restored; a new one was created."
-                .to_owned(),
-        ),
+        rhrome_storage::OpenOutcome::RestoredFromBackup { .. } => {
+            Some("Your profile database was damaged and has been restored from the last backup.".to_owned())
+        }
+        rhrome_storage::OpenOutcome::RecreatedEmpty { .. } => {
+            Some("Your profile database was damaged and could not be restored; a new one was created.".to_owned())
+        }
     };
     // A new version that failed to start was rolled back: say so, and don't offer it again.
     let startup_notice = match crate::update::take_failed_update() {
         Some(v) => {
-            tracing::warn!(
-                version = v,
-                "the update failed to start and was rolled back"
-            );
+            tracing::warn!(version = v, "the update failed to start and was rolled back");
             settings.general.skipped_update = v.clone();
             let _ = rhrome_settings::save(&paths.settings(), &settings);
-            Some(format!(
-                "Rhrome {v} did not start, so Rhrome went back to {}. Your tabs and data are safe.",
-                rhrome_core::VERSION
-            ))
+            Some(format!("Rhrome {v} did not start, so Rhrome went back to {}. Your tabs and data are safe.", rhrome_core::VERSION))
         }
         None => startup_notice,
     };
@@ -284,12 +268,7 @@ pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
         internal_allowed: Default::default(),
         blocker: None,
         content_blocking: settings.privacy.content_blocking,
-        allowlist: settings
-            .privacy
-            .allowlist
-            .iter()
-            .map(|h| crate::shield::normalize_host(h))
-            .collect(),
+        allowlist: settings.privacy.allowlist.iter().map(|h| crate::shield::normalize_host(h)).collect(),
         global_privacy_control: settings.privacy.global_privacy_control,
         theme_attrs: crate::theme::html_attrs(&settings),
         document_exceptions: Default::default(),
@@ -303,30 +282,14 @@ pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
         media_tokens: HashMap::new(),
         cosmetic_pages: HashMap::new(),
         https_first: settings.privacy.https_first,
-        http_allowed: settings
-            .privacy
-            .http_allowed
-            .iter()
-            .map(|h| crate::https::site(h))
-            .collect(),
+        http_allowed: settings.privacy.http_allowed.iter().map(|h| crate::https::site(h)).collect(),
         https_pending: HashMap::new(),
         fingerprinting: settings.privacy.fingerprinting != "off",
         fp_strict: settings.privacy.fingerprinting == "strict",
         fp_report: HashMap::new(),
-        fp_exceptions: settings
-            .privacy
-            .fingerprint_exceptions
-            .iter()
-            .map(|h| crate::https::site(h))
-            .collect(),
-        fp_secret: u32::from_str_radix(&crate::scripts::random_token()[..8], 16).unwrap_or(0x5eed)
-            | 1,
-        site_volumes: settings
-            .media
-            .site_volumes
-            .iter()
-            .map(|(k, v)| (k.clone(), *v))
-            .collect(),
+        fp_exceptions: settings.privacy.fingerprint_exceptions.iter().map(|h| crate::https::site(h)).collect(),
+        fp_secret: u32::from_str_radix(&crate::scripts::random_token()[..8], 16).unwrap_or(0x5eed) | 1,
+        site_volumes: settings.media.site_volumes.iter().map(|(k, v)| (k.clone(), *v)).collect(),
         media_hub: settings.media.media_hub,
         media_player: crate::players::chosen(&settings.media.player),
         rhrome_page_menu: settings.appearance.rhrome_page_menu,
@@ -392,13 +355,7 @@ pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
     APP.with(|a| *a.borrow_mut() = Some(app));
 
     with(|app| {
-        crate::shield::rebuild(
-            &app.paths,
-            &app.settings.privacy,
-            app.worker.clone(),
-            true,
-            false,
-        );
+        crate::shield::rebuild(&app.paths, &app.settings.privacy, app.worker.clone(), true, false);
         app.load_session_cookies();
         app.open_initial_windows(&args);
         // SAFETY: timers on our message window.
@@ -437,30 +394,20 @@ pub fn shutdown() {
         if let Some(w) = waiter {
             // A restart waits longer: the next start must not meet this engine still running.
             let restarting = RELAUNCH.load(std::sync::atomic::Ordering::SeqCst);
-            let clean = w.wait(std::time::Duration::from_secs(if restarting {
-                15
-            } else {
-                4
-            }));
+            let clean = w.wait(std::time::Duration::from_secs(if restarting { 15 } else { 4 }));
             tracing::info!(clean, "engine shut down");
         }
     }
 }
 
-extern "system" fn message_wndproc(
-    hwnd: HWND,
-    msg: u32,
-    wparam: WPARAM,
-    lparam: LPARAM,
-) -> LRESULT {
+extern "system" fn message_wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
         WM_RHROME_PUMP => {
             pump();
             LRESULT(0)
         }
         WM_RHROME_WORKER => {
-            let results: Vec<WorkerResult> =
-                with(|a| a.worker_rx.try_iter().collect()).unwrap_or_default();
+            let results: Vec<WorkerResult> = with(|a| a.worker_rx.try_iter().collect()).unwrap_or_default();
             for r in results {
                 queue::with_app(move |a| a.on_worker_result(r));
             }
@@ -474,14 +421,9 @@ extern "system" fn message_wndproc(
         WM_COPYDATA => {
             // SAFETY: lparam points to a COPYDATASTRUCT for the duration of this message.
             let cds = unsafe { &*(lparam.0 as *const COPYDATASTRUCT) };
-            if cds.dwData == single_instance::COPYDATA_LAUNCH
-                && !cds.lpData.is_null()
-                && cds.cbData < 1 << 20
-            {
+            if cds.dwData == single_instance::COPYDATA_LAUNCH && !cds.lpData.is_null() && cds.cbData < 1 << 20 {
                 // SAFETY: the sender guarantees cbData bytes at lpData during SendMessage.
-                let data = unsafe {
-                    std::slice::from_raw_parts(cds.lpData as *const u8, cds.cbData as usize)
-                };
+                let data = unsafe { std::slice::from_raw_parts(cds.lpData as *const u8, cds.cbData as usize) };
                 if let Some(args) = single_instance::decode(data) {
                     queue::with_app(move |a| a.on_forwarded_launch(args));
                 }
@@ -528,11 +470,7 @@ impl App {
 
     /// The window that should receive new tabs from outside (last active normal window).
     pub fn main_window(&self, private: bool) -> Option<WindowId> {
-        self.windows
-            .iter()
-            .rev()
-            .find(|w| w.private == private && !w.closing && !w.app)
-            .map(|w| w.id)
+        self.windows.iter().rev().find(|w| w.private == private && !w.closing && !w.app).map(|w| w.id)
     }
 
     /// Opens a single page in its own window without tabs or toolbar (the welcome tour).
@@ -548,9 +486,7 @@ impl App {
     fn handle(&mut self, item: Queued) {
         match item {
             Queued::View(key, event) => self.on_view_event(key, event),
-            Queued::Message { key, source, json } => {
-                crate::commands::on_message(self, key, &source, &json)
-            }
+            Queued::Message { key, source, json } => crate::commands::on_message(self, key, &source, &json),
             Queued::NewWindow(key, req) => self.on_new_window_request(key, req),
             Queued::Permission(key, req) => self.on_permission_request(key, req),
             Queued::ExternalUri { key, uri, origin } => self.on_external_uri(key, uri, origin),
@@ -563,10 +499,7 @@ impl App {
             Queued::Shortcut(key, s) => self.on_shortcut(key, s),
             Queued::InstallScript { key, url } => self.begin_script_install(key, url),
             Queued::ShowBlocked { key, url } => {
-                let target = format!(
-                    "rhrome://blocked/?url={}",
-                    url::form_urlencoded::byte_serialize(url.as_bytes()).collect::<String>()
-                );
+                let target = format!("rhrome://blocked/?url={}", url::form_urlencoded::byte_serialize(url.as_bytes()).collect::<String>());
                 if let Some(view) = hot::view(key) {
                     hot::allow_internal(key);
                     view.navigate(&target);
@@ -588,9 +521,7 @@ impl App {
         }
         // A page menu whose panel was closed some other way (a click elsewhere) is dismissed.
         if let Some((wid, _, at)) = &self.page_menu {
-            let shown = self.windows.iter().any(|w| {
-                w.id == *wid && w.flyout.kind == Some(rhrome_ui::protocol::FlyoutKind::PageMenu)
-            });
+            let shown = self.windows.iter().any(|w| w.id == *wid && w.flyout.kind == Some(rhrome_ui::protocol::FlyoutKind::PageMenu));
             if !shown && at.elapsed() > std::time::Duration::from_millis(400) {
                 self.page_menu = None;
             }
@@ -625,10 +556,7 @@ impl App {
             self.last_downloads_push = std::time::Instant::now();
             let any_private = self.windows.iter().any(|w| w.private);
             let items = self.downloads.to_json(any_private);
-            let ev = Event::Downloads {
-                items: items.clone(),
-            }
-            .to_json();
+            let ev = Event::Downloads { items: items.clone() }.to_json();
             for w in &mut self.windows {
                 w.state_dirty = true;
                 if w.flyout.is_open(rhrome_ui::protocol::FlyoutKind::Downloads) {
@@ -637,17 +565,12 @@ impl App {
                     }
                 }
             }
-            let normal_ev = Event::Downloads {
-                items: self.downloads.to_json(false),
-            }
-            .to_json();
+            let normal_ev = Event::Downloads { items: self.downloads.to_json(false) }.to_json();
             crate::internal::broadcast_to_pages(self, "downloads", &normal_ev);
         }
         // Media hub: drop tabs that are gone, then refresh buttons, open panels and new tabs.
         let before = self.media.items.len();
-        self.media
-            .items
-            .retain(|k, _| matches!(hot::role(*k), Some(hot::Role::Tab { .. })));
+        self.media.items.retain(|k, _| matches!(hot::role(*k), Some(hot::Role::Tab { .. })));
         if self.media.items.len() != before {
             self.media_dirty = true;
         }
@@ -657,27 +580,14 @@ impl App {
                 w.state_dirty = true;
                 if w.flyout.is_open(rhrome_ui::protocol::FlyoutKind::Media) {
                     if let Some(v) = &w.flyout.view {
-                        v.post_json(
-                            &Event::Media {
-                                items: self.media.to_json(w.private),
-                            }
-                            .to_json(),
-                        );
+                        v.post_json(&Event::Media { items: self.media.to_json(w.private) }.to_json());
                     }
                 }
             }
-            let ev = Event::Media {
-                items: self.media.to_json(false),
-            }
-            .to_json();
+            let ev = Event::Media { items: self.media.to_json(false) }.to_json();
             crate::internal::broadcast_to_pages(self, "newtab", &ev);
         }
-        let dirty: Vec<WindowId> = self
-            .windows
-            .iter()
-            .filter(|w| w.state_dirty)
-            .map(|w| w.id)
-            .collect();
+        let dirty: Vec<WindowId> = self.windows.iter().filter(|w| w.state_dirty).map(|w| w.id).collect();
         for id in dirty {
             self.push_window_state(id);
         }
@@ -693,23 +603,10 @@ impl App {
             }
             WorkerResult::FiltersUpdated => {
                 self.filters_updating = false;
-                crate::internal::broadcast_to_pages(
-                    self,
-                    "shield",
-                    r#"{"type":"toast","message":"Filter lists updated"}"#,
-                );
+                crate::internal::broadcast_to_pages(self, "shield", r#"{"type":"toast","message":"Filter lists updated"}"#);
             }
-            WorkerResult::ScriptsFetched {
-                key,
-                items,
-                failures,
-            } => self.finish_scripts_fetched(key, items, failures),
-            WorkerResult::ScriptUpdates {
-                updated,
-                checked,
-                failed,
-                reply,
-            } => {
+            WorkerResult::ScriptsFetched { key, items, failures } => self.finish_scripts_fetched(key, items, failures),
+            WorkerResult::ScriptUpdates { updated, checked, failed, reply } => {
                 self.finish_script_updates(updated, checked, failed, reply);
             }
             WorkerResult::ExtensionDownloaded { key, rid, result } => {
@@ -717,34 +614,17 @@ impl App {
             }
             WorkerResult::Update { result, reply } => self.finish_update_check(result, reply),
             WorkerResult::UpdateProgress(version, received, total) => {
-                if matches!(
-                    self.update,
-                    crate::update::UpdateState::Checking
-                        | crate::update::UpdateState::Downloading { .. }
-                ) {
-                    self.update = crate::update::UpdateState::Downloading {
-                        version,
-                        notes: String::new(),
-                        received,
-                        total,
-                    };
+                if matches!(self.update, crate::update::UpdateState::Checking | crate::update::UpdateState::Downloading { .. }) {
+                    self.update = crate::update::UpdateState::Downloading { version, notes: String::new(), received, total };
                     for w in &mut self.windows {
                         w.state_dirty = true;
                     }
                 }
             }
-            WorkerResult::SearchSuggestions {
-                window,
-                query,
-                items,
-            } => self.merge_search_suggestions(window, &query, items),
+            WorkerResult::SearchSuggestions { window, query, items } => self.merge_search_suggestions(window, &query, items),
             WorkerResult::MediaReport(report, token) => {
                 if let Some((key, rid)) = self.media_waiters.remove(&token) {
-                    crate::commands::reply(
-                        key,
-                        rid,
-                        serde_json::to_value(&*report).unwrap_or_default(),
-                    );
+                    crate::commands::reply(key, rid, serde_json::to_value(&*report).unwrap_or_default());
                 }
             }
         }
@@ -756,22 +636,14 @@ impl App {
         if !self.settings.performance.load_pinned_tabs {
             return false;
         }
-        let next = self
-            .windows
-            .iter()
-            .filter(|w| !w.private && !w.app && !w.closing)
-            .find_map(|w| {
-                w.strip
-                    .tabs()
-                    .iter()
-                    .take_while(|t| t.pinned)
-                    .find(|t| {
-                        w.tabs
-                            .get(&t.id)
-                            .is_some_and(|s| s.view.is_none() && !s.creating)
-                    })
-                    .map(|t| (w.id, t.id))
-            });
+        let next = self.windows.iter().filter(|w| !w.private && !w.app && !w.closing).find_map(|w| {
+            w.strip
+                .tabs()
+                .iter()
+                .take_while(|t| t.pinned)
+                .find(|t| w.tabs.get(&t.id).is_some_and(|s| s.view.is_none() && !s.creating))
+                .map(|t| (w.id, t.id))
+        });
         match next {
             Some((window, tab)) => {
                 self.ensure_view(window, tab);
@@ -925,11 +797,7 @@ impl App {
             return None;
         }
         // Copies from before 0.3.6 have no seen_version; a completed tour means a returning user.
-        let previous = if g.seen_version.is_empty() {
-            (g.welcome_version > 0).then(String::new)
-        } else {
-            Some(g.seen_version.clone())
-        };
+        let previous = if g.seen_version.is_empty() { (g.welcome_version > 0).then(String::new) } else { Some(g.seen_version.clone()) };
         g.seen_version = now.to_owned();
         self.persist_settings();
         previous
@@ -940,24 +808,15 @@ impl App {
         // Welcome tour: first run, and once after an update that brings a new tour. It opens
         // alone; the browser window follows when the tour is finished or closed. A launch with
         // a link (from another app) opens the browser at once and leaves the tour for later.
-        if !args.private
-            && args.urls.is_empty()
-            && self.settings.general.welcome_version < rhrome_settings::WELCOME_VERSION
-        {
+        if !args.private && args.urls.is_empty() && self.settings.general.welcome_version < rhrome_settings::WELCOME_VERSION {
             self.pending_startup = Some(args.clone());
             self.open_app_window("rhrome://welcome/");
             return;
         }
         self.open_startup_windows(args);
-        if let Some(from) =
-            updated_from.filter(|_| self.settings.general.whats_new && !args.private)
-        {
+        if let Some(from) = updated_from.filter(|_| self.settings.general.whats_new && !args.private) {
             if let Some(id) = self.main_window(false) {
-                let url = if from.is_empty() {
-                    "rhrome://whatsnew/".to_owned()
-                } else {
-                    format!("rhrome://whatsnew/?from={from}")
-                };
+                let url = if from.is_empty() { "rhrome://whatsnew/".to_owned() } else { format!("rhrome://whatsnew/?from={from}") };
                 tracing::info!(from, "updated: showing what's new");
                 self.open_tab(id, url, crate::tabs::OpenOptions::foreground());
             }
@@ -966,11 +825,7 @@ impl App {
 
     fn open_startup_windows(&mut self, args: &LaunchArgs) {
         use rhrome_settings::StartupBehavior;
-        let urls: Vec<String> = args
-            .urls
-            .iter()
-            .filter_map(|u| crate::omnibox::resolve_input(&self.settings, u))
-            .collect();
+        let urls: Vec<String> = args.urls.iter().filter_map(|u| crate::omnibox::resolve_input(&self.settings, u)).collect();
         if args.private {
             self.new_window(true, Some(urls));
             return;
@@ -979,11 +834,7 @@ impl App {
             StartupBehavior::RestoreSession => true,
             _ => self.crashed_last_time && self.settings.general.restore_after_crash,
         };
-        let session = if restore {
-            self.previous_session.take()
-        } else {
-            None
-        };
+        let session = if restore { self.previous_session.take() } else { None };
         match session {
             Some(s) if !s.is_empty() => {
                 self.restore_session(&s);
@@ -1023,17 +874,9 @@ impl App {
     ) -> WindowId {
         let id = WindowId::next();
         let app_mode = std::mem::take(&mut self.next_window_app);
-        let title = if private {
-            "Rhrome – Private"
-        } else {
-            "Rhrome"
-        };
+        let title = if private { "Rhrome – Private" } else { "Rhrome" };
         let hwnd = window::create_native(id, title, placement);
-        crate::win::apply_backdrop(
-            hwnd,
-            crate::theme::is_dark(&self.settings) || private,
-            self.settings.appearance.translucency && !private,
-        );
+        crate::win::apply_backdrop(hwnd, crate::theme::is_dark(&self.settings) || private, self.settings.appearance.translucency && !private);
         let chrome_key = TabId::next().0;
         hot::register(chrome_key, Role::Chrome(id), private);
         let flyout = Flyout::new(hwnd, id);
@@ -1046,22 +889,11 @@ impl App {
             strip = rhrome_tabs::TabStrip::from_snapshot(snap);
             split = snap.split.and_then(|(l, r, ratio)| {
                 let (l, r) = (strip.tabs().get(l)?.id, strip.tabs().get(r)?.id);
-                (l != r).then_some(window::Split {
-                    left: l,
-                    right: r,
-                    ratio: ratio.clamp(0.2, 0.8),
-                })
+                (l != r).then_some(window::Split { left: l, right: r, ratio: ratio.clamp(0.2, 0.8) })
             });
             for t in strip.tabs() {
                 tabs.insert(t.id, window::TabState::new(Some(t.url.clone())));
-                hot::register(
-                    t.id.0,
-                    Role::Tab {
-                        window: id,
-                        tab: t.id,
-                    },
-                    private,
-                );
+                hot::register(t.id.0, Role::Tab { window: id, tab: t.id }, private);
             }
         }
 
@@ -1075,12 +907,7 @@ impl App {
             chrome_key,
             chrome_ready: false,
             chrome_height: 86.0,
-            omnibox_anchor: rhrome_ui::Anchor {
-                x: 120.0,
-                y: 44.0,
-                width: 600.0,
-                height: 36.0,
-            },
+            omnibox_anchor: rhrome_ui::Anchor { x: 120.0, y: 44.0, width: 600.0, height: 36.0 },
             flyout,
             ext_popup: None,
             fullscreen: Default::default(),
@@ -1091,9 +918,7 @@ impl App {
             shown: false,
             activated: false,
             created_at: std::time::Instant::now(),
-            show_maximized: app_mode
-                || self.settings.general.start_maximized
-                || placement.is_some_and(|p| p.4),
+            show_maximized: app_mode || self.settings.general.start_maximized || placement.is_some_and(|p| p.4),
             spare: None,
             preconnected: Vec::new(),
             menu_open: false,
@@ -1115,11 +940,7 @@ impl App {
         let urls = urls.unwrap_or_default();
         if snapshot.is_none() {
             if urls.is_empty() {
-                self.open_tab(
-                    id,
-                    rhrome_core::internal::InternalPage::NewTab.url(),
-                    crate::tabs::OpenOptions::foreground(),
-                );
+                self.open_tab(id, rhrome_core::internal::InternalPage::NewTab.url(), crate::tabs::OpenOptions::foreground());
             } else {
                 for (i, u) in urls.into_iter().enumerate() {
                     let mut o = crate::tabs::OpenOptions::foreground();
@@ -1145,11 +966,7 @@ impl App {
         let private = w.private;
         let hwnd = w.hwnd;
         let chrome_key = w.chrome_key;
-        let profile = if private {
-            ProfileKind::Private
-        } else {
-            ProfileKind::Normal
-        };
+        let profile = if private { ProfileKind::Private } else { ProfileKind::Normal };
         let base = ViewConfig {
             key: chrome_key,
             profile,
@@ -1178,12 +995,8 @@ impl App {
                     // The engine of a previous run was still shutting down with other settings
                     // (after "Restart Rhrome"): start once more when it has gone, instead of
                     // leaving a window that cannot show anything.
-                    if std::env::var_os("RHROME_RETRIED").is_none()
-                        && app.windows.iter().all(|w| !w.chrome_ready)
-                    {
-                        tracing::warn!(
-                            "restarting once: the engine could not create the browser view"
-                        );
+                    if std::env::var_os("RHROME_RETRIED").is_none() && app.windows.iter().all(|w| !w.chrome_ready) {
+                        tracing::warn!("restarting once: the engine could not create the browser view");
                         // SAFETY: only this process reads the variable, before any thread uses it.
                         unsafe { std::env::set_var("RHROME_RETRIED", "1") };
                         RELAUNCH.store(true, std::sync::atomic::Ordering::SeqCst);
@@ -1208,11 +1021,7 @@ impl App {
         hot::register(key, Role::Chrome(id), private);
         let config = ViewConfig {
             key,
-            profile: if private {
-                ProfileKind::Private
-            } else {
-                ProfileKind::Normal
-            },
+            profile: if private { ProfileKind::Private } else { ProfileKind::Normal },
             chrome: true,
             devtools: cfg!(debug_assertions),
             smartscreen: false,
@@ -1223,33 +1032,27 @@ impl App {
             intercept_all: false,
             internal_scheme: rhrome_core::internal::SCHEME.into(),
         };
-        View::create(
-            &self.engine,
-            hwnd,
-            config,
-            self.handler.clone(),
-            move |res| {
-                queue::with_app(move |app| match res {
-                    Ok(view) => {
-                        hot::attach_view(key, view.clone());
-                        view.navigate("rhrome://chrome/?sidebar");
-                        match app.window_mut(id) {
-                            Some(w) if w.side_tabs => {
-                                w.sidebar_creating = false;
-                                view.set_visible(false);
-                                w.sidebar = Some(view);
-                            }
-                            Some(w) => {
-                                w.sidebar_creating = false;
-                                view.close();
-                            }
-                            None => view.close(),
+        View::create(&self.engine, hwnd, config, self.handler.clone(), move |res| {
+            queue::with_app(move |app| match res {
+                Ok(view) => {
+                    hot::attach_view(key, view.clone());
+                    view.navigate("rhrome://chrome/?sidebar");
+                    match app.window_mut(id) {
+                        Some(w) if w.side_tabs => {
+                            w.sidebar_creating = false;
+                            view.set_visible(false);
+                            w.sidebar = Some(view);
                         }
+                        Some(w) => {
+                            w.sidebar_creating = false;
+                            view.close();
+                        }
+                        None => view.close(),
                     }
-                    Err(e) => tracing::error!(error = %e, "sidebar view failed"),
-                });
-            },
-        );
+                }
+                Err(e) => tracing::error!(error = %e, "sidebar view failed"),
+            });
+        });
     }
 
     /// Removes the sidebar view (switching back to the top tab strip).
@@ -1277,11 +1080,7 @@ impl App {
         let flyout_key = w.flyout.key;
         let base = ViewConfig {
             key: flyout_key,
-            profile: if private {
-                ProfileKind::Private
-            } else {
-                ProfileKind::Normal
-            },
+            profile: if private { ProfileKind::Private } else { ProfileKind::Normal },
             chrome: true,
             devtools: cfg!(debug_assertions),
             smartscreen: false,
@@ -1300,25 +1099,19 @@ impl App {
             },
             ..base
         };
-        View::create(
-            &self.engine,
-            flyout_hwnd,
-            flyout_cfg,
-            self.handler.clone(),
-            move |res| {
-                queue::with_app(move |app| match res {
-                    Ok(view) => {
-                        hot::attach_view(flyout_key, view.clone());
-                        view.navigate("rhrome://flyout/");
-                        match app.window_mut(id) {
-                            Some(w) => w.flyout.view = Some(view),
-                            None => view.close(),
-                        }
+        View::create(&self.engine, flyout_hwnd, flyout_cfg, self.handler.clone(), move |res| {
+            queue::with_app(move |app| match res {
+                Ok(view) => {
+                    hot::attach_view(flyout_key, view.clone());
+                    view.navigate("rhrome://flyout/");
+                    match app.window_mut(id) {
+                        Some(w) => w.flyout.view = Some(view),
+                        None => view.close(),
                     }
-                    Err(e) => tracing::error!(error = %e, "flyout view failed"),
-                });
-            },
-        );
+                }
+                Err(e) => tracing::error!(error = %e, "flyout view failed"),
+            });
+        });
     }
 
     pub fn on_window_resized(&mut self, id: WindowId) {
@@ -1422,8 +1215,7 @@ impl App {
             self.close_window(id);
             return;
         }
-        let restore = !w.private
-            && self.settings.general.startup == rhrome_settings::StartupBehavior::RestoreSession;
+        let restore = !w.private && self.settings.general.startup == rhrome_settings::StartupBehavior::RestoreSession;
         let data = serde_json::json!({
             "title": format!("Close {count} tabs?"),
             "message": if w.private {
@@ -1443,20 +1235,9 @@ impl App {
     pub fn show_confirm(&mut self, id: WindowId, kind: ConfirmKind, data: serde_json::Value) {
         let Some(w) = self.window(id) else { return };
         let width = crate::win::client_rect(w.hwnd).right as f64 / crate::win::dpi_scale(w.hwnd);
-        let anchor = rhrome_ui::Anchor {
-            x: width / 2.0,
-            y: 60.0,
-            width: 0.0,
-            height: 0.0,
-        };
+        let anchor = rhrome_ui::Anchor { x: width / 2.0, y: 60.0, width: 0.0, height: 0.0 };
         self.pending_confirm = Some((id, kind));
-        self.show_flyout(
-            id,
-            rhrome_ui::protocol::FlyoutKind::Confirm,
-            anchor,
-            data,
-            None,
-        );
+        self.show_flyout(id, rhrome_ui::protocol::FlyoutKind::Confirm, anchor, data, None);
     }
 
     pub fn close_window(&mut self, id: WindowId) {
@@ -1471,11 +1252,7 @@ impl App {
                 self.open_startup_windows(&args);
             }
         }
-        let normal_remaining = self
-            .windows
-            .iter()
-            .filter(|w| !w.private && !w.app && w.id != id)
-            .count();
+        let normal_remaining = self.windows.iter().filter(|w| !w.private && !w.app && w.id != id).count();
         let is_private = self.window(id).is_some_and(|w| w.private);
         if !is_private && normal_remaining == 0 {
             // Keep session cookies for the restored session; close once they are saved.
@@ -1487,9 +1264,7 @@ impl App {
             self.save_session();
             self.quitting_session_saved();
         }
-        let Some(pos) = self.windows.iter().position(|w| w.id == id) else {
-            return;
-        };
+        let Some(pos) = self.windows.iter().position(|w| w.id == id) else { return };
         let mut w = self.windows.remove(pos);
         w.closing = true;
         for (tab, state) in w.tabs.drain() {
@@ -1558,10 +1333,7 @@ impl App {
             }
             // The popup calls window.close(), or its process died.
             Some(Role::ExtPopup(id)) => {
-                if matches!(
-                    event,
-                    ViewEvent::CloseRequested | ViewEvent::ProcessFailed { .. }
-                ) {
+                if matches!(event, ViewEvent::CloseRequested | ViewEvent::ProcessFailed { .. }) {
                     self.close_ext_popup(id);
                 }
             }
@@ -1579,9 +1351,7 @@ impl App {
         let width = self.settings.appearance.sidebar_width;
         let ids: Vec<WindowId> = self.windows.iter().map(|w| w.id).collect();
         for id in ids {
-            let Some(w) = self.window_mut(id) else {
-                continue;
-            };
+            let Some(w) = self.window_mut(id) else { continue };
             let changed = w.side_tabs != side;
             w.side_tabs = side;
             w.sidebar_collapsed = collapsed;
@@ -1596,11 +1366,7 @@ impl App {
             }
         }
         for w in &mut self.windows {
-            crate::win::apply_backdrop(
-                w.hwnd,
-                dark || w.private,
-                self.settings.appearance.translucency && !w.private,
-            );
+            crate::win::apply_backdrop(w.hwnd, dark || w.private, self.settings.appearance.translucency && !w.private);
             if let Some(c) = &w.chrome {
                 c.set_background(crate::theme::chrome_rgba(&self.settings, w.private));
                 c.post_json(&ev);
@@ -1638,21 +1404,9 @@ impl App {
             h.https_first = self.settings.privacy.https_first;
             h.fingerprinting = self.settings.privacy.fingerprinting != "off";
             h.fp_strict = self.settings.privacy.fingerprinting == "strict";
-            h.fp_exceptions = self
-                .settings
-                .privacy
-                .fingerprint_exceptions
-                .iter()
-                .map(|x| crate::https::site(x))
-                .collect();
+            h.fp_exceptions = self.settings.privacy.fingerprint_exceptions.iter().map(|x| crate::https::site(x)).collect();
             // Session exceptions (a site that redirected back to HTTP) are kept.
-            h.http_allowed.extend(
-                self.settings
-                    .privacy
-                    .http_allowed
-                    .iter()
-                    .map(|x| crate::https::site(x)),
-            );
+            h.http_allowed.extend(self.settings.privacy.http_allowed.iter().map(|x| crate::https::site(x)));
             h.theme_attrs = crate::theme::html_attrs(&self.settings);
             h.password_capture = self.settings.privacy.password_manager;
             h.pip_button = self.settings.media.pip_button;
@@ -1661,33 +1415,16 @@ impl App {
             h.media_player = crate::players::chosen(&self.settings.media.player);
             h.rhrome_page_menu = self.settings.appearance.rhrome_page_menu;
             h.ui_ru = crate::theme::ui_language(&self.settings) == "ru";
-            h.site_volumes = self
-                .settings
-                .media
-                .site_volumes
-                .iter()
-                .map(|(k, v)| (k.clone(), *v))
-                .collect();
+            h.site_volumes = self.settings.media.site_volumes.iter().map(|(k, v)| (k.clone(), *v)).collect();
             h.bindings = crate::shortcuts::Bindings::build(&self.settings.shortcuts);
-            h.allowlist = self
-                .settings
-                .privacy
-                .allowlist
-                .iter()
-                .map(|x| crate::shield::normalize_host(x))
-                .collect();
+            h.allowlist = self.settings.privacy.allowlist.iter().map(|x| crate::shield::normalize_host(x)).collect();
         });
         // Fingerprinting defence: re-register the lasting script when its inputs changed.
         let base = hot::with(|h| crate::scripts::fingerprint_base_script(h)).flatten();
         if base != self.fp_base_last {
             self.fp_base_last = base.clone();
             for w in &self.windows {
-                for v in w
-                    .tabs
-                    .values()
-                    .filter_map(|t| t.view.as_ref())
-                    .chain(w.spare.as_ref())
-                {
+                for v in w.tabs.values().filter_map(|t| t.view.as_ref()).chain(w.spare.as_ref()) {
                     v.set_base_script(base.clone(), || {});
                 }
             }
@@ -1713,9 +1450,8 @@ impl App {
 
     fn reap_views(&mut self, all: bool) {
         let cutoff = std::time::Duration::from_millis(300);
-        let (ready, waiting): (Vec<_>, Vec<_>) = std::mem::take(&mut self.dying)
-            .into_iter()
-            .partition(|(t, _)| all || t.elapsed() >= cutoff);
+        let (ready, waiting): (Vec<_>, Vec<_>) =
+            std::mem::take(&mut self.dying).into_iter().partition(|(t, _)| all || t.elapsed() >= cutoff);
         self.dying = waiting;
         for (_, v) in ready {
             v.close();

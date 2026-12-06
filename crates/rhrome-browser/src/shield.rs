@@ -18,13 +18,7 @@ pub fn is_current(generation: u64) -> bool {
 
 /// Compiles the blocker from cached lists, then (if `update`) refreshes stale lists and
 /// compiles again when something changed. Results arrive as [`WorkerResult::BlockerReady`].
-pub fn rebuild(
-    paths: &ProfilePaths,
-    privacy: &PrivacySettings,
-    sender: WorkerSender,
-    update: bool,
-    force: bool,
-) {
+pub fn rebuild(paths: &ProfilePaths, privacy: &PrivacySettings, sender: WorkerSender, update: bool, force: bool) {
     let generation = GENERATION.fetch_add(1, Ordering::SeqCst) + 1;
     let dir = paths.filters();
     let subs = privacy.filter_lists.clone();
@@ -49,12 +43,7 @@ pub fn rebuild(
                 return;
             }
             let mut changed = false;
-            for sub in store
-                .due_for_update(&subs, force)
-                .into_iter()
-                .cloned()
-                .collect::<Vec<_>>()
-            {
+            for sub in store.due_for_update(&subs, force).into_iter().cloned().collect::<Vec<_>>() {
                 if !is_current(generation) {
                     return;
                 }
@@ -81,10 +70,7 @@ pub fn allowlisted(allowlist: &HashSet<String>, url: &str) -> bool {
     if allowlist.is_empty() {
         return false;
     }
-    let Some(host) = url::Url::parse(url)
-        .ok()
-        .and_then(|u| u.host_str().map(normalize_host))
-    else {
+    let Some(host) = url::Url::parse(url).ok().and_then(|u| u.host_str().map(normalize_host)) else {
         return false;
     };
     let mut h = host.as_str();

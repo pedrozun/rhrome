@@ -17,53 +17,25 @@ const SIDEBAR_URL: &str = "rhrome://chrome/?sidebar";
 fn host_of(url: &str) -> String {
     url::Url::parse(url)
         .ok()
-        .and_then(|u| {
-            u.host_str()
-                .map(|h| h.trim_start_matches("www.").to_ascii_lowercase())
-        })
+        .and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_ascii_lowercase()))
         .unwrap_or_default()
 }
 
 /// Schemes a tab may load besides http(s) and internal pages.
 /// Schemes owned by the engine itself; everything else that isn't web or Rhrome is an app link.
 fn is_external_app_scheme(uri: &str) -> bool {
-    let Some(scheme) = crate::external::scheme_of(uri) else {
-        return false;
-    };
+    let Some(scheme) = crate::external::scheme_of(uri) else { return false };
     !matches!(
         scheme.as_str(),
-        "http"
-            | "https"
-            | "rhrome"
-            | "about"
-            | "data"
-            | "blob"
-            | "file"
-            | "chrome"
-            | "edge"
-            | "devtools"
-            | "view-source"
-            | "chrome-extension"
-            | "extension"
-            | "chrome-untrusted"
-            | "edge-untrusted"
-            | "javascript"
-            | "ws"
-            | "wss"
+        "http" | "https" | "rhrome" | "about" | "data" | "blob" | "file" | "chrome" | "edge" | "devtools" | "view-source"
+            | "chrome-extension" | "extension" | "chrome-untrusted" | "edge-untrusted" | "javascript" | "ws" | "wss"
     )
 }
 
 fn allowed_other_scheme(uri: &str) -> bool {
-    [
-        "about:",
-        "data:",
-        "blob:",
-        "file:",
-        "chrome-extension:",
-        "extension:",
-    ]
-    .iter()
-    .any(|p| uri.starts_with(p))
+    ["about:", "data:", "blob:", "file:", "chrome-extension:", "extension:"]
+        .iter()
+        .any(|p| uri.starts_with(p))
 }
 
 fn decode_data_url(data_url: &str) -> Option<(String, Vec<u8>)> {
@@ -80,26 +52,14 @@ fn decode_data_url(data_url: &str) -> Option<(String, Vec<u8>)> {
 
 /// Rewrites the `<html …>` tag of an internal document with the current theme attributes.
 fn themed_html(key: ViewKey, body: &[u8]) -> Vec<u8> {
-    let Ok(text) = std::str::from_utf8(body) else {
+    let Ok(text) = std::str::from_utf8(body) else { return body.to_vec() };
+    let Some((attrs, private)) = hot::with(|h| (h.theme_attrs.clone(), h.private.contains(&key))) else {
         return body.to_vec();
     };
-    let Some((attrs, private)) = hot::with(|h| (h.theme_attrs.clone(), h.private.contains(&key)))
-    else {
-        return body.to_vec();
-    };
-    let Some(start) = text.find("<html") else {
-        return body.to_vec();
-    };
-    let Some(len) = text[start..].find('>') else {
-        return body.to_vec();
-    };
+    let Some(start) = text.find("<html") else { return body.to_vec() };
+    let Some(len) = text[start..].find('>') else { return body.to_vec() };
     let private = if private { " data-private" } else { "" };
-    format!(
-        "{}<html {attrs}{private}>{}",
-        &text[..start],
-        &text[start + len + 1..]
-    )
-    .into_bytes()
+    format!("{}<html {attrs}{private}>{}", &text[..start], &text[start + len + 1..]).into_bytes()
 }
 
 impl ViewHandler for Dispatcher {
@@ -107,48 +67,25 @@ impl ViewHandler for Dispatcher {
         queue::push(Queued::View(key, event));
     }
 
-    fn context_items(
-        &self,
-        key: ViewKey,
-        t: &rhrome_engine::ContextTarget,
-    ) -> Vec<rhrome_engine::ContextItem> {
+    fn context_items(&self, key: ViewKey, t: &rhrome_engine::ContextTarget) -> Vec<rhrome_engine::ContextItem> {
         if !matches!(hot::role(key), Some(Role::Tab { .. })) {
             return Vec::new();
         }
-        let Some((Some(player), ru)) = hot::with(|h| (h.media_player.clone(), h.ui_ru)) else {
-            return Vec::new();
-        };
+        let Some((Some(player), ru)) = hot::with(|h| (h.media_player.clone(), h.ui_ru)) else { return Vec::new() };
         let mut items = Vec::new();
         if t.media && crate::players::media_address(&t.source, &t.page).is_some() {
-            let label = if ru {
-                format!("Открыть видео в {}", player.name)
-            } else {
-                format!("Open video in {}", player.name)
-            };
+            let label = if ru { format!("Открыть видео в {}", player.name) } else { format!("Open video in {}", player.name) };
             items.push(rhrome_engine::ContextItem { id: 1, label });
         }
         if crate::players::is_media_link(&t.link) {
-            let label = if ru {
-                format!("Открыть ссылку в {}", player.name)
-            } else {
-                format!("Open link in {}", player.name)
-            };
+            let label = if ru { format!("Открыть ссылку в {}", player.name) } else { format!("Open link in {}", player.name) };
             items.push(rhrome_engine::ContextItem { id: 2, label });
         }
         items
     }
 
-    fn on_page_menu(
-        &self,
-        key: ViewKey,
-        x: i32,
-        y: i32,
-        items: Vec<rhrome_engine::PageMenuItem>,
-        menu: rhrome_engine::PageMenu,
-    ) -> bool {
-        let Some(Role::Tab { window, tab }) = hot::role(key) else {
-            return false;
-        };
+    fn on_page_menu(&self, key: ViewKey, x: i32, y: i32, items: Vec<rhrome_engine::PageMenuItem>, menu: rhrome_engine::PageMenu) -> bool {
+        let Some(Role::Tab { window, tab }) = hot::role(key) else { return false };
         if !hot::with(|h| h.rhrome_page_menu).unwrap_or(false) || items.is_empty() {
             return false;
         }
@@ -157,9 +94,7 @@ impl ViewHandler for Dispatcher {
     }
 
     fn on_context_item(&self, _key: ViewKey, id: u32, t: &rhrome_engine::ContextTarget) {
-        let Some(Some(player)) = hot::with(|h| h.media_player.clone()) else {
-            return;
-        };
+        let Some(Some(player)) = hot::with(|h| h.media_player.clone()) else { return };
         let url = match id {
             1 => crate::players::media_address(&t.source, &t.page),
             2 => Some(t.link.clone()),
@@ -176,18 +111,10 @@ impl ViewHandler for Dispatcher {
         hot::with(|h| h.capturing_keys.remove(&key));
         match hot::role(key) {
             Some(Role::Chrome(_)) => {
-                return if uri == CHROME_URL || uri == SIDEBAR_URL {
-                    NavigationDecision::Allow
-                } else {
-                    NavigationDecision::Cancel
-                };
+                return if uri == CHROME_URL || uri == SIDEBAR_URL { NavigationDecision::Allow } else { NavigationDecision::Cancel };
             }
             Some(Role::Flyout(_)) => {
-                return if uri == FLYOUT_URL {
-                    NavigationDecision::Allow
-                } else {
-                    NavigationDecision::Cancel
-                };
+                return if uri == FLYOUT_URL { NavigationDecision::Allow } else { NavigationDecision::Cancel };
             }
             // An extension popup stays on extension pages; a web link opens in a new tab.
             Some(Role::ExtPopup(window)) => {
@@ -243,11 +170,7 @@ impl ViewHandler for Dispatcher {
                     return None;
                 }
                 // The HTTPS page sent us back to HTTP: the site wants HTTP; allow it this session.
-                if req.redirect
-                    && h.https_pending
-                        .get(&key)
-                        .is_some_and(|p| crate::https::site(&host_of(p)) == site)
-                {
+                if req.redirect && h.https_pending.get(&key).is_some_and(|p| crate::https::site(&host_of(p)) == site) {
                     h.https_pending.remove(&key);
                     h.http_allowed.insert(site);
                     return None;
@@ -269,10 +192,7 @@ impl ViewHandler for Dispatcher {
         if uri.starts_with("http://") || uri.starts_with("https://") {
             // Userscript installation (Greasy Fork, OpenUserJS, …).
             if rhrome_userscripts::is_userscript_url(uri) {
-                queue::push(Queued::InstallScript {
-                    key,
-                    url: uri.to_owned(),
-                });
+                queue::push(Queued::InstallScript { key, url: uri.to_owned() });
                 return NavigationDecision::Cancel;
             }
 
@@ -290,10 +210,7 @@ impl ViewHandler for Dispatcher {
             .flatten()
             .is_some();
             if blocked {
-                queue::push(Queued::ShowBlocked {
-                    key,
-                    url: uri.to_owned(),
-                });
+                queue::push(Queued::ShowBlocked { key, url: uri.to_owned() });
                 return NavigationDecision::Cancel;
             }
 
@@ -339,11 +256,7 @@ impl ViewHandler for Dispatcher {
                     .flatten()
                     .and_then(|u| rhrome_core::omnibox::origin_of(&u))
                     .unwrap_or_default();
-                queue::push(Queued::ExternalUri {
-                    key,
-                    uri: uri.to_owned(),
-                    origin,
-                });
+                queue::push(Queued::ExternalUri { key, uri: uri.to_owned(), origin });
             }
             return NavigationDecision::Cancel;
         }
@@ -420,18 +333,16 @@ impl ViewHandler for Dispatcher {
         if crate::external::is_dangerous(uri) {
             tracing::warn!(key, uri, "blocked dangerous external protocol");
         } else {
-            queue::push(Queued::ExternalUri {
-                key,
-                uri: uri.to_owned(),
-                origin: origin.to_owned(),
-            });
+            queue::push(Queued::ExternalUri { key, uri: uri.to_owned(), origin: origin.to_owned() });
         }
         false
     }
 }
 
+
 fn resource_decision(key: ViewKey, req: &ResourceRequest) -> ResourceDecision {
     let uri = req.uri.as_str();
+
 
     // ── Internal assets ──
     if is_internal_url(uri) {
@@ -439,8 +350,7 @@ fn resource_decision(key: ViewKey, req: &ResourceRequest) -> ResourceDecision {
             Some(Role::Chrome(_) | Role::Flyout(_)) => true,
             Some(Role::ExtPopup(_)) => false,
             Some(Role::Tab { .. }) => {
-                hot::with(|h| h.top_urls.get(&key).is_some_and(|u| is_internal_url(u)))
-                    .unwrap_or(false)
+                hot::with(|h| h.top_urls.get(&key).is_some_and(|u| is_internal_url(u))).unwrap_or(false)
             }
             None => false,
         };
@@ -449,11 +359,7 @@ fn resource_decision(key: ViewKey, req: &ResourceRequest) -> ResourceDecision {
             Some(a) => ResourceDecision::Respond {
                 status: 200,
                 mime: a.mime.to_owned(),
-                body: if a.mime.starts_with("text/html") {
-                    themed_html(key, a.body)
-                } else {
-                    a.body.to_vec()
-                },
+                body: if a.mime.starts_with("text/html") { themed_html(key, a.body) } else { a.body.to_vec() },
                 extra_headers: format!(
                     "Content-Security-Policy: {}\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store\r\n",
                     rhrome_ui::assets::CSP
@@ -495,9 +401,7 @@ fn resource_decision(key: ViewKey, req: &ResourceRequest) -> ResourceDecision {
         }
         (verdict, gpc, reduce_hints)
     });
-    let Some((verdict, gpc, reduce_hints)) = decision else {
-        return ResourceDecision::Continue;
-    };
+    let Some((verdict, gpc, reduce_hints)) = decision else { return ResourceDecision::Continue };
     match verdict {
         Verdict::Block => ResourceDecision::Block,
         Verdict::Redirect(data_url) => match decode_data_url(&data_url) {
@@ -544,8 +448,7 @@ mod tests {
 
     #[test]
     fn decodes_data_urls() {
-        let (mime, body) =
-            decode_data_url("data:application/javascript;base64,KGZ1bmN0aW9uKCl7fSkoKTs=").unwrap();
+        let (mime, body) = decode_data_url("data:application/javascript;base64,KGZ1bmN0aW9uKCl7fSkoKTs=").unwrap();
         assert_eq!(mime, "application/javascript");
         assert_eq!(body, b"(function(){})();");
         assert!(decode_data_url("https://x").is_none());

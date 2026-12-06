@@ -23,11 +23,7 @@ const RESOURCES_ID: &str = "resources";
 /// Lists older than this are refreshed in the background.
 pub const MAX_AGE: Duration = Duration::from_secs(4 * 24 * 3600);
 const MAX_DOWNLOAD_BYTES: u64 = 25 * 1024 * 1024;
-const USER_AGENT: &str = concat!(
-    "Rhrome/",
-    env!("CARGO_PKG_VERSION"),
-    " (filter list updater)"
-);
+const USER_AGENT: &str = concat!("Rhrome/", env!("CARGO_PKG_VERSION"), " (filter list updater)");
 
 #[derive(Debug, thiserror::Error)]
 pub enum ListError {
@@ -77,13 +73,7 @@ fn now_ms() -> i64 {
 /// List ids come from settings; never let one escape the filters directory.
 fn safe_id(id: &str) -> String {
     id.chars()
-        .map(|c| {
-            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
-                c
-            } else {
-                '_'
-            }
-        })
+        .map(|c| if c.is_ascii_alphanumeric() || c == '-' || c == '_' { c } else { '_' })
         .collect()
 }
 
@@ -104,9 +94,7 @@ impl FilterStore {
     }
 
     fn save_meta(&self) {
-        let Ok(text) = serde_json::to_string_pretty(&self.meta) else {
-            return;
-        };
+        let Ok(text) = serde_json::to_string_pretty(&self.meta) else { return };
         let tmp = self.dir.join("meta.json.tmp");
         if std::fs::write(&tmp, text).is_ok() {
             let _ = std::fs::rename(tmp, self.dir.join("meta.json"));
@@ -114,11 +102,7 @@ impl FilterStore {
     }
 
     /// Texts of all enabled lists that are available locally (bundled list always is).
-    pub fn enabled_texts(
-        &self,
-        subs: &[FilterListSubscription],
-        custom_rules: &str,
-    ) -> Vec<String> {
+    pub fn enabled_texts(&self, subs: &[FilterListSubscription], custom_rules: &str) -> Vec<String> {
         let mut out = Vec::new();
         for sub in subs.iter().filter(|s| s.enabled) {
             if sub.id == BUNDLED_LIST_ID {
@@ -229,11 +213,7 @@ impl FilterStore {
                     downloaded: bundled || self.list_path(&s.id).exists(),
                     last_updated: meta.last_updated,
                     last_error: meta.last_error,
-                    bytes: if bundled {
-                        BUNDLED_LIST.len() as u64
-                    } else {
-                        meta.bytes
-                    },
+                    bytes: if bundled { BUNDLED_LIST.len() as u64 } else { meta.bytes },
                 }
             })
             .collect()
@@ -299,10 +279,7 @@ pub fn fetch_https_bytes(url: &str, limit: u64) -> Result<Vec<u8>, ListError> {
         )
         .build()
         .into();
-    let mut response = agent
-        .get(url)
-        .call()
-        .map_err(|e| ListError::Http(e.to_string()))?;
+    let mut response = agent.get(url).call().map_err(|e| ListError::Http(e.to_string()))?;
     let mut bytes = Vec::new();
     response
         .body_mut()
@@ -315,11 +292,7 @@ pub fn fetch_https_bytes(url: &str, limit: u64) -> Result<Vec<u8>, ListError> {
 
 /// Like [`fetch_https_bytes`], reporting `(received, total)` as the body arrives (total when
 /// the server says it).
-pub fn fetch_https_bytes_progress(
-    url: &str,
-    limit: u64,
-    mut progress: impl FnMut(u64, Option<u64>),
-) -> Result<Vec<u8>, ListError> {
+pub fn fetch_https_bytes_progress(url: &str, limit: u64, mut progress: impl FnMut(u64, Option<u64>)) -> Result<Vec<u8>, ListError> {
     if !url.starts_with("https://") {
         return Err(ListError::InsecureUrl);
     }
@@ -335,22 +308,13 @@ pub fn fetch_https_bytes_progress(
         )
         .build()
         .into();
-    let mut response = agent
-        .get(url)
-        .call()
-        .map_err(|e| ListError::Http(e.to_string()))?;
-    let total = response
-        .headers()
-        .get("content-length")
-        .and_then(|v| v.to_str().ok())
-        .and_then(|v| v.parse::<u64>().ok());
+    let mut response = agent.get(url).call().map_err(|e| ListError::Http(e.to_string()))?;
+    let total = response.headers().get("content-length").and_then(|v| v.to_str().ok()).and_then(|v| v.parse::<u64>().ok());
     let mut reader = response.body_mut().with_config().limit(limit).reader();
     let mut bytes = Vec::with_capacity(total.unwrap_or(0).min(limit) as usize);
     let mut buf = vec![0u8; 64 * 1024];
     loop {
-        let n = reader
-            .read(&mut buf)
-            .map_err(|e| ListError::Http(e.to_string()))?;
+        let n = reader.read(&mut buf).map_err(|e| ListError::Http(e.to_string()))?;
         if n == 0 {
             break;
         }
@@ -367,11 +331,7 @@ fn looks_like_filter_list(text: &str) -> bool {
     }
     text.lines().take(200).any(|l| {
         let l = l.trim();
-        l.starts_with("||")
-            || l.contains("##")
-            || l.starts_with('!')
-            || l.starts_with("0.0.0.0")
-            || l.starts_with("@@")
+        l.starts_with("||") || l.contains("##") || l.starts_with('!') || l.starts_with("0.0.0.0") || l.starts_with("@@")
     })
 }
 
@@ -408,20 +368,14 @@ mod tests {
 
     #[test]
     fn rejects_insecure_urls() {
-        assert!(matches!(
-            fetch_https_text("http://example.com/list.txt"),
-            Err(ListError::InsecureUrl)
-        ));
+        assert!(matches!(fetch_https_text("http://example.com/list.txt"), Err(ListError::InsecureUrl)));
     }
 
     #[test]
     fn list_mirrors() {
         let m = mirrors("https://ublockorigin.github.io/uAssets/filters/badware.min.txt");
         assert_eq!(m.len(), 2);
-        assert_eq!(
-            m[1],
-            "https://ublockorigin.pages.dev/filters/badware.min.txt"
-        );
+        assert_eq!(m[1], "https://ublockorigin.pages.dev/filters/badware.min.txt");
         assert_eq!(mirrors("https://example.com/l.txt").len(), 1);
     }
 
@@ -442,11 +396,7 @@ mod tests {
         ];
         let texts = store.enabled_texts(&subs, "||custom.example^");
         assert_eq!(texts.len(), 3);
-        let due: Vec<_> = store
-            .due_for_update(&subs, false)
-            .iter()
-            .map(|s| s.id.clone())
-            .collect();
+        let due: Vec<_> = store.due_for_update(&subs, false).iter().map(|s| s.id.clone()).collect();
         assert_eq!(due, ["a"]); // never updated, so stale; b is disabled; bundled is local
         let status = store.status(&subs);
         assert!(status[0].downloaded && status[1].downloaded && !status[2].downloaded);

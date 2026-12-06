@@ -4,14 +4,11 @@
 use crate::LaunchArgs;
 use crate::win::wide;
 use rhrome_core::paths::ProfilePaths;
-use windows::Win32::Foundation::{
-    CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, LPARAM, WPARAM,
-};
+use windows::Win32::Foundation::{CloseHandle, ERROR_ALREADY_EXISTS, GetLastError, HANDLE, LPARAM, WPARAM};
 use windows::Win32::System::DataExchange::COPYDATASTRUCT;
 use windows::Win32::System::Threading::CreateMutexW;
 use windows::Win32::UI::WindowsAndMessaging::{
-    ASFW_ANY, AllowSetForegroundWindow, FindWindowExW, HWND_MESSAGE, SMTO_ABORTIFHUNG,
-    SendMessageTimeoutW, WM_COPYDATA,
+    AllowSetForegroundWindow, ASFW_ANY, FindWindowExW, HWND_MESSAGE, SendMessageTimeoutW, SMTO_ABORTIFHUNG, WM_COPYDATA,
 };
 
 pub const MESSAGE_CLASS: &str = "RhromeMessageWindow";
@@ -65,12 +62,7 @@ fn forward(paths: &ProfilePaths, args: &LaunchArgs) {
     .to_string();
     // SAFETY: FindWindow/SendMessageTimeout with a COPYDATASTRUCT that outlives the call.
     unsafe {
-        let Ok(hwnd) = FindWindowExW(
-            Some(HWND_MESSAGE),
-            None,
-            &wide(MESSAGE_CLASS),
-            &wide(&mutex_name(paths)),
-        ) else {
+        let Ok(hwnd) = FindWindowExW(Some(HWND_MESSAGE), None, &wide(MESSAGE_CLASS), &wide(&mutex_name(paths))) else {
             return;
         };
         let _ = AllowSetForegroundWindow(ASFW_ANY);

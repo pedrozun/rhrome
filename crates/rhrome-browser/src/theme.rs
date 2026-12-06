@@ -17,16 +17,8 @@ pub fn frame_rgb(settings: &Settings, private: bool) -> [u8; 3] {
         return [0x1b, 0x17, 0x26];
     }
     let base = base_frame_rgb(settings);
-    let accent = if settings
-        .appearance
-        .accent
-        .eq_ignore_ascii_case(DEFAULT_ACCENT)
-    {
-        if is_dark(settings) {
-            "#a8c7fa"
-        } else {
-            "#0b57d0"
-        }
+    let accent = if settings.appearance.accent.eq_ignore_ascii_case(DEFAULT_ACCENT) {
+        if is_dark(settings) { "#a8c7fa" } else { "#0b57d0" }
     } else {
         settings.appearance.accent.as_str()
     };
@@ -35,11 +27,7 @@ pub fn frame_rgb(settings: &Settings, private: bool) -> [u8; 3] {
         (true, Some(acc)) => {
             let w = if is_dark(settings) { 0.09 } else { 0.11 };
             let mix = |a: u8, b: u8| (f64::from(a) * w + f64::from(b) * (1.0 - w)).round() as u8;
-            [
-                mix(acc[0], base[0]),
-                mix(acc[1], base[1]),
-                mix(acc[2], base[2]),
-            ]
+            [mix(acc[0], base[0]), mix(acc[1], base[1]), mix(acc[2], base[2])]
         }
         _ => base,
     }
@@ -128,14 +116,8 @@ pub fn html_attrs(settings: &Settings) -> String {
     let a = &settings.appearance;
     let enum_str = |v: serde_json::Value| v.as_str().unwrap_or_default().to_owned();
     // The stock accent means "the palette's own" (tokens.css): no inline override then.
-    let custom = a.accent.len() == 7
-        && a.accent.starts_with('#')
-        && !a.accent.eq_ignore_ascii_case(DEFAULT_ACCENT);
-    let accent = if custom {
-        format!("--accent:{}", a.accent)
-    } else {
-        String::new()
-    };
+    let custom = a.accent.len() == 7 && a.accent.starts_with('#') && !a.accent.eq_ignore_ascii_case(DEFAULT_ACCENT);
+    let accent = if custom { format!("--accent:{}", a.accent) } else { String::new() };
     format!(
         r#"data-lang="{}" data-theme="{}" data-palette="{}" data-density="{}" data-style="{}" data-motion="{}"{} style="{accent}{}""#,
         ui_language(settings),

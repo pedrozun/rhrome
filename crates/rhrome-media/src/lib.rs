@@ -65,11 +65,7 @@ mod tests {
         assert!(report.error.is_none(), "{:?}", report.error);
         assert!(!report.codecs.is_empty());
         // Every Windows 10/11 install ships a software H.264 decoder.
-        let h264 = report
-            .codecs
-            .iter()
-            .find(|c| c.codec == "H.264 / AVC")
-            .unwrap();
+        let h264 = report.codecs.iter().find(|c| c.codec == "H.264 / AVC").unwrap();
         assert!(!h264.software.is_empty() || !h264.hardware.is_empty());
     }
 }

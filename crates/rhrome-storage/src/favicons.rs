@@ -13,24 +13,17 @@ fn page_key(url: &str) -> String {
 }
 
 fn host_key(url: &str) -> Option<String> {
-    url_host(url)
-        .filter(|h| !h.is_empty())
-        .map(|h| format!("h:{h}"))
+    url_host(url).filter(|h| !h.is_empty()).map(|h| format!("h:{h}"))
 }
 
 impl Storage {
     /// A page showed this icon: it becomes its host's icon, and replaces the page's own
     /// icon if one was imported. Returns whether anything changed.
     pub fn record_page_favicon(&self, url: &str, png: &[u8]) -> Result<bool> {
-        if png.is_empty()
-            || png.len() > MAX_ICON_BYTES
-            || !(url.starts_with("http://") || url.starts_with("https://"))
-        {
+        if png.is_empty() || png.len() > MAX_ICON_BYTES || !(url.starts_with("http://") || url.starts_with("https://")) {
             return Ok(false);
         }
-        let Some(host) = host_key(url) else {
-            return Ok(false);
-        };
+        let Some(host) = host_key(url) else { return Ok(false) };
         let now = now_ms();
         let mut changed = self.conn().execute(
             "INSERT INTO favicons (key, png, updated_at) VALUES (?1, ?2, ?3)
@@ -55,9 +48,7 @@ impl Storage {
                 "INSERT INTO favicons (key, png, updated_at) VALUES (?1, ?2, ?3)
                  ON CONFLICT(key) DO UPDATE SET png = excluded.png, updated_at = excluded.updated_at",
             )?;
-            let mut host = tx.prepare(
-                "INSERT OR IGNORE INTO favicons (key, png, updated_at) VALUES (?1, ?2, ?3)",
-            )?;
+            let mut host = tx.prepare("INSERT OR IGNORE INTO favicons (key, png, updated_at) VALUES (?1, ?2, ?3)")?;
             let now = now_ms();
             for (url, png) in icons {
                 if png.is_empty() || png.len() > MAX_ICON_BYTES {
@@ -76,13 +67,8 @@ impl Storage {
 
     /// The icon for a page: its own imported icon, else its host's.
     pub fn favicon_for(&self, url: &str) -> Result<Option<Vec<u8>>> {
-        let mut stmt = self
-            .conn()
-            .prepare_cached("SELECT png FROM favicons WHERE key = ?1")?;
-        if let Some(png) = stmt
-            .query_row([page_key(url)], |r| r.get::<_, Vec<u8>>(0))
-            .optional()?
-        {
+        let mut stmt = self.conn().prepare_cached("SELECT png FROM favicons WHERE key = ?1")?;
+        if let Some(png) = stmt.query_row([page_key(url)], |r| r.get::<_, Vec<u8>>(0)).optional()? {
             return Ok(Some(png));
         }
         match host_key(url) {
@@ -103,39 +89,14 @@ mod tests {
     #[test]
     fn page_icon_wins_over_host_icon() {
         let mut s = Storage::in_memory().unwrap();
-        assert!(
-            s.record_page_favicon("https://docs.google.com/a", b"host")
-                .unwrap()
-        );
-        assert!(
-            !s.record_page_favicon("https://docs.google.com/b", b"host")
-                .unwrap(),
-            "same icon is no change"
-        );
-        s.import_favicons(&[(
-            "https://docs.google.com/spreadsheets/x".into(),
-            b"sheet".to_vec(),
-        )])
-        .unwrap();
-        assert_eq!(
-            s.favicon_for("https://docs.google.com/spreadsheets/x")
-                .unwrap()
-                .unwrap(),
-            b"sheet"
-        );
-        assert_eq!(
-            s.favicon_for("https://docs.google.com/other")
-                .unwrap()
-                .unwrap(),
-            b"host"
-        );
+        assert!(s.record_page_favicon("https://docs.google.com/a", b"host").unwrap());
+        assert!(!s.record_page_favicon("https://docs.google.com/b", b"host").unwrap(), "same icon is no change");
+        s.import_favicons(&[("https://docs.google.com/spreadsheets/x".into(), b"sheet".to_vec())]).unwrap();
+        assert_eq!(s.favicon_for("https://docs.google.com/spreadsheets/x").unwrap().unwrap(), b"sheet");
+        assert_eq!(s.favicon_for("https://docs.google.com/other").unwrap().unwrap(), b"host");
         assert!(s.favicon_for("https://example.com/").unwrap().is_none());
         assert!(!s.record_page_favicon("rhrome://settings/", b"x").unwrap());
         s.clear_favicons().unwrap();
-        assert!(
-            s.favicon_for("https://docs.google.com/a")
-                .unwrap()
-                .is_none()
-        );
+        assert!(s.favicon_for("https://docs.google.com/a").unwrap().is_none());
     }
 }

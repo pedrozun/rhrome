@@ -41,13 +41,7 @@ fn row_to_login(r: &rusqlite::Row<'_>) -> rusqlite::Result<Login> {
 impl Storage {
     /// Inserts a login or, if one exists for the same origin and username, replaces its
     /// password. Returns the id.
-    pub fn upsert_login(
-        &self,
-        origin: &str,
-        username: &str,
-        secret: &[u8],
-        note: &str,
-    ) -> Result<i64> {
+    pub fn upsert_login(&self, origin: &str, username: &str, secret: &[u8], note: &str) -> Result<i64> {
         if origin.is_empty() {
             return Err(StorageError::Invalid("login without origin"));
         }
@@ -68,14 +62,7 @@ impl Storage {
         )?)
     }
 
-    pub fn update_login(
-        &self,
-        id: i64,
-        origin: &str,
-        username: &str,
-        secret: Option<&[u8]>,
-        note: &str,
-    ) -> Result<()> {
+    pub fn update_login(&self, id: i64, origin: &str, username: &str, secret: Option<&[u8]>, note: &str) -> Result<()> {
         let n = match secret {
             Some(s) => self.conn().execute(
                 "UPDATE logins SET origin = ?2, username = ?3, secret = ?4, note = ?5, updated_at = ?6 WHERE id = ?1",
@@ -86,20 +73,12 @@ impl Storage {
                 params![id, origin, username, note, now_ms()],
             )?,
         };
-        if n == 0 {
-            Err(StorageError::NotFound)
-        } else {
-            Ok(())
-        }
+        if n == 0 { Err(StorageError::NotFound) } else { Ok(()) }
     }
 
     pub fn login(&self, id: i64) -> Result<Login> {
         self.conn()
-            .query_row(
-                &format!("SELECT {COLUMNS} FROM logins WHERE id = ?1"),
-                [id],
-                row_to_login,
-            )
+            .query_row(&format!("SELECT {COLUMNS} FROM logins WHERE id = ?1"), [id], row_to_login)
             .optional()?
             .ok_or(StorageError::NotFound)
     }
@@ -125,24 +104,16 @@ impl Storage {
     }
 
     pub fn count_logins_for_origin(&self, origin: &str) -> Result<i64> {
-        Ok(self.conn().query_row(
-            "SELECT COUNT(*) FROM logins WHERE origin = ?1",
-            [origin],
-            |r| r.get(0),
-        )?)
+        Ok(self.conn().query_row("SELECT COUNT(*) FROM logins WHERE origin = ?1", [origin], |r| r.get(0))?)
     }
 
     pub fn touch_login(&self, id: i64) -> Result<()> {
-        self.conn().execute(
-            "UPDATE logins SET last_used = ?2 WHERE id = ?1",
-            params![id, now_ms()],
-        )?;
+        self.conn().execute("UPDATE logins SET last_used = ?2 WHERE id = ?1", params![id, now_ms()])?;
         Ok(())
     }
 
     pub fn delete_login(&self, id: i64) -> Result<()> {
-        self.conn()
-            .execute("DELETE FROM logins WHERE id = ?1", [id])?;
+        self.conn().execute("DELETE FROM logins WHERE id = ?1", [id])?;
         Ok(())
     }
 
@@ -154,32 +125,22 @@ impl Storage {
     pub fn is_never_save(&self, origin: &str) -> Result<bool> {
         Ok(self
             .conn()
-            .query_row(
-                "SELECT 1 FROM login_never WHERE origin = ?1",
-                [origin],
-                |_| Ok(()),
-            )
+            .query_row("SELECT 1 FROM login_never WHERE origin = ?1", [origin], |_| Ok(()))
             .optional()?
             .is_some())
     }
 
     pub fn set_never_save(&self, origin: &str, never: bool) -> Result<()> {
         if never {
-            self.conn().execute(
-                "INSERT OR IGNORE INTO login_never (origin) VALUES (?1)",
-                [origin],
-            )?;
+            self.conn().execute("INSERT OR IGNORE INTO login_never (origin) VALUES (?1)", [origin])?;
         } else {
-            self.conn()
-                .execute("DELETE FROM login_never WHERE origin = ?1", [origin])?;
+            self.conn().execute("DELETE FROM login_never WHERE origin = ?1", [origin])?;
         }
         Ok(())
     }
 
     pub fn never_save_sites(&self) -> Result<Vec<String>> {
-        let mut stmt = self
-            .conn()
-            .prepare_cached("SELECT origin FROM login_never ORDER BY origin")?;
+        let mut stmt = self.conn().prepare_cached("SELECT origin FROM login_never ORDER BY origin")?;
         let rows = stmt.query_map([], |r| r.get(0))?;
         Ok(rows.collect::<rusqlite::Result<_>>()?)
     }
@@ -192,21 +153,15 @@ mod tests {
     #[test]
     fn login_lifecycle() {
         let s = Storage::in_memory().unwrap();
-        let id = s
-            .upsert_login("https://a.example", "alice", b"enc1", "")
-            .unwrap();
-        let id2 = s
-            .upsert_login("https://a.example", "alice", b"enc2", "work")
-            .unwrap();
+        let id = s.upsert_login("https://a.example", "alice", b"enc1", "").unwrap();
+        let id2 = s.upsert_login("https://a.example", "alice", b"enc2", "work").unwrap();
         assert_eq!(id, id2, "same site + user updates in place");
         assert_eq!(s.login(id).unwrap().secret, b"enc2");
-        s.upsert_login("https://b.example", "bob", b"x", "")
-            .unwrap();
+        s.upsert_login("https://b.example", "bob", b"x", "").unwrap();
         assert_eq!(s.logins("").unwrap().len(), 2);
         assert_eq!(s.logins("alice").unwrap().len(), 1);
         assert_eq!(s.count_logins_for_origin("https://a.example").unwrap(), 1);
-        s.update_login(id, "https://a.example", "alice2", None, "n")
-            .unwrap();
+        s.update_login(id, "https://a.example", "alice2", None, "n").unwrap();
         assert_eq!(s.login(id).unwrap().username, "alice2");
         assert_eq!(s.login(id).unwrap().secret, b"enc2");
         s.delete_login(id).unwrap();

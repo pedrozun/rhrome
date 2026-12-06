@@ -68,28 +68,16 @@ pub fn default_dir() -> PathBuf {
             }
         }
     }
-    std::env::var_os("USERPROFILE")
-        .map(|h| Path::new(&h).join("Downloads"))
-        .unwrap_or_else(std::env::temp_dir)
+    std::env::var_os("USERPROFILE").map(|h| Path::new(&h).join("Downloads")).unwrap_or_else(std::env::temp_dir)
 }
 
 /// Picks a non-existing path in `dir` for `file_name` ("name (1).ext", "name (2).ext", …).
 pub fn unique_path(dir: &Path, file_name: &str) -> PathBuf {
     let clean: String = file_name
         .chars()
-        .map(|c| {
-            if "<>:\"/\\|?*".contains(c) || c.is_control() {
-                '_'
-            } else {
-                c
-            }
-        })
+        .map(|c| if "<>:\"/\\|?*".contains(c) || c.is_control() { '_' } else { c })
         .collect();
-    let clean = if clean.trim().is_empty() {
-        "download".to_owned()
-    } else {
-        clean
-    };
+    let clean = if clean.trim().is_empty() { "download".to_owned() } else { clean };
     let candidate = dir.join(&clean);
     if !candidate.exists() {
         return candidate;
@@ -127,11 +115,7 @@ impl Downloads {
                 started: r.started_at,
             })
             .collect();
-        Self {
-            items,
-            dirty: true,
-            urgent: true,
-        }
+        Self { items, dirty: true, urgent: true }
     }
 
     pub fn start(&mut self, op: Download, private: bool, storage: Option<&Storage>) -> DownloadId {
@@ -140,14 +124,9 @@ impl Downloads {
         let db_id = if private {
             None
         } else {
-            storage.and_then(|s| {
-                s.insert_download(&info.uri, &info.path, &info.mime, info.total)
-                    .ok()
-            })
+            storage.and_then(|s| s.insert_download(&info.uri, &info.path, &info.mime, info.total).ok())
         };
-        op.subscribe(move |info| {
-            crate::queue::push(crate::queue::Queued::DownloadUpdate(id, info))
-        });
+        op.subscribe(move |info| crate::queue::push(crate::queue::Queued::DownloadUpdate(id, info)));
         self.items.insert(
             0,
             DownloadItem {
@@ -172,18 +151,12 @@ impl Downloads {
     }
 
     pub fn update(&mut self, id: DownloadId, info: DownloadInfo, storage: Option<&Storage>) {
-        let Some(item) = self.items.iter_mut().find(|i| i.id == id) else {
-            return;
-        };
+        let Some(item) = self.items.iter_mut().find(|i| i.id == id) else { return };
         let now = Instant::now();
         let dt = now.duration_since(item.sample.0).as_secs_f64();
         if dt >= 0.25 {
             let instant = (info.received - item.sample.1).max(0) as f64 / dt;
-            item.speed = if item.speed == 0.0 {
-                instant
-            } else {
-                item.speed * 0.7 + instant * 0.3
-            };
+            item.speed = if item.speed == 0.0 { instant } else { item.speed * 0.7 + instant * 0.3 };
             item.sample = (now, info.received);
         }
         let new_state = map_state(info.status);
@@ -199,14 +172,10 @@ impl Downloads {
         self.urgent |= state_changed;
         if state_changed || !new_state.is_active() {
             if let (Some(db), Some(storage)) = (item.db_id, storage) {
-                let _ =
-                    storage.update_download(db, item.state, item.received, item.total, &item.path);
+                let _ = storage.update_download(db, item.state, item.received, item.total, &item.path);
             }
         }
-        if state_changed
-            && new_state != DownloadState::InProgress
-            && new_state != DownloadState::Paused
-        {
+        if state_changed && new_state != DownloadState::InProgress && new_state != DownloadState::Paused {
             tracing::info!(state = state_str(new_state), "download finished");
         }
         self.dirty = true;
@@ -217,11 +186,7 @@ impl Downloads {
     }
 
     pub fn remove(&mut self, id: DownloadId, storage: Option<&Storage>) {
-        if let Some(pos) = self
-            .items
-            .iter()
-            .position(|i| i.id == id && !i.state.is_active())
-        {
+        if let Some(pos) = self.items.iter().position(|i| i.id == id && !i.state.is_active()) {
             let item = self.items.remove(pos);
             if let (Some(db), Some(s)) = (item.db_id, storage) {
                 let _ = s.delete_download_record(db);
@@ -277,18 +242,10 @@ impl Downloads {
 
     /// (active downloads, overall progress 0..1 or -1 if unknown)
     pub fn summary(&self) -> (usize, f64) {
-        let active: Vec<_> = self
-            .items
-            .iter()
-            .filter(|i| i.state == DownloadState::InProgress)
-            .collect();
+        let active: Vec<_> = self.items.iter().filter(|i| i.state == DownloadState::InProgress).collect();
         let total: i64 = active.iter().map(|i| i.total.max(0)).sum();
         let received: i64 = active.iter().map(|i| i.received).sum();
-        let progress = if total > 0 {
-            received as f64 / total as f64
-        } else {
-            -1.0
-        };
+        let progress = if total > 0 { received as f64 / total as f64 } else { -1.0 };
         (active.len(), progress)
     }
 }
@@ -305,10 +262,7 @@ mod tests {
         std::fs::write(&p1, "x").unwrap();
         let p2 = unique_path(&dir, "a.txt");
         assert_eq!(p2.file_name().unwrap(), "a (1).txt");
-        assert_eq!(
-            unique_path(&dir, "bad:name?.zip").file_name().unwrap(),
-            "bad_name_.zip"
-        );
+        assert_eq!(unique_path(&dir, "bad:name?.zip").file_name().unwrap(), "bad_name_.zip");
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

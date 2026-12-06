@@ -5,9 +5,7 @@ fn main() {
     println!("cargo:rerun-if-env-changed=RHROME_SETUP_PAYLOAD");
     println!("cargo:rerun-if-changed=resources/setup.rc");
     let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("OUT_DIR"));
-    let payload = std::env::var("RHROME_SETUP_PAYLOAD")
-        .ok()
-        .filter(|p| !p.is_empty());
+    let payload = std::env::var("RHROME_SETUP_PAYLOAD").ok().filter(|p| !p.is_empty());
     match payload {
         Some(path) => {
             println!("cargo:rerun-if-changed={path}");

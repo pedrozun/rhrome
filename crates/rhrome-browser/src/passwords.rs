@@ -70,35 +70,22 @@ if(user&&U)setv(user,U);if(pw){{setv(pw,P);pw.focus();}}else if(user)user.focus(
 
 /// Handles `{"rhrome_pw": …}` from web content: verify the token, then offer to save.
 pub fn on_capture(app: &mut App, key: ViewKey, value: &Value) {
-    let Some(raw) = value.get("rhrome_pw") else {
-        return;
-    };
+    let Some(raw) = value.get("rhrome_pw") else { return };
     let token = raw["token"].as_str().unwrap_or_default();
-    let username = raw["username"]
-        .as_str()
-        .unwrap_or_default()
-        .trim()
-        .to_owned();
+    let username = raw["username"].as_str().unwrap_or_default().trim().to_owned();
     let password = raw["password"].as_str().unwrap_or_default().to_owned();
     let (valid, top) = hot::with(|h| {
-        (
-            h.pw_tokens.get(&key).is_some_and(|t| t == token),
-            h.top_urls.get(&key).cloned().unwrap_or_default(),
-        )
+        (h.pw_tokens.get(&key).is_some_and(|t| t == token), h.top_urls.get(&key).cloned().unwrap_or_default())
     })
     .unwrap_or_default();
     if !valid || password.is_empty() || password.len() > 4096 || username.len() > 512 {
         return;
     }
-    let Some(Role::Tab { window, .. }) = hot::role(key) else {
-        return;
-    };
+    let Some(Role::Tab { window, .. }) = hot::role(key) else { return };
     if app.window(window).is_none_or(|w| w.private) {
         return;
     }
-    let Some(origin) = rhrome_core::omnibox::origin_of(&top) else {
-        return;
-    };
+    let Some(origin) = rhrome_core::omnibox::origin_of(&top) else { return };
     if app.storage.is_never_save(&origin).unwrap_or(false) {
         return;
     }
@@ -121,16 +108,8 @@ pub fn on_capture(app: &mut App, key: ViewKey, value: &Value) {
         "update": update,
         "accounts": existing.len(),
     });
-    app.pending_password = Some(PendingPassword {
-        window,
-        origin,
-        username,
-        password,
-    });
-    let anchor = app
-        .window(window)
-        .map(|w| w.omnibox_anchor)
-        .unwrap_or_default();
+    app.pending_password = Some(PendingPassword { window, origin, username, password });
+    let anchor = app.window(window).map(|w| w.omnibox_anchor).unwrap_or_default();
     app.show_flyout(window, FlyoutKind::SavePassword, anchor, data, None);
 }
 
@@ -169,23 +148,12 @@ fn fill(app: &mut App, window: WindowId, id: i64) -> CmdResult {
 fn csv_rows(app: &App) -> Result<Vec<vault::CsvLogin>, String> {
     let mut out = Vec::new();
     for l in app.storage.logins("").map_err(|e| e.to_string())? {
-        out.push(vault::CsvLogin {
-            origin: l.origin,
-            username: l.username,
-            password: vault::decrypt(&l.secret)?,
-            note: l.note,
-        });
+        out.push(vault::CsvLogin { origin: l.origin, username: l.username, password: vault::decrypt(&l.secret)?, note: l.note });
     }
     Ok(out)
 }
 
-pub fn handle(
-    app: &mut App,
-    window: WindowId,
-    key: ViewKey,
-    rid: Option<u64>,
-    cmd: Command,
-) -> CmdResult {
+pub fn handle(app: &mut App, window: WindowId, key: ViewKey, rid: Option<u64>, cmd: Command) -> CmdResult {
     match cmd {
         Command::PasswordsGet { query } => {
             let list: Vec<Value> = app
@@ -206,28 +174,15 @@ pub fn handle(
                 })
                 .collect();
             let never = app.storage.never_save_sites().map_err(|e| e.to_string())?;
-            Ok(Some(
-                json!({ "logins": list, "never": never, "offer_to_save": app.settings.privacy.password_manager }),
-            ))
+            Ok(Some(json!({ "logins": list, "never": never, "offer_to_save": app.settings.privacy.password_manager })))
         }
         Command::PasswordReveal { id } => {
             let login = app.storage.login(id).map_err(|e| e.to_string())?;
             Ok(Some(json!({ "password": vault::decrypt(&login.secret)? })))
         }
-        Command::PasswordSave {
-            id,
-            origin,
-            username,
-            password,
-            note,
-        } => {
-            let with_scheme = if origin.contains("://") {
-                origin
-            } else {
-                format!("https://{origin}")
-            };
-            let origin = rhrome_core::omnibox::origin_of(&with_scheme)
-                .ok_or("Enter the site address, e.g. https://example.com")?;
+        Command::PasswordSave { id, origin, username, password, note } => {
+            let with_scheme = if origin.contains("://") { origin } else { format!("https://{origin}") };
+            let origin = rhrome_core::omnibox::origin_of(&with_scheme).ok_or("Enter the site address, e.g. https://example.com")?;
             let secret = match &password {
                 Some(p) if p.is_empty() => return Err("The password cannot be empty".into()),
                 Some(p) => Some(vault::encrypt(p)?),
@@ -235,15 +190,10 @@ pub fn handle(
             };
             let id = match (id, secret) {
                 (Some(id), secret) => {
-                    app.storage
-                        .update_login(id, &origin, username.trim(), secret.as_deref(), &note)
-                        .map_err(|e| e.to_string())?;
+                    app.storage.update_login(id, &origin, username.trim(), secret.as_deref(), &note).map_err(|e| e.to_string())?;
                     id
                 }
-                (None, Some(secret)) => app
-                    .storage
-                    .upsert_login(&origin, username.trim(), &secret, &note)
-                    .map_err(|e| e.to_string())?,
+                (None, Some(secret)) => app.storage.upsert_login(&origin, username.trim(), &secret, &note).map_err(|e| e.to_string())?,
                 (None, None) => return Err("The password cannot be empty".into()),
             };
             mark_dirty(app);
@@ -255,36 +205,25 @@ pub fn handle(
             Ok(Some(Value::Null))
         }
         Command::PasswordNeverRemove { origin } => {
-            app.storage
-                .set_never_save(&origin, false)
-                .map_err(|e| e.to_string())?;
+            app.storage.set_never_save(&origin, false).map_err(|e| e.to_string())?;
             Ok(Some(Value::Null))
         }
         Command::PasswordsImport => {
             let owner = app.window(window).map(|w| w.hwnd).unwrap_or_default();
             queue::outside(move || {
-                let Some(path) = crate::dialogs::pick_file(
-                    owner,
-                    "Import passwords (CSV)",
-                    "Password export (CSV)",
-                    "*.csv",
-                ) else {
+                let Some(path) = crate::dialogs::pick_file(owner, "Import passwords (CSV)", "Password export (CSV)", "*.csv") else {
                     if let Some(rid) = rid {
                         reply(key, rid, Value::Null);
                     }
                     return;
                 };
-                let parsed = std::fs::read_to_string(&path)
-                    .map_err(|e| e.to_string())
-                    .and_then(|t| vault::import_csv(&t));
+                let parsed = std::fs::read_to_string(&path).map_err(|e| e.to_string()).and_then(|t| vault::import_csv(&t));
                 queue::with_app(move |app| {
                     let result = parsed.and_then(|rows| {
                         let mut n = 0;
                         for r in rows {
                             let secret = vault::encrypt(&r.password)?;
-                            app.storage
-                                .upsert_login(&r.origin, &r.username, &secret, &r.note)
-                                .map_err(|e| e.to_string())?;
+                            app.storage.upsert_login(&r.origin, &r.username, &secret, &r.note).map_err(|e| e.to_string())?;
                             n += 1;
                         }
                         Ok(n)
@@ -302,15 +241,10 @@ pub fn handle(
         Command::PasswordsExport => {
             let rows = csv_rows(app)?;
             let owner = app.window(window).map(|w| w.hwnd).unwrap_or_default();
-            let suggested = crate::downloads::default_dir()
-                .join("Rhrome Passwords.csv")
-                .to_string_lossy()
-                .into_owned();
+            let suggested = crate::downloads::default_dir().join("Rhrome Passwords.csv").to_string_lossy().into_owned();
             queue::outside(move || {
                 let result = match crate::dialogs::save_file(owner, &suggested) {
-                    Some(path) => std::fs::write(&path, vault::export_csv(&rows))
-                        .map(|_| Some(path))
-                        .map_err(|e| e.to_string()),
+                    Some(path) => std::fs::write(&path, vault::export_csv(&rows)).map(|_| Some(path)).map_err(|e| e.to_string()),
                     None => Ok(None),
                 };
                 if let Some(rid) = rid {
@@ -324,22 +258,16 @@ pub fn handle(
         }
         Command::PasswordFill { id } => fill(app, window, id),
         Command::PasswordPromptResponse { action, username } => {
-            let Some(p) = app.pending_password.take() else {
-                return Ok(Some(Value::Null));
-            };
+            let Some(p) = app.pending_password.take() else { return Ok(Some(Value::Null)) };
             match action.as_str() {
                 "save" => {
                     let user = username.unwrap_or(p.username);
                     let secret = vault::encrypt(&p.password)?;
-                    app.storage
-                        .upsert_login(&p.origin, user.trim(), &secret, "")
-                        .map_err(|e| e.to_string())?;
+                    app.storage.upsert_login(&p.origin, user.trim(), &secret, "").map_err(|e| e.to_string())?;
                     app.toast_all("Password saved");
                 }
                 "never" => {
-                    app.storage
-                        .set_never_save(&p.origin, true)
-                        .map_err(|e| e.to_string())?;
+                    app.storage.set_never_save(&p.origin, true).map_err(|e| e.to_string())?;
                 }
                 _ => {}
             }

@@ -61,28 +61,13 @@ fn mime(name: &str, aliases: &[&str], kind: MimeType, content: &[u8]) -> Resourc
 
 pub fn builtin_resources() -> Vec<Resource> {
     vec![
-        mime(
-            "noop.js",
-            &["noopjs", "noop-0.1s.js"],
-            MimeType::ApplicationJavascript,
-            b"(function(){})();",
-        ),
+        mime("noop.js", &["noopjs", "noop-0.1s.js"], MimeType::ApplicationJavascript, b"(function(){})();"),
         mime("noop.txt", &["nooptext"], MimeType::TextPlain, b""),
-        mime(
-            "noop.html",
-            &["noopframe"],
-            MimeType::TextHtml,
-            b"<!DOCTYPE html>",
-        ),
+        mime("noop.html", &["noopframe"], MimeType::TextHtml, b"<!DOCTYPE html>"),
         mime("noop.css", &[], MimeType::TextCss, b""),
         mime("noop.json", &[], MimeType::ApplicationJson, b"{}"),
         mime("empty", &[], MimeType::TextPlain, b""),
-        mime(
-            "1x1.gif",
-            &["1x1-transparent.gif"],
-            MimeType::ImageGif,
-            PIXEL_GIF,
-        ),
+        mime("1x1.gif", &["1x1-transparent.gif"], MimeType::ImageGif, PIXEL_GIF),
         Resource {
             name: "set-constant.js".into(),
             aliases: vec!["set-constant".into(), "set.js".into()],

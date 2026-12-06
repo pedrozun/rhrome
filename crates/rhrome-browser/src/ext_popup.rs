@@ -9,9 +9,7 @@ use rhrome_engine::{RECT, View, ViewKey};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows::Win32::Graphics::Gdi::{
-    GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
-};
+use windows::Win32::Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -83,14 +81,7 @@ impl ExtPopup {
         };
         round_corners(hwnd);
         tracing::debug!(hwnd = hwnd.0 as usize, "extension popup window");
-        Self {
-            hwnd,
-            view: None,
-            key: rhrome_core::ids::TabId::next().0,
-            ext_id,
-            anchor,
-            shown: false,
-        }
+        Self { hwnd, view: None, key: rhrome_core::ids::TabId::next().0, ext_id, anchor, shown: false }
     }
 
     /// The page reported its size: place the popup under the button, inside the monitor.
@@ -98,28 +89,12 @@ impl ExtPopup {
         let scale = dpi_scale(owner);
         let w = (width.clamp(MIN, MAX_W) * scale).ceil() as i32;
         let h = (height.clamp(MIN, MAX_H) * scale).ceil() as i32;
-        tracing::debug!(
-            width,
-            height,
-            w,
-            h,
-            first = !self.shown,
-            "extension popup sized"
-        );
+        tracing::debug!(width, height, w, h, first = !self.shown, "extension popup sized");
         let a = self.anchor;
         // SAFETY: monitor queries and positioning of our own popup window.
         unsafe {
-            let monitor = MonitorFromPoint(
-                POINT {
-                    x: a.left,
-                    y: a.bottom,
-                },
-                MONITOR_DEFAULTTONEAREST,
-            );
-            let mut mi = MONITORINFO {
-                cbSize: size_of::<MONITORINFO>() as u32,
-                ..Default::default()
-            };
+            let monitor = MonitorFromPoint(POINT { x: a.left, y: a.bottom }, MONITOR_DEFAULTTONEAREST);
+            let mut mi = MONITORINFO { cbSize: size_of::<MONITORINFO>() as u32, ..Default::default() };
             let _ = GetMonitorInfoW(monitor, &mut mi);
             let work = mi.rcWork;
             let gap = (2.0 * scale) as i32;
@@ -135,12 +110,7 @@ impl ExtPopup {
             }
         }
         if let Some(v) = &self.view {
-            v.set_bounds(RECT {
-                left: 0,
-                top: 0,
-                right: w,
-                bottom: h,
-            });
+            v.set_bounds(RECT { left: 0, top: 0, right: w, bottom: h });
             v.set_visible(true);
             if !self.shown {
                 v.focus();

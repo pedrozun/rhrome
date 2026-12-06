@@ -10,9 +10,7 @@ use rhrome_core::ids::WindowId;
 use rhrome_engine::{RECT, View, ViewKey};
 use rhrome_ui::{Anchor, protocol::FlyoutKind};
 use windows::Win32::Foundation::{HWND, LPARAM, LRESULT, POINT, WPARAM};
-use windows::Win32::Graphics::Gdi::{
-    ClientToScreen, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
-};
+use windows::Win32::Graphics::Gdi::{ClientToScreen, GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
@@ -78,14 +76,7 @@ impl Flyout {
     }
 
     /// Prepares the flyout; it becomes visible once the content reports its size.
-    pub fn open(
-        &mut self,
-        owner: HWND,
-        chrome_origin_y: i32,
-        kind: FlyoutKind,
-        anchor: Anchor,
-        json: &str,
-    ) {
+    pub fn open(&mut self, owner: HWND, chrome_origin_y: i32, kind: FlyoutKind, anchor: Anchor, json: &str) {
         self.anchor = anchor_rect(owner, chrome_origin_y, anchor);
         self.kind = Some(kind);
         self.activate = kind != FlyoutKind::Omnibox;
@@ -105,13 +96,7 @@ impl Flyout {
         let a = self.anchor;
         // SAFETY: monitor queries and window positioning of our own popup.
         unsafe {
-            let monitor = MonitorFromPoint(
-                POINT {
-                    x: a.left,
-                    y: a.bottom,
-                },
-                MONITOR_DEFAULTTONEAREST,
-            );
+            let monitor = MonitorFromPoint(POINT { x: a.left, y: a.bottom }, MONITOR_DEFAULTTONEAREST);
             let mut mi = MONITORINFO {
                 cbSize: size_of::<MONITORINFO>() as u32,
                 ..Default::default()
@@ -122,17 +107,7 @@ impl Flyout {
             // Toolbar buttons on the right open their panels right-aligned to the button; things
             // anchored on the left (address bar, site info, prompts, tab menu) open left-aligned.
             let x = match self.kind {
-                Some(
-                    FlyoutKind::Omnibox
-                    | FlyoutKind::SiteInfo
-                    | FlyoutKind::Permission
-                    | FlyoutKind::TabMenu
-                    | FlyoutKind::BookmarkMenu
-                    | FlyoutKind::BookmarkFolder
-                    | FlyoutKind::GroupMenu
-                    | FlyoutKind::SpaceMenu
-                    | FlyoutKind::PageMenu,
-                ) => a.left,
+                Some(FlyoutKind::Omnibox | FlyoutKind::SiteInfo | FlyoutKind::Permission | FlyoutKind::TabMenu | FlyoutKind::BookmarkMenu | FlyoutKind::BookmarkFolder | FlyoutKind::GroupMenu | FlyoutKind::SpaceMenu | FlyoutKind::PageMenu) => a.left,
                 // Anchored to the whole address bar: align with its right end.
                 Some(FlyoutKind::Confirm) => a.left - w / 2,
                 _ => a.right - w,
@@ -142,23 +117,14 @@ impl Flyout {
             if y + h > work.bottom {
                 y = (a.top - h - gap).max(work.top);
             }
-            let flags = if self.activate {
-                SWP_SHOWWINDOW
-            } else {
-                SWP_SHOWWINDOW | SWP_NOACTIVATE
-            };
+            let flags = if self.activate { SWP_SHOWWINDOW } else { SWP_SHOWWINDOW | SWP_NOACTIVATE };
             let _ = SetWindowPos(self.hwnd, Some(HWND_TOPMOST), x, y, w, h, flags);
             if self.activate {
                 let _ = SetForegroundWindow(self.hwnd);
             }
         }
         if let Some(v) = &self.view {
-            v.set_bounds(RECT {
-                left: 0,
-                top: 0,
-                right: w,
-                bottom: h,
-            });
+            v.set_bounds(RECT { left: 0, top: 0, right: w, bottom: h });
             v.set_visible(true);
             if self.activate {
                 v.focus();
@@ -206,10 +172,7 @@ impl Flyout {
 /// Converts an anchor in chrome-view CSS pixels to a screen rectangle in physical pixels.
 pub fn anchor_rect(owner: HWND, chrome_origin_y: i32, anchor: Anchor) -> RECT {
     let scale = dpi_scale(owner);
-    let mut origin = POINT {
-        x: 0,
-        y: chrome_origin_y,
-    };
+    let mut origin = POINT { x: 0, y: chrome_origin_y };
     // SAFETY: converting a client point of our own window.
     unsafe {
         let _ = ClientToScreen(owner, &mut origin);
@@ -261,8 +224,7 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
             if raw != 0 {
                 let id = WindowId(raw as u64);
                 let no_activate = crate::app::with(|a| {
-                    a.window(id)
-                        .is_some_and(|w| w.flyout.is_open(FlyoutKind::Omnibox))
+                    a.window(id).is_some_and(|w| w.flyout.is_open(FlyoutKind::Omnibox))
                 })
                 .unwrap_or(false);
                 if no_activate {

@@ -33,17 +33,7 @@ pub fn is_local(host: &str) -> bool {
     if host.is_empty() || !host.contains('.') || host.parse::<std::net::Ipv4Addr>().is_ok() {
         return true;
     }
-    const LOCAL: [&str; 9] = [
-        ".localhost",
-        ".local",
-        ".lan",
-        ".home",
-        ".internal",
-        ".home.arpa",
-        ".test",
-        ".intranet",
-        ".corp",
-    ];
+    const LOCAL: [&str; 9] = [".localhost", ".local", ".lan", ".home", ".internal", ".home.arpa", ".test", ".intranet", ".corp"];
     host == "localhost" || LOCAL.iter().any(|s| host.ends_with(s))
 }
 
@@ -59,14 +49,8 @@ mod tests {
 
     #[test]
     fn upgrades_public_sites_only() {
-        assert_eq!(
-            upgrade_target("http://example.com/a?b#c").as_deref(),
-            Some("https://example.com/a?b#c")
-        );
-        assert_eq!(
-            upgrade_target("http://Example.org").as_deref(),
-            Some("https://Example.org")
-        );
+        assert_eq!(upgrade_target("http://example.com/a?b#c").as_deref(), Some("https://example.com/a?b#c"));
+        assert_eq!(upgrade_target("http://Example.org").as_deref(), Some("https://Example.org"));
         assert_eq!(upgrade_target("https://example.com/"), None);
         assert_eq!(upgrade_target("http://localhost:3000/"), None);
         assert_eq!(upgrade_target("http://192.168.1.1/"), None);

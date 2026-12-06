@@ -21,66 +21,22 @@ const MAX: usize = 8;
 
 /// Address-bar quick actions after ">": (id, title, extra words incl. Russian).
 pub const QUICK_ACTIONS: &[(&str, &str, &str)] = &[
-    (
-        "clear-site",
-        "Clear cookies and data for this site",
-        "очистить куки данные сайт cookies выйти storage",
-    ),
-    (
-        "mute-all",
-        "Mute all tabs",
-        "звук выключить заглушить все mute sound",
-    ),
-    (
-        "unmute-all",
-        "Unmute all tabs",
-        "звук включить все unmute sound",
-    ),
-    (
-        "unload-others",
-        "Unload other tabs",
-        "выгрузить память остальные другие memory",
-    ),
-    (
-        "close-others",
-        "Close other tabs",
-        "закрыть остальные другие вкладки",
-    ),
-    (
-        "group-tab",
-        "Add this tab to a new group",
-        "группа группу вкладку group",
-    ),
-    (
-        "private",
-        "New private window",
-        "приватное окно инкогнито incognito",
-    ),
-    (
-        "bookmarks-bar",
-        "Show or hide the bookmarks bar",
-        "панель закладок закладки bar",
-    ),
+    ("clear-site", "Clear cookies and data for this site", "очистить куки данные сайт cookies выйти storage"),
+    ("mute-all", "Mute all tabs", "звук выключить заглушить все mute sound"),
+    ("unmute-all", "Unmute all tabs", "звук включить все unmute sound"),
+    ("unload-others", "Unload other tabs", "выгрузить память остальные другие memory"),
+    ("close-others", "Close other tabs", "закрыть остальные другие вкладки"),
+    ("group-tab", "Add this tab to a new group", "группа группу вкладку group"),
+    ("private", "New private window", "приватное окно инкогнито incognito"),
+    ("bookmarks-bar", "Show or hide the bookmarks bar", "панель закладок закладки bar"),
     ("find", "Find on page", "найти поиск странице search"),
-    (
-        "settings",
-        "Open settings",
-        "настройки параметры preferences",
-    ),
+    ("settings", "Open settings", "настройки параметры preferences"),
     ("history", "Open history", "история"),
     ("downloads", "Open downloads", "загрузки скачанные"),
     ("bookmarks", "Open bookmarks", "закладки"),
     ("passwords", "Open passwords", "пароли логины"),
-    (
-        "import",
-        "Import from another browser",
-        "импорт перенести chrome firefox edge",
-    ),
-    (
-        "welcome",
-        "Show the welcome tour",
-        "знакомство приветствие тур welcome",
-    ),
+    ("import", "Import from another browser", "импорт перенести chrome firefox edge"),
+    ("welcome", "Show the welcome tour", "знакомство приветствие тур welcome"),
 ];
 
 /// Resolves `@keyword query` to an engine-specific search.
@@ -108,12 +64,7 @@ pub fn resolve_input(settings: &Settings, input: &str) -> Option<String> {
 /// An open tab the address bar can switch to: (window, tab, title, url).
 pub type OpenTab = (u64, u64, String, String);
 
-pub fn suggest(
-    settings: &Settings,
-    storage: Option<&Storage>,
-    input: &str,
-    open_tabs: &[OpenTab],
-) -> Vec<Suggestion> {
+pub fn suggest(settings: &Settings, storage: Option<&Storage>, input: &str, open_tabs: &[OpenTab]) -> Vec<Suggestion> {
     let text = input.trim();
     let mut out: Vec<Suggestion> = Vec::new();
     if text.is_empty() {
@@ -123,12 +74,7 @@ pub fn suggest(
 
     // 1. What the user typed.
     if let Some((name, url)) = keyword_search(settings, text) {
-        out.push(Suggestion {
-            kind: "search",
-            title: format!("Search {name}"),
-            display: text.to_owned(),
-            url,
-        });
+        out.push(Suggestion { kind: "search", title: format!("Search {name}"), display: text.to_owned(), url });
     } else {
         match classify(text) {
             Some(OmniboxAction::Navigate(url)) => out.push(Suggestion {
@@ -148,18 +94,8 @@ pub fn suggest(
     }
 
     // 1b. Arithmetic and unit conversion: the answer, copied on Enter.
-    if let Some(result) =
-        rhrome_core::calc::evaluate(text).or_else(|| rhrome_core::calc::convert(text))
-    {
-        out.insert(
-            0,
-            Suggestion {
-                kind: "calc",
-                title: format!("= {result}"),
-                display: text.to_owned(),
-                url: format!("rhrome-calc:{result}"),
-            },
-        );
+    if let Some(result) = rhrome_core::calc::evaluate(text).or_else(|| rhrome_core::calc::convert(text)) {
+        out.insert(0, Suggestion { kind: "calc", title: format!("= {result}"), display: text.to_owned(), url: format!("rhrome-calc:{result}") });
     }
 
     // 1c. Quick actions: "> mute", "> очистить куки"…
@@ -167,18 +103,9 @@ pub fn suggest(
         let q = q.trim().to_lowercase();
         let mut cmds: Vec<Suggestion> = QUICK_ACTIONS
             .iter()
-            .filter(|(_, title, words)| {
-                q.is_empty()
-                    || q.split_whitespace()
-                        .all(|w| title.to_lowercase().contains(w) || words.contains(w))
-            })
+            .filter(|(_, title, words)| q.is_empty() || q.split_whitespace().all(|w| title.to_lowercase().contains(w) || words.contains(w)))
             .take(MAX)
-            .map(|(id, title, _)| Suggestion {
-                kind: "command",
-                title: (*title).to_owned(),
-                display: "Quick action".into(),
-                url: format!("rhrome-cmd:{id}"),
-            })
+            .map(|(id, title, _)| Suggestion { kind: "command", title: (*title).to_owned(), display: "Quick action".into(), url: format!("rhrome-cmd:{id}") })
             .collect();
         cmds.append(&mut out);
         return cmds.into_iter().take(MAX).collect();
@@ -194,19 +121,8 @@ pub fn suggest(
             if n >= 2 {
                 break;
             }
-            if title.to_lowercase().contains(&lower)
-                || display_url(url).to_lowercase().contains(&lower)
-            {
-                out.push(Suggestion {
-                    kind: "tab",
-                    title: if title.is_empty() {
-                        display_url(url)
-                    } else {
-                        title.clone()
-                    },
-                    display: "Switch to this tab".into(),
-                    url: format!("rhrome-tab:{w}:{t}"),
-                });
+            if title.to_lowercase().contains(&lower) || display_url(url).to_lowercase().contains(&lower) {
+                out.push(Suggestion { kind: "tab", title: if title.is_empty() { display_url(url) } else { title.clone() }, display: "Switch to this tab".into(), url: format!("rhrome-tab:{w}:{t}") });
                 n += 1;
             }
         }
@@ -230,26 +146,12 @@ pub fn suggest(
         if let Some(storage) = storage {
             for b in storage.search_bookmarks(text, 3).unwrap_or_default() {
                 if let Some(url) = b.url {
-                    out.push(Suggestion {
-                        kind: "bookmark",
-                        title: b.title,
-                        display: display_url(&url),
-                        url,
-                    });
+                    out.push(Suggestion { kind: "bookmark", title: b.title, display: display_url(&url), url });
                 }
             }
             for h in storage.suggest_history(text, MAX).unwrap_or_default() {
-                let title = if h.title.is_empty() {
-                    display_url(&h.url)
-                } else {
-                    h.title
-                };
-                out.push(Suggestion {
-                    kind: "history",
-                    title,
-                    display: display_url(&h.url),
-                    url: h.url,
-                });
+                let title = if h.title.is_empty() { display_url(&h.url) } else { h.title };
+                out.push(Suggestion { kind: "history", title, display: display_url(&h.url), url: h.url });
             }
         }
     }
@@ -269,9 +171,7 @@ mod tests {
     fn suggests_typed_url_and_history() {
         let settings = Settings::default();
         let mut storage = Storage::in_memory().unwrap();
-        storage
-            .record_visit("https://example.com/docs", "Example docs")
-            .unwrap();
+        storage.record_visit("https://example.com/docs", "Example docs").unwrap();
         let s = suggest(&settings, Some(&storage), "example.com", &[]);
         assert_eq!(s[0].kind, "navigate");
         assert!(s.iter().any(|x| x.kind == "history"));
@@ -287,17 +187,9 @@ mod tests {
     #[test]
     fn open_tabs_and_calculator() {
         let settings = Settings::default();
-        let tabs = vec![(
-            1,
-            7,
-            "Inbox — Mail".to_owned(),
-            "https://mail.example.com/".to_owned(),
-        )];
+        let tabs = vec![(1, 7, "Inbox — Mail".to_owned(), "https://mail.example.com/".to_owned())];
         let s = suggest(&settings, None, "inbox", &tabs);
-        assert!(
-            s.iter()
-                .any(|x| x.kind == "tab" && x.url == "rhrome-tab:1:7")
-        );
+        assert!(s.iter().any(|x| x.kind == "tab" && x.url == "rhrome-tab:1:7"));
         let s = suggest(&settings, None, "2+2*3", &tabs);
         assert_eq!(s[0].kind, "calc");
         assert_eq!(s[0].url, "rhrome-calc:8");
@@ -314,11 +206,7 @@ mod tests {
         let settings = Settings::default();
         let url = resolve_input(&settings, "@w Rust (language)").unwrap();
         assert!(url.starts_with("https://en.wikipedia.org/"));
-        assert!(
-            resolve_input(&settings, "@unknown x")
-                .unwrap()
-                .starts_with("https://duckduckgo.com/")
-        );
+        assert!(resolve_input(&settings, "@unknown x").unwrap().starts_with("https://duckduckgo.com/"));
     }
 }
 
@@ -328,12 +216,7 @@ static LATEST: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(
 
 /// Asks the search engine for suggestions after a short pause in typing. Only the newest
 /// request survives; results arrive as `WorkerResult::SearchSuggestions`.
-pub fn fetch_remote(
-    window: rhrome_core::ids::WindowId,
-    query: &str,
-    template: &'static str,
-    sender: crate::queue::WorkerSender,
-) {
+pub fn fetch_remote(window: rhrome_core::ids::WindowId, query: &str, template: &'static str, sender: crate::queue::WorkerSender) {
     use std::sync::atomic::Ordering;
     let seq = LATEST.fetch_add(1, Ordering::SeqCst) + 1;
     let query = query.to_owned();
@@ -348,16 +231,10 @@ pub fn fetch_remote(
                 return;
             }
             let url = search_url(template, &query);
-            let Ok(bytes) = rhrome_privacy::fetch_https_bytes(&url, 64 * 1024) else {
-                return;
-            };
+            let Ok(bytes) = rhrome_privacy::fetch_https_bytes(&url, 64 * 1024) else { return };
             let items = parse_opensearch(&bytes);
             if LATEST.load(Ordering::SeqCst) == seq && !items.is_empty() {
-                sender.send(crate::queue::WorkerResult::SearchSuggestions {
-                    window,
-                    query,
-                    items,
-                });
+                sender.send(crate::queue::WorkerResult::SearchSuggestions { window, query, items });
             }
         })
         .ok();
@@ -366,59 +243,29 @@ pub fn fetch_remote(
 /// `["query", ["a", "b", …], …]` → `["a", "b", …]` (some engines answer in Windows-1251/Latin-1
 /// only when asked; we request UTF-8 and drop anything unreadable).
 pub fn parse_opensearch(bytes: &[u8]) -> Vec<String> {
-    let Ok(text) = std::str::from_utf8(bytes) else {
-        return Vec::new();
-    };
-    let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else {
-        return Vec::new();
-    };
+    let Ok(text) = std::str::from_utf8(bytes) else { return Vec::new() };
+    let Ok(v) = serde_json::from_str::<serde_json::Value>(text) else { return Vec::new() };
     v.get(1)
         .and_then(|a| a.as_array())
-        .map(|a| {
-            a.iter()
-                .filter_map(|s| s.as_str())
-                .map(|s| s.trim().to_owned())
-                .filter(|s| !s.is_empty())
-                .take(8)
-                .collect()
-        })
+        .map(|a| a.iter().filter_map(|s| s.as_str()).map(|s| s.trim().to_owned()).filter(|s| !s.is_empty()).take(8).collect())
         .unwrap_or_default()
 }
 
 impl crate::app::App {
-    pub fn merge_search_suggestions(
-        &mut self,
-        window: rhrome_core::ids::WindowId,
-        query: &str,
-        items: Vec<String>,
-    ) {
+    pub fn merge_search_suggestions(&mut self, window: rhrome_core::ids::WindowId, query: &str, items: Vec<String>) {
         let engine = self.settings.search.active_engine();
-        let Some(w) = self.window_mut(window) else {
-            return;
-        };
-        if w.omnibox_query.trim() != query
-            || !w.flyout.is_open(rhrome_ui::protocol::FlyoutKind::Omnibox)
-        {
+        let Some(w) = self.window_mut(window) else { return };
+        if w.omnibox_query.trim() != query || !w.flyout.is_open(rhrome_ui::protocol::FlyoutKind::Omnibox) {
             return;
         }
         let lower = query.to_lowercase();
         let mut extra: Vec<Suggestion> = Vec::new();
         for s in items {
             let l = s.to_lowercase();
-            if l == lower
-                || w.suggestions
-                    .iter()
-                    .chain(extra.iter())
-                    .any(|x| x.kind == "search" && x.title.to_lowercase() == l)
-            {
+            if l == lower || w.suggestions.iter().chain(extra.iter()).any(|x| x.kind == "search" && x.title.to_lowercase() == l) {
                 continue;
             }
-            extra.push(Suggestion {
-                kind: "suggest",
-                url: search_url(&engine.template, &s),
-                title: s,
-                display: String::new(),
-            });
+            extra.push(Suggestion { kind: "suggest", url: search_url(&engine.template, &s), title: s, display: String::new() });
             if extra.len() == 5 {
                 break;
             }
@@ -432,21 +279,9 @@ impl crate::app::App {
         w.suggestions.extend(tail);
         w.suggestions.truncate(12);
         let anchor = w.omnibox_anchor;
-        let data =
-            serde_json::json!({ "items": w.suggestions, "selected": 0, "width": anchor.width });
-        w.post_chrome(
-            &rhrome_ui::Event::Suggestions {
-                items: data["items"].clone(),
-            }
-            .to_json(),
-        );
-        self.show_flyout(
-            window,
-            rhrome_ui::protocol::FlyoutKind::Omnibox,
-            anchor,
-            data,
-            None,
-        );
+        let data = serde_json::json!({ "items": w.suggestions, "selected": 0, "width": anchor.width });
+        w.post_chrome(&rhrome_ui::Event::Suggestions { items: data["items"].clone() }.to_json());
+        self.show_flyout(window, rhrome_ui::protocol::FlyoutKind::Omnibox, anchor, data, None);
     }
 }
 
@@ -454,14 +289,8 @@ impl crate::app::App {
 mod remote_tests {
     #[test]
     fn parses_opensearch_answers() {
-        assert_eq!(
-            super::parse_opensearch(br#"["rust",["rust lang","rust game"]]"#),
-            vec!["rust lang", "rust game"]
-        );
-        assert_eq!(
-            super::parse_opensearch("[\"мизу\",[\"мизу браузер\"],[],[]]".as_bytes()),
-            vec!["мизу браузер"]
-        );
+        assert_eq!(super::parse_opensearch(br#"["rust",["rust lang","rust game"]]"#), vec!["rust lang", "rust game"]);
+        assert_eq!(super::parse_opensearch("[\"мизу\",[\"мизу браузер\"],[],[]]".as_bytes()), vec!["мизу браузер"]);
         assert!(super::parse_opensearch(b"<html>").is_empty());
     }
 }

@@ -6,9 +6,7 @@ use std::cell::RefCell;
 use webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2CompositionController3;
 use windows::Win32::Foundation::{HWND, POINT, POINTL};
 use windows::Win32::System::Com::IDataObject;
-use windows::Win32::System::Ole::{
-    DROPEFFECT, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl, RegisterDragDrop, RevokeDragDrop,
-};
+use windows::Win32::System::Ole::{DROPEFFECT, DROPEFFECT_NONE, IDropTarget, IDropTarget_Impl, RegisterDragDrop, RevokeDragDrop};
 use windows::Win32::System::SystemServices::MODIFIERKEYS_FLAGS;
 use windows_core::{Ref, implement};
 
@@ -20,19 +18,11 @@ struct DropTarget {
 
 impl DropTarget {
     /// Moves the drag to whatever view is under `pt`, sending leave/enter as needed.
-    fn retarget(
-        &self,
-        data: Option<&IDataObject>,
-        keys: u32,
-        pt: &POINTL,
-        effect: *mut DROPEFFECT,
-    ) -> windows_core::Result<()> {
+    fn retarget(&self, data: Option<&IDataObject>, keys: u32, pt: &POINTL, effect: *mut DROPEFFECT) -> windows_core::Result<()> {
         let screen = POINT { x: pt.x, y: pt.y };
         let target = crate::host::drag_target_at(self.hwnd, screen);
         let mut state = self.state.borrow_mut();
-        let data = data
-            .cloned()
-            .or_else(|| state.as_ref().and_then(|(_, d)| d.clone()));
+        let data = data.cloned().or_else(|| state.as_ref().and_then(|(_, d)| d.clone()));
         match target {
             Some((comp, local)) => {
                 let same = state.as_ref().is_some_and(|(c, _)| c == &comp);
@@ -69,23 +59,12 @@ impl DropTarget {
 }
 
 impl IDropTarget_Impl for DropTarget_Impl {
-    fn DragEnter(
-        &self,
-        data: Ref<'_, IDataObject>,
-        keys: MODIFIERKEYS_FLAGS,
-        pt: &POINTL,
-        effect: *mut DROPEFFECT,
-    ) -> windows_core::Result<()> {
+    fn DragEnter(&self, data: Ref<'_, IDataObject>, keys: MODIFIERKEYS_FLAGS, pt: &POINTL, effect: *mut DROPEFFECT) -> windows_core::Result<()> {
         self.state.borrow_mut().take();
         self.retarget(data.as_ref(), keys.0, pt, effect)
     }
 
-    fn DragOver(
-        &self,
-        keys: MODIFIERKEYS_FLAGS,
-        pt: &POINTL,
-        effect: *mut DROPEFFECT,
-    ) -> windows_core::Result<()> {
+    fn DragOver(&self, keys: MODIFIERKEYS_FLAGS, pt: &POINTL, effect: *mut DROPEFFECT) -> windows_core::Result<()> {
         self.retarget(None, keys.0, pt, effect)
     }
 
@@ -99,13 +78,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
         Ok(())
     }
 
-    fn Drop(
-        &self,
-        data: Ref<'_, IDataObject>,
-        keys: MODIFIERKEYS_FLAGS,
-        pt: &POINTL,
-        effect: *mut DROPEFFECT,
-    ) -> windows_core::Result<()> {
+    fn Drop(&self, data: Ref<'_, IDataObject>, keys: MODIFIERKEYS_FLAGS, pt: &POINTL, effect: *mut DROPEFFECT) -> windows_core::Result<()> {
         let screen = POINT { x: pt.x, y: pt.y };
         let target = crate::host::drag_target_at(self.hwnd, screen);
         let state = self.state.borrow_mut().take();
@@ -142,11 +115,7 @@ impl IDropTarget_Impl for DropTarget_Impl {
 }
 
 pub(crate) fn register(hwnd: HWND) {
-    let target: IDropTarget = DropTarget {
-        hwnd,
-        state: RefCell::new(None),
-    }
-    .into();
+    let target: IDropTarget = DropTarget { hwnd, state: RefCell::new(None) }.into();
     // SAFETY: OLE is initialised on the UI thread (OleInitialize in main); the system keeps a
     // reference to the target until RevokeDragDrop.
     unsafe {

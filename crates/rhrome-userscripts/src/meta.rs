@@ -58,13 +58,9 @@ impl ScriptMeta {
             if line.starts_with("//") && line.contains("==/UserScript==") {
                 break;
             }
-            let Some(rest) = line.strip_prefix("//") else {
-                continue;
-            };
+            let Some(rest) = line.strip_prefix("//") else { continue };
             let rest = rest.trim_start();
-            let Some(rest) = rest.strip_prefix('@') else {
-                continue;
-            };
+            let Some(rest) = rest.strip_prefix('@') else { continue };
             let (key, value) = match rest.split_once(char::is_whitespace) {
                 Some((k, v)) => (k, v.trim()),
                 None => (rest, ""),

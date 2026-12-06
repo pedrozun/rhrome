@@ -15,8 +15,8 @@ use webview2_com::{
 };
 use windows::Win32::Foundation::{E_POINTER, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
-    DWM_WINDOW_CORNER_PREFERENCE, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE,
-    DWMWCP_ROUND, DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
+    DWM_WINDOW_CORNER_PREFERENCE, DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+    DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
 };
 use windows::Win32::Graphics::Gdi::CreateSolidBrush;
 use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance, CoTaskMemFree};
@@ -24,8 +24,8 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::GetDpiForWindow;
 use windows::Win32::UI::Shell::{
-    FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, IShellItem,
-    SHCreateItemFromParsingName, SIGDN_FILESYSPATH,
+    FOS_FORCEFILESYSTEM, FOS_PICKFOLDERS, FileOpenDialog, IFileOpenDialog, IShellItem, SHCreateItemFromParsingName,
+    SIGDN_FILESYSPATH,
 };
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows_core::{HSTRING, Interface, PCWSTR, PWSTR};
@@ -63,11 +63,7 @@ fn with<R>(f: impl FnOnce(&mut State) -> R) -> Option<R> {
 }
 
 fn page_dark() -> bool {
-    !setup::reg_dword(
-        r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize",
-        "AppsUseLightTheme",
-    )
-    .is_some_and(|v| v != 0)
+    !setup::reg_dword(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize", "AppsUseLightTheme").is_some_and(|v| v != 0)
 }
 
 pub fn webview_data_dir() -> PathBuf {
@@ -82,14 +78,7 @@ impl Poster {
         let raw = Box::into_raw(Box::new(v.to_string()));
         // SAFETY: the box is reclaimed by the window procedure; if posting fails we free it.
         unsafe {
-            if PostMessageW(
-                Some(HWND(self.0 as *mut _)),
-                WM_TO_PAGE,
-                WPARAM(0),
-                LPARAM(raw as isize),
-            )
-            .is_err()
-            {
+            if PostMessageW(Some(HWND(self.0 as *mut _)), WM_TO_PAGE, WPARAM(0), LPARAM(raw as isize)).is_err() {
                 drop(Box::from_raw(raw));
             }
         }
@@ -109,11 +98,7 @@ fn to_page(json: &str) {
 /// falls back to plain Windows dialogs).
 pub fn run(mode: Mode) -> Result<(), String> {
     let dark = page_dark();
-    let bg: [u8; 3] = if dark {
-        [0x12, 0x16, 0x1d]
-    } else {
-        [0xf7, 0xf9, 0xfc]
-    };
+    let bg: [u8; 3] = if dark { [0x12, 0x16, 0x1d] } else { [0xf7, 0xf9, 0xfc] };
     // SAFETY: standard window class registration and creation on this thread.
     let hwnd = unsafe {
         let instance = GetModuleHandleW(None).map_err(|e| e.to_string())?;
@@ -131,11 +116,7 @@ pub fn run(mode: Mode) -> Result<(), String> {
             ..Default::default()
         };
         RegisterClassExW(&wc);
-        let title = HSTRING::from(if mode == Mode::Uninstall {
-            setup::text().title_uninstall
-        } else {
-            setup::text().title
-        });
+        let title = HSTRING::from(if mode == Mode::Uninstall { setup::text().title_uninstall } else { setup::text().title });
         let hwnd = CreateWindowExW(
             WS_EX_APPWINDOW,
             &class,
@@ -155,40 +136,17 @@ pub fn run(mode: Mode) -> Result<(), String> {
         let scale = f64::from(GetDpiForWindow(hwnd).max(96)) / 96.0;
         let (w, h) = ((600.0 * scale) as i32, (440.0 * scale) as i32);
         let mut work = RECT::default();
-        let _ = SystemParametersInfoW(
-            SPI_GETWORKAREA,
-            0,
-            Some((&raw mut work).cast()),
-            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
-        );
+        let _ = SystemParametersInfoW(SPI_GETWORKAREA, 0, Some((&raw mut work).cast()), SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0));
         let x = work.left + ((work.right - work.left) - w) / 2;
         let y = work.top + ((work.bottom - work.top) - h) / 2;
         let _ = SetWindowPos(hwnd, None, x, y, w, h, SWP_NOZORDER | SWP_FRAMECHANGED);
 
         let dark_flag = i32::from(dark);
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_USE_IMMERSIVE_DARK_MODE,
-            (&raw const dark_flag).cast(),
-            4,
-        );
+        let _ = DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, (&raw const dark_flag).cast(), 4);
         let corner: DWM_WINDOW_CORNER_PREFERENCE = DWMWCP_ROUND;
-        let _ = DwmSetWindowAttribute(
-            hwnd,
-            DWMWA_WINDOW_CORNER_PREFERENCE,
-            (&raw const corner).cast(),
-            4,
-        );
+        let _ = DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, (&raw const corner).cast(), 4);
         // A 1 px frame margin keeps the system shadow on a frameless window.
-        let _ = DwmExtendFrameIntoClientArea(
-            hwnd,
-            &MARGINS {
-                cxLeftWidth: 0,
-                cxRightWidth: 0,
-                cyTopHeight: 1,
-                cyBottomHeight: 0,
-            },
-        );
+        let _ = DwmExtendFrameIntoClientArea(hwnd, &MARGINS { cxLeftWidth: 0, cxRightWidth: 0, cyTopHeight: 1, cyBottomHeight: 0 });
         hwnd
     };
 
@@ -244,25 +202,16 @@ fn create_webview(hwnd: HWND, bg: [u8; 3]) -> Result<(), String> {
     }
     let options: ICoreWebView2EnvironmentOptions = options.into();
     let (tx, rx) = mpsc::channel();
-    let handler =
-        CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(move |hr, env| {
-            let _ =
-                tx.send(hr.and_then(|_| env.ok_or_else(|| windows_core::Error::from(E_POINTER))));
-            Ok(())
-        }));
+    let handler = CreateCoreWebView2EnvironmentCompletedHandler::create(Box::new(move |hr, env| {
+        let _ = tx.send(hr.and_then(|_| env.ok_or_else(|| windows_core::Error::from(E_POINTER))));
+        Ok(())
+    }));
     // SAFETY: valid arguments; completion arrives through the message pump.
     unsafe {
-        CreateCoreWebView2EnvironmentWithOptions(
-            PCWSTR::null(),
-            &HSTRING::from(data_dir.as_os_str()),
-            &options,
-            &handler,
-        )
-        .map_err(|e| format!("WebView2: {e}"))?;
+        CreateCoreWebView2EnvironmentWithOptions(PCWSTR::null(), &HSTRING::from(data_dir.as_os_str()), &options, &handler)
+            .map_err(|e| format!("WebView2: {e}"))?;
     }
-    let env = webview2_com::wait_with_pump(rx)
-        .map_err(|e| format!("WebView2: {e:?}"))?
-        .map_err(|e| format!("WebView2: {e}"))?;
+    let env = webview2_com::wait_with_pump(rx).map_err(|e| format!("WebView2: {e:?}"))?.map_err(|e| format!("WebView2: {e}"))?;
 
     let (tx, rx) = mpsc::channel();
     let handler = CreateCoreWebView2ControllerCompletedHandler::create(Box::new(move |hr, c| {
@@ -271,22 +220,14 @@ fn create_webview(hwnd: HWND, bg: [u8; 3]) -> Result<(), String> {
     }));
     // SAFETY: as above.
     unsafe {
-        env.CreateCoreWebView2Controller(hwnd, &handler)
-            .map_err(|e| format!("WebView2: {e}"))?;
+        env.CreateCoreWebView2Controller(hwnd, &handler).map_err(|e| format!("WebView2: {e}"))?;
     }
-    let controller = webview2_com::wait_with_pump(rx)
-        .map_err(|e| format!("WebView2: {e:?}"))?
-        .map_err(|e| format!("WebView2: {e}"))?;
+    let controller = webview2_com::wait_with_pump(rx).map_err(|e| format!("WebView2: {e:?}"))?.map_err(|e| format!("WebView2: {e}"))?;
 
     // SAFETY: COM calls on the UI thread with valid arguments.
     unsafe {
         if let Ok(c2) = controller.cast::<ICoreWebView2Controller2>() {
-            let _ = c2.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR {
-                R: bg[0],
-                G: bg[1],
-                B: bg[2],
-                A: 255,
-            });
+            let _ = c2.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR { R: bg[0], G: bg[1], B: bg[2], A: 255 });
         }
         let core = controller.CoreWebView2().map_err(|e| e.to_string())?;
         let s = core.Settings().map_err(|e| e.to_string())?;
@@ -322,8 +263,7 @@ fn create_webview(hwnd: HWND, bg: [u8; 3]) -> Result<(), String> {
         let _ = GetClientRect(hwnd, &mut rc);
         let _ = controller.SetBounds(rc);
         let _ = controller.SetIsVisible(true);
-        core.NavigateToString(&HSTRING::from(HTML))
-            .map_err(|e| e.to_string())?;
+        core.NavigateToString(&HSTRING::from(HTML)).map_err(|e| e.to_string())?;
         with(|st| {
             st.controller = Some(controller);
             st.core = Some(core);
@@ -334,9 +274,9 @@ fn create_webview(hwnd: HWND, bg: [u8; 3]) -> Result<(), String> {
 
 fn reveal() {
     // Window calls happen outside the state borrow: ShowWindow sends WM_SIZE synchronously.
-    let Some(Some((hwnd, controller))) =
-        with(|s| (!std::mem::replace(&mut s.shown, true)).then(|| (s.hwnd, s.controller.clone())))
-    else {
+    let Some(Some((hwnd, controller))) = with(|s| {
+        (!std::mem::replace(&mut s.shown, true)).then(|| (s.hwnd, s.controller.clone()))
+    }) else {
         return;
     };
     // SAFETY: our own window.
@@ -353,9 +293,7 @@ fn init_message(mode: Mode) -> Value {
     let installed = setup::installed();
     let dir = match mode {
         Mode::Uninstall => setup::uninstall_dir(),
-        Mode::Install => installed
-            .as_ref()
-            .map_or_else(setup::default_install_dir, |(_, d)| d.clone()),
+        Mode::Install => installed.as_ref().map_or_else(setup::default_install_dir, |(_, d)| d.clone()),
     };
     json!({
         "type": "init",
@@ -371,9 +309,7 @@ fn init_message(mode: Mode) -> Value {
 
 fn on_message(v: &Value) {
     let cmd = v.get("cmd").and_then(Value::as_str).unwrap_or_default();
-    let Some((hwnd, mode, busy)) = with(|s| (s.hwnd, s.mode, s.busy)) else {
-        return;
-    };
+    let Some((hwnd, mode, busy)) = with(|s| (s.hwnd, s.mode, s.busy)) else { return };
     let poster = Poster(hwnd.0 as isize);
     match cmd {
         "ready" => {
@@ -394,11 +330,7 @@ fn on_message(v: &Value) {
             }
         }
         "browse" if !busy => {
-            let from = v
-                .get("dir")
-                .and_then(Value::as_str)
-                .unwrap_or_default()
-                .to_string();
+            let from = v.get("dir").and_then(Value::as_str).unwrap_or_default().to_string();
             with(|s| s.browse_from = from);
             // SAFETY: our own window.
             unsafe {
@@ -410,30 +342,19 @@ fn on_message(v: &Value) {
             let desktop = v.get("desktop").and_then(Value::as_bool).unwrap_or(true);
             with(|s| s.busy = true);
             std::thread::spawn(move || {
-                let progress = |pct: u32, step: &str| {
-                    poster.post(json!({ "type": "progress", "pct": pct, "step": step }))
-                };
+                let progress = |pct: u32, step: &str| poster.post(json!({ "type": "progress", "pct": pct, "step": step }));
                 match setup::install(&dir, desktop, &progress) {
-                    Ok(exe) => {
-                        poster.post(json!({ "type": "installed", "exe": exe.to_string_lossy() }))
-                    }
+                    Ok(exe) => poster.post(json!({ "type": "installed", "exe": exe.to_string_lossy() })),
                     Err(e) => poster.post(json!({ "type": "error", "message": e })),
                 }
             });
         }
         "uninstall" if !busy && mode == Mode::Uninstall => {
-            let remove_data = v
-                .get("remove_data")
-                .and_then(Value::as_bool)
-                .unwrap_or(false);
+            let remove_data = v.get("remove_data").and_then(Value::as_bool).unwrap_or(false);
             with(|s| s.busy = true);
-            std::thread::spawn(move || {
-                match setup::uninstall(&setup::uninstall_dir(), remove_data) {
-                    Ok(()) => {
-                        poster.post(json!({ "type": "removed", "data_removed": remove_data }))
-                    }
-                    Err(e) => poster.post(json!({ "type": "error", "message": e })),
-                }
+            std::thread::spawn(move || match setup::uninstall(&setup::uninstall_dir(), remove_data) {
+                Ok(()) => poster.post(json!({ "type": "removed", "data_removed": remove_data })),
+                Err(e) => poster.post(json!({ "type": "error", "message": e })),
             });
         }
         "open" => {
@@ -448,21 +369,14 @@ fn on_message(v: &Value) {
 fn browse(hwnd: HWND, from: &str) -> Option<PathBuf> {
     // SAFETY: standard IFileOpenDialog usage on the STA UI thread.
     unsafe {
-        let dlg: IFileOpenDialog =
-            CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
+        let dlg: IFileOpenDialog = CoCreateInstance(&FileOpenDialog, None, CLSCTX_INPROC_SERVER).ok()?;
         let opts = dlg.GetOptions().ok()?;
         let _ = dlg.SetOptions(opts | FOS_PICKFOLDERS | FOS_FORCEFILESYSTEM);
         let _ = dlg.SetTitle(&HSTRING::from(setup::text().choose_folder));
         // Start in the parent of the current choice ("…\Programs" rather than "…\Programs\Rhrome").
         let start = PathBuf::from(from);
-        let start = start
-            .parent()
-            .filter(|p| p.exists())
-            .map(PathBuf::from)
-            .unwrap_or(start);
-        if let Ok(item) =
-            SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(start.as_os_str()), None)
-        {
+        let start = start.parent().filter(|p| p.exists()).map(PathBuf::from).unwrap_or(start);
+        if let Ok(item) = SHCreateItemFromParsingName::<_, _, IShellItem>(&HSTRING::from(start.as_os_str()), None) {
             let _ = dlg.SetFolder(&item);
         }
         dlg.Show(Some(hwnd)).ok()?;
@@ -489,15 +403,7 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
             }
             WM_DPICHANGED => {
                 let r = &*(lparam.0 as *const RECT);
-                let _ = SetWindowPos(
-                    hwnd,
-                    None,
-                    r.left,
-                    r.top,
-                    r.right - r.left,
-                    r.bottom - r.top,
-                    SWP_NOZORDER | SWP_NOACTIVATE,
-                );
+                let _ = SetWindowPos(hwnd, None, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER | SWP_NOACTIVATE);
                 LRESULT(0)
             }
             WM_TIMER => {
@@ -507,10 +413,7 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
             }
             WM_TO_PAGE => {
                 let json = *Box::from_raw(lparam.0 as *mut String);
-                if json.contains("\"type\":\"installed\"")
-                    || json.contains("\"type\":\"removed\"")
-                    || json.contains("\"type\":\"error\"")
-                {
+                if json.contains("\"type\":\"installed\"") || json.contains("\"type\":\"removed\"") || json.contains("\"type\":\"error\"") {
                     with(|s| s.busy = false);
                 }
                 to_page(&json);

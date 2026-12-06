@@ -119,10 +119,7 @@ mod tests {
         for page in InternalPage::ALL {
             assert_eq!(InternalPage::from_url(&page.url()), Some(page));
         }
-        assert_eq!(
-            InternalPage::from_url("rhrome://settings/privacy"),
-            Some(InternalPage::Settings)
-        );
+        assert_eq!(InternalPage::from_url("rhrome://settings/privacy"), Some(InternalPage::Settings));
         assert_eq!(InternalPage::from_url("https://settings/"), None);
         assert_eq!(InternalPage::from_url("rhrome://unknown/"), None);
     }

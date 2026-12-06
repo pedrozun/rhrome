@@ -1,10 +1,10 @@
 //! A single web view (one tab, or one browser-UI surface).
 
-use crate::Result;
 use crate::download::Download;
 use crate::environment::{Engine, ProfileKind};
 use crate::events::*;
 use crate::util::{get_bool, get_string, read_stream};
+use crate::Result;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
@@ -242,12 +242,7 @@ impl View {
             core.add_SourceChanged(
                 &SourceChangedEventHandler::create(Box::new(move |sender, _| {
                     if let Some(s) = sender {
-                        h.on_event(
-                            key,
-                            ViewEvent::SourceChanged {
-                                uri: get_string(|p| s.Source(p)),
-                            },
-                        );
+                        h.on_event(key, ViewEvent::SourceChanged { uri: get_string(|p| s.Source(p)) });
                     }
                     Ok(())
                 })),
@@ -258,12 +253,7 @@ impl View {
             core.add_DocumentTitleChanged(
                 &DocumentTitleChangedEventHandler::create(Box::new(move |sender, _| {
                     if let Some(s) = sender {
-                        h.on_event(
-                            key,
-                            ViewEvent::TitleChanged {
-                                title: get_string(|p| s.DocumentTitle(p)),
-                            },
-                        );
+                        h.on_event(key, ViewEvent::TitleChanged { title: get_string(|p| s.DocumentTitle(p)) });
                     }
                     Ok(())
                 })),
@@ -341,11 +331,7 @@ impl View {
             // ── Requests ─────────────────────────────────────────────────
             let scheme_filter = HSTRING::from(format!("{}:*", config.internal_scheme));
             let all = HSTRING::from("*");
-            let filters: &[&HSTRING] = if config.intercept_all {
-                &[&all]
-            } else {
-                &[&scheme_filter]
-            };
+            let filters: &[&HSTRING] = if config.intercept_all { &[&all] } else { &[&scheme_filter] };
             for filter in filters {
                 let added = core
                     .cast::<ICoreWebView2_22>()
@@ -358,27 +344,19 @@ impl View {
                     })
                     .is_ok();
                 if !added {
-                    core.AddWebResourceRequestedFilter(
-                        *filter,
-                        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
-                    )?;
+                    core.AddWebResourceRequestedFilter(*filter, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)?;
                 }
             }
             if config.intercept_all {
                 // `*` does not cover custom schemes; register ours explicitly as well.
-                core.AddWebResourceRequestedFilter(
-                    &scheme_filter,
-                    COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL,
-                )?;
+                core.AddWebResourceRequestedFilter(&scheme_filter, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL)?;
             }
 
             let h = handler.clone();
             let w = weak.clone();
             core.add_WebResourceRequested(
                 &WebResourceRequestedEventHandler::create(Box::new(move |_, args| {
-                    let (Some(args), Some(inner)) = (args, w.upgrade()) else {
-                        return Ok(());
-                    };
+                    let (Some(args), Some(inner)) = (args, w.upgrade()) else { return Ok(()) };
                     let request = args.Request()?;
                     let mut ctx = COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER;
                     let _ = args.ResourceContext(&mut ctx);
@@ -402,25 +380,14 @@ impl View {
                         ResourceDecision::Rewrite(uri) => {
                             request.SetUri(&HSTRING::from(uri))?;
                         }
-                        ResourceDecision::Respond {
-                            status,
-                            mime,
-                            body,
-                            extra_headers,
-                        } => {
+                        ResourceDecision::Respond { status, mime, body, extra_headers } => {
                             let reason = if status == 200 { "OK" } else { "Error" };
                             let headers = format!("Content-Type: {mime}\r\n{extra_headers}");
-                            let resp =
-                                inner
-                                    .engine
-                                    .response(status, reason, &headers, Some(&body))?;
+                            let resp = inner.engine.response(status, reason, &headers, Some(&body))?;
                             args.SetResponse(&resp)?;
                         }
                         ResourceDecision::Block => {
-                            let resp =
-                                inner
-                                    .engine
-                                    .response(403, "Blocked by Rhrome Shield", "", None)?;
+                            let resp = inner.engine.response(403, "Blocked by Rhrome Shield", "", None)?;
                             args.SetResponse(&resp)?;
                         }
                     }
@@ -500,15 +467,13 @@ impl View {
 
             let h = handler.clone();
             core.add_ContainsFullScreenElementChanged(
-                &ContainsFullScreenElementChangedEventHandler::create(Box::new(
-                    move |sender, _| {
-                        if let Some(s) = sender {
-                            let fullscreen = get_bool(|b| s.ContainsFullScreenElement(b));
-                            h.on_event(key, ViewEvent::FullscreenChanged { fullscreen });
-                        }
-                        Ok(())
-                    },
-                )),
+                &ContainsFullScreenElementChangedEventHandler::create(Box::new(move |sender, _| {
+                    if let Some(s) = sender {
+                        let fullscreen = get_bool(|b| s.ContainsFullScreenElement(b));
+                        h.on_event(key, ViewEvent::FullscreenChanged { fullscreen });
+                    }
+                    Ok(())
+                })),
                 &mut token,
             )?;
 
@@ -527,8 +492,7 @@ impl View {
                     let Some(args) = args else { return Ok(()) };
                     let mut kind = COREWEBVIEW2_PROCESS_FAILED_KIND_UNKNOWN_PROCESS_EXITED;
                     let _ = args.ProcessFailedKind(&mut kind);
-                    let unresponsive =
-                        kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE;
+                    let unresponsive = kind == COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_UNRESPONSIVE;
                     let crashed_page = matches!(
                         kind,
                         COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
@@ -544,10 +508,7 @@ impl View {
                             },
                         );
                     } else {
-                        tracing::warn!(
-                            kind = kind.0,
-                            "auxiliary engine process exited (recovered by engine)"
-                        );
+                        tracing::warn!(kind = kind.0, "auxiliary engine process exited (recovered by engine)");
                     }
                     Ok(())
                 })),
@@ -616,12 +577,7 @@ impl View {
                 wv12.add_StatusBarTextChanged(
                     &StatusBarTextChangedEventHandler::create(Box::new(move |sender, _| {
                         if let Some(s) = sender.and_then(|s| s.cast::<ICoreWebView2_12>().ok()) {
-                            h.on_event(
-                                key,
-                                ViewEvent::StatusText {
-                                    text: get_string(|p| s.StatusBarText(p)),
-                                },
-                            );
+                            h.on_event(key, ViewEvent::StatusText { text: get_string(|p| s.StatusBarText(p)) });
                         }
                         Ok(())
                     })),
@@ -639,21 +595,10 @@ impl View {
                         let mut kind = COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_PAGE;
                         target.Kind(&mut kind)?;
                         let t = ContextTarget {
-                            link: if get_bool(|b| target.HasLinkUri(b)) {
-                                get_string(|p| target.LinkUri(p))
-                            } else {
-                                String::new()
-                            },
-                            source: if get_bool(|b| target.HasSourceUri(b)) {
-                                get_string(|p| target.SourceUri(p))
-                            } else {
-                                String::new()
-                            },
-                            media: kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_AUDIO
-                                || kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_VIDEO,
-                            page: sender
-                                .map(|s| get_string(|p| s.Source(p)))
-                                .unwrap_or_default(),
+                            link: if get_bool(|b| target.HasLinkUri(b)) { get_string(|p| target.LinkUri(p)) } else { String::new() },
+                            source: if get_bool(|b| target.HasSourceUri(b)) { get_string(|p| target.SourceUri(p)) } else { String::new() },
+                            media: kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_AUDIO || kind == COREWEBVIEW2_CONTEXT_MENU_TARGET_KIND_VIDEO,
+                            page: sender.map(|s| get_string(|p| s.Source(p))).unwrap_or_default(),
                         };
                         let items = h.context_items(key, &t);
                         let list = args.MenuItems()?;
@@ -661,11 +606,7 @@ impl View {
                         let mut at = 0u32;
                         for it in items {
                             let Some(env9) = env9.as_ref() else { break };
-                            let item = env9.CreateContextMenuItem(
-                                &HSTRING::from(it.label.as_str()),
-                                None,
-                                COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND,
-                            )?;
+                            let item = env9.CreateContextMenuItem(&HSTRING::from(it.label.as_str()), None, COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND)?;
                             let (h2, t2, id) = (h.clone(), t.clone(), it.id);
                             let mut tok = 0i64;
                             item.add_CustomItemSelected(
@@ -680,11 +621,7 @@ impl View {
                         }
                         if at > 0 {
                             if let Some(env9) = env9.as_ref() {
-                                let sep = env9.CreateContextMenuItem(
-                                    &HSTRING::new(),
-                                    None,
-                                    COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR,
-                                )?;
+                                let sep = env9.CreateContextMenuItem(&HSTRING::new(), None, COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_SEPARATOR)?;
                                 list.InsertValueAtIndex(at, &sep)?;
                             }
                         }
@@ -727,9 +664,7 @@ impl View {
                     let Some(args) = args else { return Ok(()) };
                     let mut kind = COREWEBVIEW2_KEY_EVENT_KIND_KEY_UP;
                     args.KeyEventKind(&mut kind)?;
-                    if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN
-                        && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN
-                    {
+                    if kind != COREWEBVIEW2_KEY_EVENT_KIND_KEY_DOWN && kind != COREWEBVIEW2_KEY_EVENT_KIND_SYSTEM_KEY_DOWN {
                         return Ok(());
                     }
                     let mut vk = 0u32;
@@ -881,10 +816,7 @@ impl View {
     pub fn focus(&self) {
         // SAFETY: COM call on the UI thread.
         unsafe {
-            let _ = self
-                .inner
-                .controller
-                .MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
+            let _ = self.inner.controller.MoveFocus(COREWEBVIEW2_MOVE_FOCUS_REASON_PROGRAMMATIC);
         }
     }
 
@@ -922,10 +854,7 @@ impl View {
         if let Some(old) = self.inner.base_script.borrow_mut().take() {
             // SAFETY: COM call on the UI thread.
             unsafe {
-                let _ = self
-                    .inner
-                    .core
-                    .RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(old));
+                let _ = self.inner.core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(old));
             }
         }
         let Some(js) = js else {
@@ -935,34 +864,28 @@ impl View {
         let weak = Rc::downgrade(&self.inner);
         let done = RefCell::new(Some(done));
         let asked = std::time::Instant::now();
-        let handler =
-            AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |hr, id| {
-                if let Some(inner) = weak.upgrade() {
-                    if hr.is_ok() {
-                        if inner.base_script_gen.get() == generation {
-                            *inner.base_script.borrow_mut() = Some(id);
-                        } else {
-                            // SAFETY: COM call on the UI thread.
-                            unsafe {
-                                let _ = inner
-                                    .core
-                                    .RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id));
-                            }
+        let handler = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |hr, id| {
+            if let Some(inner) = weak.upgrade() {
+                if hr.is_ok() {
+                    if inner.base_script_gen.get() == generation {
+                        *inner.base_script.borrow_mut() = Some(id);
+                    } else {
+                        // SAFETY: COM call on the UI thread.
+                        unsafe {
+                            let _ = inner.core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id));
                         }
                     }
                 }
-                tracing::debug!(ms = asked.elapsed().as_millis(), "base script registered");
-                if let Some(f) = done.borrow_mut().take() {
-                    f();
-                }
-                Ok(())
-            }));
+            }
+            tracing::debug!(ms = asked.elapsed().as_millis(), "base script registered");
+            if let Some(f) = done.borrow_mut().take() {
+                f();
+            }
+            Ok(())
+        }));
         // SAFETY: COM call on the UI thread.
         unsafe {
-            let _ = self
-                .inner
-                .core
-                .AddScriptToExecuteOnDocumentCreated(&HSTRING::from(js), &handler);
+            let _ = self.inner.core.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(js), &handler);
         }
     }
 
@@ -976,50 +899,41 @@ impl View {
         if let Some(old) = self.inner.doc_script.borrow_mut().take() {
             // SAFETY: COM call on the UI thread.
             unsafe {
-                let _ = self
-                    .inner
-                    .core
-                    .RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(old));
+                let _ = self.inner.core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(old));
             }
         }
         let Some(js) = js else { return };
         let weak = Rc::downgrade(&self.inner);
         let late = js.clone();
-        let handler =
-            AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |hr, id| {
-                if let (Ok(()), Some(inner)) = (hr, weak.upgrade()) {
-                    if inner.doc_script_gen.get() == generation {
-                        *inner.doc_script.borrow_mut() = Some(id);
-                        inner.doc_script_ready.set(true);
-                        // The document beat the registration (fast or cached pages): run the
-                        // script now so the page still gets it.
-                        if inner.doc_script_missed.replace(false) {
-                            // SAFETY: COM call on the UI thread.
-                            unsafe {
-                                let _ = inner.core.ExecuteScript(
-                                    &HSTRING::from(late.as_str()),
-                                    &ExecuteScriptCompletedHandler::create(Box::new(|_, _| Ok(()))),
-                                );
-                            }
-                        }
-                    } else {
-                        // Superseded while registering: remove immediately.
+        let handler = AddScriptToExecuteOnDocumentCreatedCompletedHandler::create(Box::new(move |hr, id| {
+            if let (Ok(()), Some(inner)) = (hr, weak.upgrade()) {
+                if inner.doc_script_gen.get() == generation {
+                    *inner.doc_script.borrow_mut() = Some(id);
+                    inner.doc_script_ready.set(true);
+                    // The document beat the registration (fast or cached pages): run the
+                    // script now so the page still gets it.
+                    if inner.doc_script_missed.replace(false) {
                         // SAFETY: COM call on the UI thread.
                         unsafe {
-                            let _ = inner
-                                .core
-                                .RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id));
+                            let _ = inner.core.ExecuteScript(
+                                &HSTRING::from(late.as_str()),
+                                &ExecuteScriptCompletedHandler::create(Box::new(|_, _| Ok(()))),
+                            );
                         }
                     }
+                } else {
+                    // Superseded while registering: remove immediately.
+                    // SAFETY: COM call on the UI thread.
+                    unsafe {
+                        let _ = inner.core.RemoveScriptToExecuteOnDocumentCreated(&HSTRING::from(id));
+                    }
                 }
-                Ok(())
-            }));
+            }
+            Ok(())
+        }));
         // SAFETY: COM call on the UI thread.
         unsafe {
-            let _ = self
-                .inner
-                .core
-                .AddScriptToExecuteOnDocumentCreated(&HSTRING::from(js), &handler);
+            let _ = self.inner.core.AddScriptToExecuteOnDocumentCreated(&HSTRING::from(js), &handler);
         }
     }
 
@@ -1053,8 +967,7 @@ impl View {
         if let Ok(wv3) = self.inner.core.cast::<ICoreWebView2_3>() {
             // SAFETY: COM call on the UI thread.
             unsafe {
-                let _ =
-                    wv3.TrySuspend(&TrySuspendCompletedHandler::create(Box::new(|_, _| Ok(()))));
+                let _ = wv3.TrySuspend(&TrySuspendCompletedHandler::create(Box::new(|_, _| Ok(()))));
             }
         }
     }
@@ -1153,9 +1066,7 @@ fn collect_menu(list: &ICoreWebView2ContextMenuItemCollection) -> Vec<PageMenuIt
             return out;
         }
         for i in 0..n {
-            let Ok(it) = list.GetValueAtIndex(i) else {
-                continue;
-            };
+            let Ok(it) = list.GetValueAtIndex(i) else { continue };
             let mut kind = COREWEBVIEW2_CONTEXT_MENU_ITEM_KIND_COMMAND;
             let _ = it.Kind(&mut kind);
             let kind = match kind {
@@ -1167,11 +1078,7 @@ fn collect_menu(list: &ICoreWebView2ContextMenuItemCollection) -> Vec<PageMenuIt
             };
             let mut id = 0i32;
             let _ = it.CommandId(&mut id);
-            let children = if kind == PageMenuKind::Submenu {
-                it.Children().map(|c| collect_menu(&c)).unwrap_or_default()
-            } else {
-                Vec::new()
-            };
+            let children = if kind == PageMenuKind::Submenu { it.Children().map(|c| collect_menu(&c)).unwrap_or_default() } else { Vec::new() };
             out.push(PageMenuItem {
                 id,
                 label: get_string(|p| it.Label(p)).replace('&', ""),
