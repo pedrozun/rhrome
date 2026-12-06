@@ -94,11 +94,17 @@ pub fn refresh_toolbar(app: &mut App) -> bool {
             for w in &mut app.windows {
                 w.state_dirty = true;
             }
-            // Test hook: RHROME_TEST_EXT_POPUP=1 opens the first extension's popup once.
-            if std::env::var_os("RHROME_TEST_EXT_POPUP").is_some() {
+            // Test hook: RHROME_TEST_EXT_POPUP=1 clicks the first extension with a popup once;
+            // any other value clicks the first extension whose name contains it.
+            if let Ok(want) = std::env::var("RHROME_TEST_EXT_POPUP") {
                 // SAFETY: read and cleared only on this (UI) thread.
                 unsafe { std::env::remove_var("RHROME_TEST_EXT_POPUP") };
-                let first = app.ext_items.iter().find(|e| e.popup.is_some()).map(|e| e.id.clone());
+                let want = want.to_lowercase();
+                let first = app
+                    .ext_items
+                    .iter()
+                    .find(|e| if want == "1" { e.popup.is_some() } else { e.name.to_lowercase().contains(&want) })
+                    .map(|e| e.id.clone());
                 let target = app.windows.first().map(|w| (w.id, crate::win::client_rect(w.hwnd).right, crate::win::dpi_scale(w.hwnd)));
                 if let (Some(id), Some((window, right, scale))) = (first, target) {
                     let anchor = rhrome_ui::Anchor { x: f64::from(right) / scale - 90.0, y: 46.0, width: 34.0, height: 34.0 };
@@ -263,6 +269,7 @@ pub fn list(app: &mut App, key: ViewKey, rid: Option<u64>) -> CmdResult {
                     "enabled": e.enabled,
                     "version": manifest["version"].as_str(),
                     "has_options": options_page(&manifest).is_some(),
+                    "icon": find_installed(&root, &e.name).and_then(|(dir, m)| icon_data_url(&dir, &m)),
                 }))
             })
             .collect();
@@ -455,12 +462,28 @@ pub fn open(app: &mut App, window: WindowId, id: String) -> CmdResult {
     let id_for_url = id.clone();
     view.list_extensions(move |exts| {
         let Some(ext) = exts.into_iter().find(|e| e.id == id) else { return };
-        let page = find_installed_manifest(&root, &ext.name)
-            .and_then(|m| options_page(&m))
-            .unwrap_or_else(|| "options.html".into());
-        let url = format!("chrome-extension://{id_for_url}/{}", page.trim_start_matches('/'));
+        let manifest = find_installed_manifest(&root, &ext.name);
+        let page = manifest.as_ref().and_then(options_page);
+        let homepage = manifest.as_ref().and_then(|m| m["homepage_url"].as_str()).filter(|u| u.starts_with("https://")).map(str::to_owned);
         queue::with_app(move |a| {
-            a.open_tab(window, url, crate::tabs::OpenOptions::foreground());
+            let target = match (page, homepage) {
+                (Some(page), _) => Some(format!("chrome-extension://{id_for_url}/{}", page.trim_start_matches('/'))),
+                (None, Some(home)) => Some(home),
+                (None, None) => None,
+            };
+            match target {
+                Some(url) => {
+                    a.open_tab(window, url, crate::tabs::OpenOptions::foreground());
+                }
+                // Nothing to open: the extension works only through Chrome's button click and
+                // badge, which the engine does not expose. Say so instead of a missing page.
+                None => {
+                    if let Some(w) = a.window(window) {
+                        let message = format!("{} has no window to open: it relies on Chrome's button click and badge, which Rhrome can't show yet.", ext.name);
+                        w.post_chrome(&rhrome_ui::Event::Toast { message }.to_json());
+                    }
+                }
+            }
         });
     });
     Ok(Some(Value::Null))

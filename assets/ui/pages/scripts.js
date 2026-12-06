@@ -302,7 +302,8 @@ async function extensionsView() {
         if (confirm(`Remove "${e.name}"?`)) rhrome.request('extension_remove', { id: e.id }).then(render);
       });
       const sw = switchInput(e.enabled, (v) => rhrome.request('extension_toggle', { id: e.id, enabled: v }));
-      card.append(h('div', { class: 'list-row' }, h('div', { class: 'fav' }, icon('puzzle')), h('div', { class: 'main' }, h('div', { class: 't', text: `${e.name}${e.version ? `  ${e.version}` : ''}` }), h('div', { class: 'u mono', text: e.id })), h('div', { class: 'acts' }, e.has_options ? opts : null, del), sw));
+      const fav = e.icon ? h('div', { class: 'fav' }, h('img', { src: e.icon, alt: '', style: { width: '20px', height: '20px' } })) : h('div', { class: 'fav' }, icon('puzzle'));
+      card.append(h('div', { class: 'list-row' }, fav, h('div', { class: 'main' }, h('div', { class: 't', text: `${e.name}${e.version ? `  ${e.version}` : ''}` }), h('div', { class: 'u mono', text: e.id })), h('div', { class: 'acts' }, e.has_options ? opts : null, del), sw));
     }
   } catch (err) {
     card.append(h('div', { class: 'empty-state' }, icon('puzzle'), h('div', { text: err.message })));
@@ -333,7 +334,7 @@ async function extensionsView() {
     storeCard,
     card,
     h('div', { class: 'row-actions' }, install),
-    h('p', { class: 'muted', text: 'Rhrome runs Chromium Manifest V3 extensions through its engine. Choose an unpacked extension folder\'s manifest.json, or a .zip / .crx file. Extensions have no toolbar button in Rhrome 0.1 — open their options from this page. Example: uBlock Origin Lite (download the Chromium .zip from its GitHub releases page). Rhrome Shield already blocks ads without any extension.' }),
+    h('p', { class: 'muted', text: 'Rhrome runs Chromium Manifest V3 extensions through its engine. Their buttons are in the puzzle menu next to the address bar, where you can pin them. Extensions that only work through the button’s click or badge (with no popup or options page) can’t be used yet. You can also install an unpacked folder’s manifest.json, or a .zip / .crx file. Rhrome Shield already blocks ads without any extension.' }),
   ];
 }
 

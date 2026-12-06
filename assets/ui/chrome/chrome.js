@@ -171,7 +171,8 @@ function toast(message) {
   els.toast.textContent = message;
   els.toast.classList.add('show');
   clearTimeout(chromeToastTimer);
-  chromeToastTimer = setTimeout(() => els.toast.classList.remove('show'), 2600);
+  // Long messages stay up long enough to read.
+  chromeToastTimer = setTimeout(() => els.toast.classList.remove('show'), Math.max(2600, String(message).length * 55));
 }
 
 // ── Tabs ────────────────────────────────────────────────────

@@ -1212,6 +1212,7 @@ const i18n = (() => {
     // ── What's new in 0.5.2 ──
     'Extensions on the toolbar': 'Расширения на панели',
     'The puzzle button lists your extensions, like Chrome\u2019s. Click one to open its popup, or pin it next to the address bar.': 'Кнопка-пазл показывает ваши расширения, как в Chrome. Нажмите на расширение, чтобы открыть его окно, или закрепите его рядом с адресной строкой.',
+    'Rhrome runs Chromium Manifest V3 extensions through its engine. Their buttons are in the puzzle menu next to the address bar, where you can pin them. Extensions that only work through the button\u2019s click or badge (with no popup or options page) can\u2019t be used yet. You can also install an unpacked folder\u2019s manifest.json, or a .zip / .crx file. Rhrome Shield already blocks ads without any extension.': 'Rhrome запускает расширения Chromium Manifest V3 через свой движок. Их кнопки — в меню-пазле рядом с адресной строкой, где их можно закрепить. Расширения, которые работают только через нажатие на кнопку или значок (без всплывающего окна и страницы настроек), пока не поддерживаются. Можно также установить manifest.json распакованной папки или файл .zip / .crx. Rhrome Shield блокирует рекламу и без расширений.',
   };
 
   // Portuguese (Brazil), with Chrome's own pt-BR wording (guia, favoritos, janela anônima…).
@@ -2417,10 +2418,12 @@ const i18n = (() => {
     // ── What's new in 0.5.2 ──
     'Extensions on the toolbar': 'Extensões na barra de ferramentas',
     'The puzzle button lists your extensions, like Chrome\u2019s. Click one to open its popup, or pin it next to the address bar.': 'O botão de quebra-cabeça lista suas extensões, como no Chrome. Clique em uma para abrir o popup dela, ou fixe-a ao lado da barra de endereço.',
+    'Rhrome runs Chromium Manifest V3 extensions through its engine. Their buttons are in the puzzle menu next to the address bar, where you can pin them. Extensions that only work through the button\u2019s click or badge (with no popup or options page) can\u2019t be used yet. You can also install an unpacked folder\u2019s manifest.json, or a .zip / .crx file. Rhrome Shield already blocks ads without any extension.': 'O Rhrome roda extensões Chromium Manifest V3 pelo motor. Os botões delas ficam no menu de quebra-cabeça ao lado da barra de endereço, onde você pode fixá-las. Extensões que só funcionam pelo clique no botão ou pelo selo (sem popup nem página de opções) ainda não podem ser usadas. Você também pode instalar o manifest.json de uma pasta descompactada, ou um arquivo .zip / .crx. O Rhrome Shield já bloqueia anúncios sem nenhuma extensão.',
   };
 
   // Strings with variable parts.
   const PATTERNS = [
+    [/^(.+) has no window to open: it relies on Chrome's button click and badge, which Rhrome can't show yet\.$/, 'У «$1» нет окна: оно работает через нажатие на кнопку и значок Chrome, которые Rhrome пока не показывает.'],
     [/^(.+) — Options$/, '$1 — Параметры'],
     [/^Open all \((\d+)\)$/, 'Открыть все ($1)'],
     [/^Rhrome Shield: (\d+) blocked on this page$/, 'Rhrome Shield: заблокировано на странице — $1'],
@@ -2523,6 +2526,7 @@ const i18n = (() => {
 
   // Portuguese strings with variable parts.
   const PT_PATTERNS = [
+    [/^(.+) has no window to open: it relies on Chrome's button click and badge, which Rhrome can't show yet\.$/, '$1 não tem janela para abrir: ela depende do clique no botão e do selo do Chrome, que o Rhrome ainda não consegue mostrar.'],
     [/^(.+) — Options$/, '$1 — Opções'],
     [/^Open all \((\d+)\)$/, 'Abrir todos ($1)'],
     [/^Rhrome Shield: (\d+) blocked on this page$/, 'Rhrome Shield: $1 bloqueados nesta página'],

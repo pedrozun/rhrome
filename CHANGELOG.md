@@ -9,6 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [Unreleased]
+
+### Fixed
+- **Extensions without a popup or options page** (such as Dólar Hoje, which only shows a badge and reacts to clicks)
+  opened a "File not found" page. Rhrome now explains that such an extension relies on Chrome's button click and
+  badge, which the engine does not expose yet, and opens the extension's home page when it has one.
+
+### Changed
+- The extensions page shows each extension's icon, and its explanation now mentions the puzzle menu.
+
 ## [0.5.2] — 2026-12-06 · Oxide
 
 ### Added
