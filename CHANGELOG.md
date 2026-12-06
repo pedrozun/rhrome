@@ -9,6 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [Unreleased]
+
+### Fixed
+- **Extensions with translated names** (such as Authenticator, "Autenticador" in Portuguese) said they were installed
+  but did not appear in the puzzle menu. Rhrome now recognises each extension by its id instead of its name.
+- **"Add to Rhrome"** no longer shows on the store page of an extension that is already installed (it could be
+  installed again and again).
+
 ## [0.5.3] — 2026-12-06 · Oxide
 
 ### Fixed

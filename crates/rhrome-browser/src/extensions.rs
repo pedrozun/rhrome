@@ -82,7 +82,7 @@ pub fn refresh_toolbar(app: &mut App) -> bool {
             .into_iter()
             .filter(|e| e.enabled)
             .filter_map(|e| {
-                let (dir, m) = find_installed(&root, &e.name)?;
+                let (dir, m) = find_ext(&root, &e.id, &e.name)?;
                 Some(ExtItem { icon: icon_data_url(&dir, &m), popup: popup_page(&m), name: e.name, id: e.id })
             })
             .collect();
@@ -262,14 +262,14 @@ pub fn list(app: &mut App, key: ViewKey, rid: Option<u64>) -> CmdResult {
         let items: Vec<Value> = exts
             .into_iter()
             .filter_map(|e| {
-                let manifest = find_installed_manifest(&root, &e.name)?;
+                let (dir, manifest) = find_ext(&root, &e.id, &e.name)?;
                 Some(json!({
                     "id": e.id,
                     "name": e.name,
                     "enabled": e.enabled,
                     "version": manifest["version"].as_str(),
                     "has_options": options_page(&manifest).is_some(),
-                    "icon": find_installed(&root, &e.name).and_then(|(dir, m)| icon_data_url(&dir, &m)),
+                    "icon": icon_data_url(&dir, &manifest),
                 }))
             })
             .collect();
@@ -462,7 +462,7 @@ pub fn open(app: &mut App, window: WindowId, id: String) -> CmdResult {
     let id_for_url = id.clone();
     view.list_extensions(move |exts| {
         let Some(ext) = exts.into_iter().find(|e| e.id == id) else { return };
-        let manifest = find_installed_manifest(&root, &ext.name);
+        let manifest = find_ext(&root, &ext.id, &ext.name).map(|(_, m)| m);
         let page = manifest.as_ref().and_then(options_page);
         let homepage = manifest.as_ref().and_then(|m| m["homepage_url"].as_str()).filter(|u| u.starts_with("https://")).map(str::to_owned);
         queue::with_app(move |a| {
@@ -498,22 +498,34 @@ fn options_page(manifest: &Value) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Finds the copied manifest of an installed extension by its display name.
-fn find_installed_manifest(root: &Path, name: &str) -> Option<Value> {
-    find_installed(root, name).map(|(_, m)| m)
+/// Chromium's extension id for a manifest `key`: the first 16 bytes of the SHA-256 of the
+/// public key, each hex digit written as a letter from a to p.
+fn id_from_key(key_b64: &str) -> Option<String> {
+    use base64::Engine as _;
+    let der = base64::engine::general_purpose::STANDARD.decode(key_b64.trim()).ok()?;
+    let hex = rhrome_update::sha256_hex(&der);
+    hex.get(..32)?.chars().map(|c| c.to_digit(16).map(|d| char::from(b'a' + d as u8))).collect()
 }
 
-/// Finds an installed extension's folder and manifest by its display name.
-fn find_installed(root: &Path, name: &str) -> Option<(PathBuf, Value)> {
+/// Finds an installed extension's folder and manifest. By its id first (store packages carry
+/// their key; the newest copy wins when it was installed more than once), else by its name in
+/// any of its languages: the engine reports names in the interface language.
+fn find_ext(root: &Path, id: &str, name: &str) -> Option<(PathBuf, Value)> {
+    let mut by_id: Option<(std::time::SystemTime, PathBuf, Value)> = None;
+    let mut by_name = None;
     for entry in std::fs::read_dir(root).ok()?.flatten() {
-        let m = read_manifest(&entry.path().join("manifest.json"));
-        if let Some(m) = m {
-            if m["name"].as_str() == Some(name) || resolve_name(&entry.path(), &m).as_deref() == Some(name) {
-                return Some((entry.path(), m));
+        let dir = entry.path();
+        let Some(m) = read_manifest(&dir.join("manifest.json")) else { continue };
+        if m["key"].as_str().and_then(id_from_key).as_deref() == Some(id) {
+            let modified = entry.metadata().and_then(|md| md.modified()).unwrap_or(std::time::UNIX_EPOCH);
+            if by_id.as_ref().is_none_or(|(t, ..)| modified > *t) {
+                by_id = Some((modified, dir, m));
             }
+        } else if by_name.is_none() && names_of(&dir, &m).iter().any(|n| n == name) {
+            by_name = Some((dir, m));
         }
     }
-    None
+    by_id.map(|(_, dir, m)| (dir, m)).or(by_name)
 }
 
 fn read_manifest(path: &Path) -> Option<Value> {
@@ -521,16 +533,19 @@ fn read_manifest(path: &Path) -> Option<Value> {
     serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()
 }
 
-/// Resolves `__MSG_name__` names through `_locales/<default_locale>/messages.json`.
-fn resolve_name(dir: &Path, manifest: &Value) -> Option<String> {
-    let raw = manifest["name"].as_str()?;
-    let key = raw.strip_prefix("__MSG_")?.strip_suffix("__")?;
-    let locale = manifest["default_locale"].as_str().unwrap_or("en");
-    let msgs = read_manifest(&dir.join("_locales").join(locale).join("messages.json"))?;
-    msgs.as_object()?
-        .iter()
-        .find(|(k, _)| k.eq_ignore_ascii_case(key))
-        .and_then(|(_, v)| v["message"].as_str().map(str::to_owned))
+/// Every name an extension goes by: its manifest name, or for `__MSG_name__` the message in
+/// each of its `_locales/<lang>/messages.json`.
+fn names_of(dir: &Path, manifest: &Value) -> Vec<String> {
+    let Some(raw) = manifest["name"].as_str() else { return Vec::new() };
+    let Some(key) = raw.strip_prefix("__MSG_").and_then(|k| k.strip_suffix("__")) else { return vec![raw.to_owned()] };
+    let Ok(locales) = std::fs::read_dir(dir.join("_locales")) else { return Vec::new() };
+    locales
+        .flatten()
+        .filter_map(|l| read_manifest(&l.path().join("messages.json")))
+        .filter_map(|msgs| {
+            msgs.as_object()?.iter().find(|(k, _)| k.eq_ignore_ascii_case(key)).and_then(|(_, v)| v["message"].as_str().map(str::to_owned))
+        })
+        .collect()
 }
 
 /// Copies or unpacks the chosen extension into the profile and returns the folder.
@@ -855,6 +870,32 @@ mod toolbar_tests {
         // Falls back to "icons", and refuses paths that leave the extension's folder.
         assert!(icon_data_url(&dir, &json!({ "icons": { "16": "img/16.png" } })).is_some());
         assert!(icon_data_url(&dir, &json!({ "icons": { "32": "../secret.png" } })).is_none());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+#[cfg(test)]
+mod id_tests {
+    use super::*;
+
+    #[test]
+    fn id_comes_from_the_manifest_key() {
+        // uBlock Origin Lite's public key and its Chrome Web Store id.
+        let key = "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqJE6DLdtfHXfeaGDSKdUuCvvb3pYEpH7jsuYMdExgIqmKRux2dknlJAnYkamBMcirGBfwCFjqE++TAkCs8AcrYLOGRRMt8oa7DXuFWzgtQpkwigI1+dnIuYLzERLQx/O02/p//fHdDQfxWKvySnN+VHdINOHsUD6OcoC5I7CXIBSrateRpRGpFxxR6F4nWvK3aq2j3L6A/qRg+pr0QVqL8p1TOJG+vSh234YHnsO9Dsys+VNbT0k0n8enCm/VsOCMjihgHpmftd1bSfSr8s1IwBuFdaLVQKghyDn1PvhFNBkuAXu+J/z0/o5Nio+/bIz406ECI9Qtkr9kqVboFDtzwIDAQAB";
+        assert_eq!(id_from_key(key).as_deref(), Some("ddkjiahejlhfcafbddmgiahcphecmpfh"));
+        assert_eq!(id_from_key("not base64!"), None);
+    }
+
+    #[test]
+    fn names_cover_every_language() {
+        let dir = std::env::temp_dir().join(format!("rhrome-ext-names-{}", std::process::id()));
+        for (lang, name) in [("en", "Authenticator"), ("pt_BR", "Autenticador")] {
+            std::fs::create_dir_all(dir.join("_locales").join(lang)).unwrap();
+            std::fs::write(dir.join("_locales").join(lang).join("messages.json"), format!(r#"{{"extName":{{"message":"{name}"}}}}"#)).unwrap();
+        }
+        let names = names_of(&dir, &json!({ "name": "__MSG_extName__" }));
+        assert!(names.contains(&"Authenticator".to_owned()) && names.contains(&"Autenticador".to_owned()));
+        assert_eq!(names_of(&dir, &json!({ "name": "Dólar Hoje" })), vec!["Dólar Hoje".to_owned()]);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

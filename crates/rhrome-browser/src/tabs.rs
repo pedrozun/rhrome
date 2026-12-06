@@ -752,7 +752,9 @@ impl App {
                 "blocked": blocked,
                 "shield": shield_on,
                 "crashed": s.crashed,
-                "store_extension": !w.private && crate::extensions::parse_store_url(&t.url).is_some(),
+                // "Add to Rhrome" only for an extension that is not installed yet.
+                "store_extension": !w.private
+                    && crate::extensions::parse_store_url(&t.url).is_some_and(|(_, id)| !self.ext_items.iter().any(|e| e.id == id)),
                 "logins": if self.settings.privacy.password_manager {
                     rhrome_core::omnibox::origin_of(&t.url)
                         .filter(|o| o.starts_with("http"))
