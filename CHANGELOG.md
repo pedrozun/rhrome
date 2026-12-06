@@ -9,7 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
-## [Unreleased]
+## [0.5.3] — 2026-12-06 · Oxide
 
 ### Fixed
 - **Extensions without a popup or options page** (such as Dólar Hoje, which only shows a badge and reacts to clicks)
