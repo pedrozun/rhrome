@@ -6,6 +6,35 @@ How to use a feature is in the [user guide](docs/GUIDE.md); what comes next is i
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
+own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
+
+## [Unreleased] — 0.5.0 · Oxide
+
+The first Rhrome version: Mizu becomes Rhrome, and starts to look and work like Chrome.
+
+### Changed
+- **Mizu is now Rhrome.** New name for the program, installer, internal pages (`rhrome://`) and data folder
+  (`%LOCALAPPDATA%\Rhrome\Rhrome\User Data`). Rhrome does not read Mizu's data: import from Chrome or another
+  browser on first start.
+- **Looks like Chrome.** Chrome's colours in light and dark mode, Chrome's tab strip (34 px tabs with curved corners,
+  an inset highlight on hovered tabs, a close button on every tab), round toolbar buttons and Chrome's outlined
+  address bar. The accent colour follows the theme like Chrome's blue; pick another one in Settings → Appearance.
+- **Rhrome Shield** moved out of the address bar to where Chrome shows pinned extensions; the number of blocked
+  requests shows as a badge.
+- Window translucency (Mica) is off by default, like Chrome's flat frame. Settings → Appearance turns it on.
+
+### Added
+- **Bookmarks bar like Chrome's:** site icons, and bookmarks without a name show only their icon. Clicking a folder
+  opens a drop-down list instead of the bookmarks page; subfolders open inside it, long folders scroll, and
+  **Open all** opens every link in it.
+- **Site icons are imported** with bookmarks from Chrome, Edge, Brave, Vivaldi and Opera, and remembered from the
+  pages you visit. Clearing browsing history also clears the icons learned in that time.
+
+### Fixed
+- **Import:** the other browser's bookmarks bar now lands on Rhrome's bookmarks bar (it used to go into a folder in
+  Other bookmarks, so the bar stayed hidden), and no empty "Imported from …" folder is left behind.
+
 ## [0.4.2] — 2026-11-26 · Deep Water
 
 ### Added

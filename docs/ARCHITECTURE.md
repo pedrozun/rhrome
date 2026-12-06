@@ -1,7 +1,7 @@
-# Mizu architecture
+# Rhrome architecture
 
-How Mizu is put together, for people changing it. The short version: one Rust process owns the windows and all
-decisions; web pages and Mizu's own interface are WebView2 views drawn into those windows; only `mizu-engine` talks
+How Rhrome is put together, for people changing it. The short version: one Rust process owns the windows and all
+decisions; web pages and Rhrome's own interface are WebView2 views drawn into those windows; only `rhrome-engine` talks
 to WebView2.
 
 **Contents:** [Engine choice](#engine-choice) · [Crates](#crates) · [Process and window model](#process-and-window-model) ·
@@ -20,47 +20,47 @@ to WebView2.
 | Servo | Improving, not daily-driver ready | Limited | Young | Small | Watched |
 | Tauri/wry | Wraps the same system WebViews | Same as underlying | Same | Small | Too abstracted: no download, permission, profile, request-interception or extension control we need |
 
-WebView2 gives Mizu Chromium's multi-process sandbox and site isolation, evergreen security updates, and licensed
-proprietary codecs, while Mizu stays a small native application. Everything engine-specific is isolated in one crate
-(`mizu-engine`), so another engine can be added behind the same interface later.
+WebView2 gives Rhrome Chromium's multi-process sandbox and site isolation, evergreen security updates, and licensed
+proprietary codecs, while Rhrome stays a small native application. Everything engine-specific is isolated in one crate
+(`rhrome-engine`), so another engine can be added behind the same interface later.
 
 ## Crates
 
 ```
 crates/
-├── mizu-core         ids, omnibox classification, profile paths, internal page registry (no deps on Windows)
-├── mizu-settings     settings schema, defaults, validation, atomic TOML persistence
-├── mizu-storage      SQLite: history, bookmarks, new tab tiles, downloads, permissions, session, logins;
+├── rhrome-core         ids, omnibox classification, profile paths, internal page registry (no deps on Windows)
+├── rhrome-settings     settings schema, defaults, validation, atomic TOML persistence
+├── rhrome-storage      SQLite: history, bookmarks, new tab tiles, downloads, permissions, session, logins;
 │                     import from other browsers; migrations, backup, recovery
-├── mizu-tabs         tab strip model: order, pinning, groups, spaces, tree tabs, closed tabs, snapshots – pure logic
-├── mizu-privacy      Mizu Shield: adblock-rust engine, filter list store/updater, permissions catalogue, stats
-├── mizu-userscripts  Mizu Scripts: metadata parser, match patterns, script store, GM_* bootstrap
-├── mizu-media        media diagnostics (Media Foundation decoders, DXGI GPUs)
-├── mizu-ui           UI protocol (typed JSON commands/events) + embedded HTML/CSS/JS assets
-├── mizu-engine       the only crate that touches WebView2/COM: Engine, View, Download, events
-├── mizu-update       signed release manifest: ed25519 verification, SHA-256, version compare; `mizu-sign` tool
-├── mizu-setup        MizuSetup.exe: per-user installer/uninstaller with the browser embedded
-└── mizu-browser      the application: windows, tabs, flyouts, passwords, shortcuts, updater, internal page data
+├── rhrome-tabs         tab strip model: order, pinning, groups, spaces, tree tabs, closed tabs, snapshots – pure logic
+├── rhrome-privacy      Rhrome Shield: adblock-rust engine, filter list store/updater, permissions catalogue, stats
+├── rhrome-userscripts  Rhrome Scripts: metadata parser, match patterns, script store, GM_* bootstrap
+├── rhrome-media        media diagnostics (Media Foundation decoders, DXGI GPUs)
+├── rhrome-ui           UI protocol (typed JSON commands/events) + embedded HTML/CSS/JS assets
+├── rhrome-engine       the only crate that touches WebView2/COM: Engine, View, Download, events
+├── rhrome-update       signed release manifest: ed25519 verification, SHA-256, version compare; `rhrome-sign` tool
+├── rhrome-setup        RhromeSetup.exe: per-user installer/uninstaller with the browser embedded
+└── rhrome-browser      the application: windows, tabs, flyouts, passwords, shortcuts, updater, internal page data
 assets/
-├── ui/               chrome (tab strip/toolbar/sidebar), flyout (menus/panels), pages (mizu://…), shared design
+├── ui/               chrome (tab strip/toolbar/sidebar), flyout (menus/panels), pages (rhrome://…), shared design
 │                     system and translations (shared/i18n.js)
-├── filters/          bundled "Mizu Shield – essential trackers" list
+├── filters/          bundled "Rhrome Shield – essential trackers" list
 └── icons/            application icon
 ```
 
-Everything except `mizu-engine`, `mizu-media` (Windows part), `mizu-setup` and `mizu-browser` is platform independent
+Everything except `rhrome-engine`, `rhrome-media` (Windows part), `rhrome-setup` and `rhrome-browser` is platform independent
 and unit tested.
 
 ## Process and window model
 
 ```
-mizu.exe (UI thread, single-threaded COM apartment)
+rhrome.exe (UI thread, single-threaded COM apartment)
  ├── Browser window (Win32, custom frame, Mica)
- │    ├── chrome view   mizu://chrome/   tab strip, toolbar, bookmarks bar        (privileged)
- │    ├── sidebar view  mizu://chrome/?sidebar  vertical tabs, side layout only   (privileged)
+ │    ├── chrome view   rhrome://chrome/   tab strip, toolbar, bookmarks bar        (privileged)
+ │    ├── sidebar view  rhrome://chrome/?sidebar  vertical tabs, side layout only   (privileged)
  │    ├── tab views     one WebView2 controller per tab (created lazily); two shown in split view (untrusted)
  │    ├── spare view    a pre-created blank view, so a new tab appears instantly
- │    └── flyout popup  mizu://flyout/   menus, panels, prompts (owned popup)     (privileged)
+ │    └── flyout popup  rhrome://flyout/   menus, panels, prompts (owned popup)     (privileged)
  ├── App window (welcome tour)  same frame, no tabs or toolbar; opens before the browser window on first start
  ├── hidden message window   event queue pump, timers, single-instance IPC
  └── worker threads   filter list downloads & compilation, userscript fetches, media probe
@@ -68,16 +68,16 @@ mizu.exe (UI thread, single-threaded COM apartment)
 msedgewebview2.exe processes (managed by WebView2): browser, GPU, network, utility, sandboxed renderers per site
 ```
 
-The browser UI is HTML too, but it runs in dedicated views that only ever load embedded `mizu://` assets. Menus and
+The browser UI is HTML too, but it runs in dedicated views that only ever load embedded `rhrome://` assets. Menus and
 suggestion lists live in a separate popup window (the *flyout*), created once per browser window and reused, so menus
 open instantly.
 
 ### Visual hosting
 
 Views are *composition controllers*. Each view draws into a DirectComposition visual inside our own window
-(`mizu-engine::host`); no engine-process window is a child of Mizu's windows. With classic HWND hosting, Windows
-coupled our UI thread to the busy engine process, and Mizu froze for seconds with many loading tabs. Because of that,
-Mizu forwards input itself:
+(`rhrome-engine::host`); no engine-process window is a child of Rhrome's windows. With classic HWND hosting, Windows
+coupled our UI thread to the busy engine process, and Rhrome froze for seconds with many loading tabs. Because of that,
+Rhrome forwards input itself:
 - mouse, wheel and capture go to the view under the pointer (`host::handle_input`);
 - the cursor comes from the view (`CursorChanged`);
 - files dragged in go through an OLE drop target (`drop_target.rs`);
@@ -92,8 +92,8 @@ The window is shown only when the chrome view reports it is ready (with a 2 s fa
 
 ## Event flow
 
-1. WebView2 raises a COM event on the UI thread → `mizu-engine` converts it into a typed Rust event and calls the
-   `ViewHandler` (`mizu-browser::handler::Dispatcher`).
+1. WebView2 raises a COM event on the UI thread → `rhrome-engine` converts it into a typed Rust event and calls the
+   `ViewHandler` (`rhrome-browser::handler::Dispatcher`).
 2. **Decisions** that must be synchronous (navigation guard, request blocking, header injection, document scripts) are
    made against `hot::Hot`, a small state object that is borrowed only briefly.
 3. Everything else is pushed onto `queue` and processed from the message loop with exclusive access to `App`.
@@ -104,13 +104,13 @@ The window is shown only when the chrome view reports it is ready (with a 2 s fa
 
 ## UI protocol
 
-`mizu-ui::protocol` defines closed enums for every command (`{"cmd":"new_tab"}`, `{"rid":3,"cmd":"history_query",…}`)
+`rhrome-ui::protocol` defines closed enums for every command (`{"cmd":"new_tab"}`, `{"rid":3,"cmd":"history_query",…}`)
 and event (`{"type":"state",…}`, `{"type":"reply","rid":3,…}`). Unknown or malformed messages fail deserialisation and
 are dropped. See [SECURITY.md](SECURITY.md) for who may send what.
 
 ## Tab model
 
-`mizu-tabs::TabStrip` owns the order and metadata of one window's tabs; the browser mirrors its decisions onto views.
+`rhrome-tabs::TabStrip` owns the order and metadata of one window's tabs; the browser mirrors its decisions onto views.
 
 - **Pinned** tabs come first; pinned and normal tabs never interleave.
 - **Groups** (`Tab.group`, `TabGroup`) are contiguous runs of tabs with a name, colour and collapsed flag.
@@ -134,14 +134,14 @@ NavigationStarting (top level) ─► document check (badware → interstitial)
                                    reporter + media hub + password capture + userscripts
 WebResourceRequested (every request) ─► check(url, page url, type) ─► block | redirect (data:) | strip params | + Sec-GPC
 
-page ─► {mizu_cosmetic: token, classes, ids} ─► hidden_class_id_selectors ─► CSS added to the page
+page ─► {rhrome_cosmetic: token, classes, ids} ─► hidden_class_id_selectors ─► CSS added to the page
 ```
 
 - **Site-specific** element hiding and plain `:style()` rules become one stylesheet.
 - **Procedural** filters (`:has-text`, `:upward`, `:xpath`, `:matches-*`, actions `:remove`, `:remove-attr`…) are
   passed as JSON to a small in-page engine that re-applies them as the page changes.
 - **Generic** rules (`##.ad` on every site) depend on the page's classes and ids, so the page reports new ones in
-  batches and Mizu answers with the matching CSS, minus `#@#` exceptions; `$generichide` turns this off.
+  batches and Rhrome answers with the matching CSS, minus `#@#` exceptions; `$generichide` turns this off.
 - The adblock engine is built with `css-validation`, so invalid selectors are dropped at parse time.
 
 ## Page scripts
@@ -149,7 +149,7 @@ page ─► {mizu_cosmetic: token, classes, ids} ─► hidden_class_id_selector
 Every top-level navigation gets one document script built by `scripts::document_script`. It is registered before the
 navigation; if the document was created before registration finished, the engine runs it once with `ExecuteScript`
 so it is never missed. Pages talk back through `chrome.webview.postMessage` with messages that carry a random
-per-page token (`mizu_media`, `mizu_pw`, `mizu_cosmetic`, userscript `GM_*`); messages with a wrong token are
+per-page token (`rhrome_media`, `rhrome_pw`, `rhrome_cosmetic`, userscript `GM_*`); messages with a wrong token are
 ignored.
 
 The page's **context menu** is the engine's, plus entries the browser adds through `ViewHandler::context_items`
@@ -158,11 +158,11 @@ The page's **context menu** is the engine's, plus entries the browser adds throu
 ## Storage layout
 
 ```
-%LOCALAPPDATA%\Onibi Lab\Mizu\User Data\
+%LOCALAPPDATA%\Rhrome\Rhrome\User Data\
 ├── logs\                       daily logs, 7 kept
 ├── crashes\                    local crash reports, one text file per crash (never uploaded)
 └── Default\
-    ├── mizu.db / mizu.db.bak   SQLite (WAL) + last good backup; includes DPAPI-encrypted logins
+    ├── rhrome.db / rhrome.db.bak   SQLite (WAL) + last good backup; includes DPAPI-encrypted logins
     ├── settings.toml
     ├── stats.json              lifetime Shield counter
     ├── engine\                 WebView2 user data (cookies, cache, site storage), Default + InPrivate profiles
@@ -178,8 +178,8 @@ Executables and user data are never mixed. Profiles are separate folders (`--pro
 
 The session (all normal windows, tabs, pinned state, groups, spaces, tree, split view, closed-tab stacks, window
 placement) is saved to SQLite every few
-seconds when it changes and on exit. `running.lock` exists while Mizu runs; if it is present at start, the previous run
-crashed and Mizu restores the session or offers a restore button on the new tab page. Restored tabs are *lazy*: their
+seconds when it changes and on exit. `running.lock` exists while Rhrome runs; if it is present at start, the previous run
+crashed and Rhrome restores the session or offers a restore button on the new tab page. Restored tabs are *lazy*: their
 engine view is created only when the tab is first shown.
 
 ## Passwords
@@ -192,7 +192,7 @@ engine view is created only when the tab is first shown.
 
 ## Userscript site rules
 
-Each script has user rules (`SiteRules` in `mizu-userscripts`): an "only here" list and a "never here" list.
+Each script has user rules (`SiteRules` in `rhrome-userscripts`): an "only here" list and a "never here" list.
 - When "only" is not empty, the script's own `@match`/`@include` are ignored. The script's `@exclude` and the "never"
   list always apply.
 - A rule can be a site name (`youtube.com`, with subdomains), a site with a path (`github.com/user`) or a normal match
@@ -210,28 +210,28 @@ Each script has user rules (`SiteRules` in `mizu-userscripts`): an "only here" l
 
 ```
 TIMER_UPDATE (12 s after start, then every 6 h)
-  ─► fetch mizu-update.json + .sig from the latest GitHub release
+  ─► fetch rhrome-update.json + .sig from the latest GitHub release
   ─► ed25519 signature check (public key compiled in) ─► is the version newer?
   ─► installed copy? ─► download the installer (URL must be in this repo's releases) ─► SHA-256 check
-  ─► "Update to Mizu X? Update now / Later" ─► MizuSetup /S --wait-pid <pid> --relaunch
-     (waits for Mizu to exit, keeps mizu.exe as mizu.prev, replaces the files, writes update-pending,
-      starts Mizu again)
-  ─► new Mizu opens its first window ─► deletes update-pending ─► setup removes mizu.prev
-  ─► new Mizu exits first ─► setup restores mizu.prev, writes update-failed, starts the old version,
+  ─► "Update to Rhrome X? Update now / Later" ─► RhromeSetup /S --wait-pid <pid> --relaunch
+     (waits for Rhrome to exit, keeps rhrome.exe as rhrome.prev, replaces the files, writes update-pending,
+      starts Rhrome again)
+  ─► new Rhrome opens its first window ─► deletes update-pending ─► setup removes rhrome.prev
+  ─► new Rhrome exits first ─► setup restores rhrome.prev, writes update-failed, starts the old version,
      which tells the user and skips that version from now on
 ```
 
 The **beta channel** also reads the signed manifest of a `beta` pre-release and takes it when it is newer.
 
-Only the copy MizuSetup installed (the folder recorded in its uninstall entry) updates itself. A portable copy only announces
-new versions. Windows updates the engine independently, and `mizu://about` shows both versions and the update state.
+Only the copy RhromeSetup installed (the folder recorded in its uninstall entry) updates itself. A portable copy only announces
+new versions. Windows updates the engine independently, and `rhrome://about` shows both versions and the update state.
 
 ## Installer
 
-`mizu-setup` embeds the release `mizu.exe` at build time (`MIZU_SETUP_PAYLOAD`). Its window is a small frameless
+`rhrome-setup` embeds the release `rhrome.exe` at build time (`RHROME_SETUP_PAYLOAD`). Its window is a small frameless
 WebView2 page (`ui.html`); if WebView2 cannot start, plain Windows task dialogs are used instead. It:
 - installs per user into a folder the user chooses, and creates shortcuts;
-- registers Mizu under `HKCU\Software\Clients\StartMenuInternet\Mizu`, with `MizuURL`/`MizuHTML` ProgIDs, so it appears
+- registers Rhrome under `HKCU\Software\Clients\StartMenuInternet\Rhrome`, with `RhromeURL`/`RhromeHTML` ProgIDs, so it appears
   in Windows "Default apps";
 - writes an uninstall entry and copies itself as `uninstall.exe`. Started under that name it uninstalls, removing only
   the files it installed and the folder only when it is empty.

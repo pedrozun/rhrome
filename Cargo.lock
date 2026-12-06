@@ -1039,7 +1039,6 @@ name = "rhrome-core"
 version = "0.4.2"
 dependencies = [
  "serde",
- "thiserror 2.0.21",
  "url",
 ]
 
@@ -1060,7 +1059,6 @@ name = "rhrome-media"
 version = "0.4.2"
 dependencies = [
  "serde",
- "tracing",
  "windows",
  "windows-core",
 ]

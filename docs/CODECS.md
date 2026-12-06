@@ -1,9 +1,9 @@
 # Video, audio and codecs
 
-Mizu plays media through the Chromium media pipeline of the WebView2 engine. **Mizu ships no codec binaries.**
-`mizu://media` shows the real state of the machine it runs on.
+Rhrome plays media through the Chromium media pipeline of the WebView2 engine. **Rhrome ships no codec binaries.**
+`rhrome://media` shows the real state of the machine it runs on.
 
-**Quick check:** open `mizu://media`. Each format shows whether it plays and whether the GPU decodes it ("Hardware").
+**Quick check:** open `rhrome://media`. Each format shows whether it plays and whether the GPU decodes it ("Hardware").
 Video stutters? See [If video stutters](#hardware-acceleration). Want a file to play in VLC or mpv instead? Right-click
 it → **Open video in …** (see the [guide](GUIDE.md#open-in-a-media-player)).
 
@@ -26,12 +26,12 @@ codecs). Matroska (MKV) works when it contains supported codecs; QuickTime and A
 
 ## Hardware acceleration
 
-The engine decides between hardware and software decoding per stream. Mizu's job is to keep it enabled
-(Settings → Performance → Hardware acceleration, on by default) and to make the result visible: `mizu://media` reports
+The engine decides between hardware and software decoding per stream. Rhrome's job is to keep it enabled
+(Settings → Performance → Hardware acceleration, on by default) and to make the result visible: `rhrome://media` reports
 the `powerEfficient` flag from the MediaCapabilities API, which corresponds to hardware decoding.
 
 If video stutters or uses a lot of CPU:
-1. Open `mizu://media` and check that the codec shows **Hardware**.
+1. Open `rhrome://media` and check that the codec shows **Hardware**.
 2. Update the GPU driver.
 3. For HEVC, install the HEVC Video Extensions.
 4. As a last resort, turn hardware acceleration off (some broken drivers do better without it) and restart.
@@ -40,15 +40,15 @@ Autoplay can be restricted in Settings → Media; that takes effect after a rest
 
 ## Picture in picture
 
-When you hover a video, Mizu shows a small "PiP" button, and Alt+Shift+P pops out the playing video. Mizu uses the
+When you hover a video, Rhrome shows a small "PiP" button, and Alt+Shift+P pops out the playing video. Rhrome uses the
 engine's standard Picture-in-Picture API, so it also works on sites that hide their own button. You can turn the
 button off in Settings → Media.
 
 ## Licensing
 
 - H.264 and AAC are covered by Microsoft's licences for the Edge WebView2 runtime, which is installed and updated by
-  Windows rather than distributed by Mizu.
+  Windows rather than distributed by Rhrome.
 - HEVC, AC-3 and E-AC-3 are used only through decoders already installed on the user's system.
-- Mizu deliberately does not bundle FFmpeg or GStreamer. Doing so would require per-codec patent decisions, and it is
-  unnecessary while the engine and the OS provide decoding. If Mizu adopts CEF (see the roadmap), codec licensing will
+- Rhrome deliberately does not bundle FFmpeg or GStreamer. Doing so would require per-codec patent decisions, and it is
+  unnecessary while the engine and the OS provide decoding. If Rhrome adopts CEF (see the roadmap), codec licensing will
   be evaluated before shipping any proprietary codec.

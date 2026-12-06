@@ -1,6 +1,6 @@
-# Mizu user guide
+# Rhrome user guide
 
-Everything you can do in Mizu, grouped by task. Short on time? Read [Quick start](#quick-start) and keep
+Everything you can do in Rhrome, grouped by task. Short on time? Read [Quick start](#quick-start) and keep
 [How do I…?](#how-do-i) for later.
 
 **Contents**
@@ -10,23 +10,23 @@ Everything you can do in Mizu, grouped by task. Short on time? Read [Quick start
 3. [Tabs](#tabs) — basics, sleeping tabs, side tabs, tree tabs, groups, spaces, split view, sessions, private windows
 4. [Address bar](#address-bar) — search, suggestions, calculator, units, quick actions, find on page
 5. [Bookmarks, new tab, history, downloads](#bookmarks-new-tab-history-downloads)
-6. [Privacy and Mizu Shield](#privacy-and-mizu-shield)
+6. [Privacy and Rhrome Shield](#privacy-and-rhrome-shield)
 7. [Passwords](#passwords)
 8. [Music and video](#music-and-video)
 9. [Scripts and extensions](#scripts-and-extensions)
 10. [Make it yours](#make-it-yours) — look, language, zoom, speed, experimental features
 11. [Updates](#updates)
 12. [Keyboard shortcuts](#keyboard-shortcuts)
-13. [Mizu's pages](#mizus-pages)
+13. [Rhrome's pages](#rhromes-pages)
 14. [Troubleshooting](#troubleshooting)
 
 ---
 
 ## Quick start
 
-1. **Install** `MizuSetup-x.y.z.exe` from the [latest release](https://github.com/senzukisu/mizu/releases/latest). No
+1. **Install** `RhromeSetup-x.y.z.exe` from the [latest release](https://github.com/CHANGE_ME/rhrome/releases/latest). No
    administrator rights needed.
-2. **Welcome tour.** On first start Mizu shows a short tour. There you can make Mizu your default browser and import
+2. **Welcome tour.** On first start Rhrome shows a short tour. There you can make Rhrome your default browser and import
    from another browser. Both can be done later in **Settings → General**.
 3. **The five things to know:**
    - **Ctrl+T** new tab, **Ctrl+W** close, **Ctrl+Shift+T** bring the last one back.
@@ -43,13 +43,13 @@ Everything you can do in Mizu, grouped by task. Short on time? Read [Quick start
 | I want to… | Where |
 |---|---|
 | bring over bookmarks and history from Chrome, Edge, Firefox… | Settings → General → **Import** ([more](#import-from-another-browser)) |
-| make Mizu my default browser | Settings → General → **Default browser** |
+| make Rhrome my default browser | Settings → General → **Default browser** |
 | put tabs on the side | Settings → Tabs → **Tab layout → Side** ([more](#side-tabs-and-pinned-sites)) |
 | keep work and personal tabs apart | Menu → **New space** ([more](#spaces)) |
 | see two pages side by side | right-click a tab → **Open in split view** ([more](#split-view)) |
 | free memory | right-click a tab → **Unload other tabs** ([more](#sleeping-and-unloaded-tabs)) |
 | stop being asked about a site without HTTPS | tick **Remember for this site** on that page ([more](#secure-connections-https-first)) |
-| block a site's annoying element | Settings → Mizu Shield → **My rules** ([more](#mizu-shield)) |
+| block a site's annoying element | Settings → Rhrome Shield → **My rules** ([more](#rhrome-shield)) |
 | fix a site Shield breaks | click the **shield** → turn it off for the site |
 | sign out of one site / forget it | lock icon → **Site settings** → **Forget this site** |
 | stay signed in to a site forever | lock icon → **Site settings** → **Keep me signed in** |
@@ -134,10 +134,10 @@ Two tabs side by side in one window.
 
 ### Sessions
 
-- Mizu reopens your tabs on start (Settings → General → **On startup**). Restored tabs load when you click them.
-- With **Continue where I left off**, sites also stay signed in: Mizu keeps their session cookies, encrypted with your
+- Rhrome reopens your tabs on start (Settings → General → **On startup**). Restored tabs load when you click them.
+- With **Continue where I left off**, sites also stay signed in: Rhrome keeps their session cookies, encrypted with your
   Windows account.
-- After a crash Mizu offers to restore the session.
+- After a crash Rhrome offers to restore the session.
 - Groups, spaces, split view and tree tabs are all restored.
 
 ### Private windows
@@ -153,12 +153,12 @@ the last private window closes. Extensions don't run there.
 |---|---|
 | an address or words | the page, or a search; **Enter** opens the first suggestion |
 | part of an open tab's title | **Switch to this tab** (also in other windows) |
-| `@g rust`, `@w water`, `@gh mizu` | one search with Google, Wikipedia, GitHub (add your own keywords in Settings → Search) |
+| `@g rust`, `@w water`, `@gh rhrome` | one search with Google, Wikipedia, GitHub (add your own keywords in Settings → Search) |
 | `2+2*3`, `(1,5+2)^2`, `15% * 80` | the answer; **Enter** copies it |
 | `10 km in mi`, `70 f to c`, `1,5 gb in mb` | the converted value; **Enter** copies it |
-| `>` | quick actions: clear this site's data, mute all, unload or close other tabs, new group, private window, open Mizu's pages… Type words to filter |
+| `>` | quick actions: clear this site's data, mute all, unload or close other tabs, new group, private window, open Rhrome's pages… Type words to filter |
 
-- **Suggestions** come from your history, bookmarks and Mizu's pages, computed on your PC. With **Search
+- **Suggestions** come from your history, bookmarks and Rhrome's pages, computed on your PC. With **Search
   suggestions** on (Settings → Search), your search engine suggests too — that sends what you type to it, never in
   private windows.
 - **Default search engine:** Settings → Search, or the letter button on the new tab page.
@@ -173,12 +173,12 @@ the last private window closes. Extensions don't run there.
 
 ### Import from another browser
 
-Settings → General → **Import** (or `mizu://import/`). Mizu lists the profiles it finds: Chrome, Edge, Brave,
+Settings → General → **Import** (or `rhrome://import/`). Rhrome lists the profiles it finds: Chrome, Edge, Brave,
 Vivaldi, Chromium, Opera, Opera GX and Firefox. Pick what to bring: bookmarks, history, search engines.
 
 - Imported bookmarks go into a folder **Imported from …** in Other bookmarks; the other browser's bookmarks bar becomes
-  a subfolder there. Tick **Also put its bar on Mizu's bookmarks bar** if you want those on the bar.
-- Passwords: export a CSV from the other browser, then import it in Mizu Passwords.
+  a subfolder there. Tick **Also put its bar on Rhrome's bookmarks bar** if you want those on the bar.
+- Passwords: export a CSV from the other browser, then import it in Rhrome Passwords.
 
 ### Bookmarks
 
@@ -201,30 +201,30 @@ Vivaldi, Chromium, Opera, Opera GX and Firefox. Pick what to bring: bookmarks, h
 ### History
 
 **Ctrl+H.** Search, delete single entries, or clear the last hour, day, week, month or everything. Settings → Privacy
-→ **Clear when Mizu closes** can do it automatically.
+→ **Clear when Rhrome closes** can do it automatically.
 
 ### Downloads
 
 **Ctrl+J.** Each download shows speed and time left and can be paused, resumed or retried. Finished files: click to
-open — PDFs, pictures, video, music and text open in a Mizu tab, other files in their Windows app; **Open in Windows
-app** and **Open with…** pick otherwise. Settings → Downloads chooses the folder or makes Mizu ask every time.
+open — PDFs, pictures, video, music and text open in a Rhrome tab, other files in their Windows app; **Open in Windows
+app** and **Open with…** pick otherwise. Settings → Downloads chooses the folder or makes Rhrome ask every time.
 
 ---
 
-## Privacy and Mizu Shield
+## Privacy and Rhrome Shield
 
-### What Mizu sends
+### What Rhrome sends
 
-Mizu has **no telemetry**. On its own it only contacts: filter list servers, script update addresses, the update
+Rhrome has **no telemetry**. On its own it only contacts: filter list servers, script update addresses, the update
 manifest on GitHub, and — only if you turn them on — your search engine's suggestions. Your data lives in
-`%LOCALAPPDATA%\Onibi Lab\Mizu\User Data`.
+`%LOCALAPPDATA%\Rhrome\Rhrome\User Data`.
 
-### Mizu Shield
+### Rhrome Shield
 
 Blocks ads, trackers and known malicious sites with uBlock Origin–compatible filter lists.
 
 - The **shield** in the address bar shows how many requests were blocked. Click it to turn Shield off for the site.
-- Settings → **Mizu Shield**:
+- Settings → **Rhrome Shield**:
   - **Filter lists:** turn lists on or off (Annoyances and EasyList Cookie are off by default) or add any list by its
     HTTPS address. Lists update by themselves; **Update lists now** forces it.
   - **My rules:** your own rules in uBlock syntax, e.g. `example.com##.cookie-banner` or
@@ -232,29 +232,29 @@ Blocks ads, trackers and known malicious sites with uBlock Origin–compatible f
 - What Shield understands: network rules, `$redirect`, `$removeparam`, scriptlets, and element hiding — per-site
   rules, generic rules (`##.ad-banner` on every site) and procedural rules (`:has-text()`, `:upward()`, `:xpath()`,
   `:remove()`, `:style()` and more), including content a page adds later.
-- `mizu://shield` is the dashboard: blocked today, this month and in total, a 30-day timeline, and the sites where
+- `rhrome://shield` is the dashboard: blocked today, this month and in total, a 30-day timeline, and the sites where
   the most was blocked. The numbers never leave your PC.
 
 ### Site settings
 
-Click the **lock** → **Site settings** (or `mizu://site/?host=example.com`):
+Click the **lock** → **Site settings** (or `rhrome://site/?host=example.com`):
 
 - Shield on or off for the site;
 - its cookies, **Keep me signed in** (never cleaned up), **Forget this site** (cookies, storage, caches);
 - permissions — camera, microphone, location, notifications…: Allow / Block / Ask;
-- the zoom Mizu remembers for it, with **Reset**;
+- the zoom Rhrome remembers for it, with **Reset**;
 - your last visit.
 
 ### Secure connections (HTTPS-First)
 
-When you open an `http://` address, Mizu goes to its secure `https://` version. If the site has none, you see **This
+When you open an `http://` address, Rhrome goes to its secure `https://` version. If the site has none, you see **This
 site has no secure version** with **Continue to the site (not secure)** — tick **Remember for this site** to not be
 asked again. Routers, printers and other home-network addresses are left alone. Settings → Privacy → **Secure
 connections** turns it off and lists the exceptions; the site's page (lock icon) has **Use HTTPS again**.
 
 ### Fingerprinting defence
 
-Sites can recognise a browser without cookies — from how it draws, plays sound and what hardware it reports. Mizu
+Sites can recognise a browser without cookies — from how it draws, plays sound and what hardware it reports. Rhrome
 gives each site slightly different values (canvas, WebGL and audio noise; rounded processor and memory; the graphics
 card's maker only; no battery or font list; short user-agent hints), so visits to different sites cannot be linked.
 
@@ -264,7 +264,7 @@ card's maker only; no battery or font list; short user-agent hints), so visits t
 - The **Shield panel** (shield icon) shows which scripts on the page read such details, and marks the ones that look
   like fingerprinting.
 - Lock icon → Site settings → **Protect this site** turns it off for one site if it misbehaves.
-- `mizu://fingerprint` shows what websites can read about this PC, with and without the defence.
+- `rhrome://fingerprint` shows what websites can read about this PC, with and without the defence.
 - It is not anonymity: sites still see your IP address and recognise you when you sign in.
 
 ### Cookies
@@ -278,12 +278,12 @@ card's maker only; no battery or font list; short user-agent hints), so visits t
 
 ### Links to apps
 
-When a site wants to open Steam, Telegram, Zoom, your mail app or another program, Mizu asks first. **Always allow**
+When a site wants to open Steam, Telegram, Zoom, your mail app or another program, Rhrome asks first. **Always allow**
 remembers the choice for that site; Settings → Privacy → **Opening apps from sites** lists and removes them.
 
 ### Crash reports
 
-If Mizu crashes, a short report is saved **on your PC only**. About Mizu shows how many there are and opens the
+If Rhrome crashes, a short report is saved **on your PC only**. About Rhrome shows how many there are and opens the
 folder; attach one to a GitHub issue if you like.
 
 More detail: [SECURITY](SECURITY.md).
@@ -292,9 +292,9 @@ More detail: [SECURITY](SECURITY.md).
 
 ## Passwords
 
-- **Save:** after you sign in, Mizu asks whether to save the login. **Never for this site** stops it asking there.
+- **Save:** after you sign in, Rhrome asks whether to save the login. **Never for this site** stops it asking there.
 - **Fill:** click the **key** in the address bar and pick a login.
-- **Manage:** Settings → Passwords & security → **Open password manager** (or `mizu://passwords`): search, show, copy, edit.
+- **Manage:** Settings → Passwords & security → **Open password manager** (or `rhrome://passwords`): search, show, copy, edit.
 - **Import / export:** CSV from Chrome, Edge, Firefox, Opera, Brave, Vivaldi or Bitwarden. An export is plain text —
   delete it after use.
 - Passwords are encrypted with your Windows account (DPAPI) and never leave your PC.
@@ -310,7 +310,7 @@ the track and cover, previous / play-pause / next, a volume slider and **Go to t
 
 - The volume you set is remembered for that site (Settings → Media lists and resets them).
 - **One sound at a time** (Settings → Media): when a tab starts playing, the others pause.
-- Media keys on your keyboard work while Mizu is focused. Also: **Ctrl+Alt+Space** play/pause,
+- Media keys on your keyboard work while Rhrome is focused. Also: **Ctrl+Alt+Space** play/pause,
   **Ctrl+Alt+Right / Left** next / previous.
 - The new tab page can show **Now playing** (Customize → Widgets).
 
@@ -327,15 +327,15 @@ open them. Settings → Media → **Media player** picks the player or turns it 
 
 ### Codecs
 
-`mizu://media` shows which formats play and whether the GPU decodes them. Details: [CODECS](CODECS.md).
+`rhrome://media` shows which formats play and whether the GPU decodes them. Details: [CODECS](CODECS.md).
 
 ---
 
 ## Scripts and extensions
 
-### Mizu Scripts (userscripts)
+### Rhrome Scripts (userscripts)
 
-Tampermonkey/Greasemonkey format. Menu → **Scripts & extensions** (`mizu://scripts`).
+Tampermonkey/Greasemonkey format. Menu → **Scripts & extensions** (`rhrome://scripts`).
 
 - **Install:** click a `.user.js` link on Greasy Fork or OpenUserJS, paste links (GitHub, GitLab, Gist, Codeberg…;
   several at once), or add files. A preview shows what the script does before you confirm.
@@ -345,7 +345,7 @@ Tampermonkey/Greasemonkey format. Menu → **Scripts & extensions** (`mizu://scr
 
 ### Extensions
 
-- On the **Chrome Web Store**, press **Add to Mizu** on an extension's page. Or install a `.crx`/`.zip` file or an
+- On the **Chrome Web Store**, press **Add to Rhrome** on an extension's page. Or install a `.crx`/`.zip` file or an
   unpacked folder (Scripts & extensions → Extensions).
 - Chromium **Manifest V3** extensions only; Firefox add-ons are not supported. Extensions have no toolbar buttons
   yet: their pages open in a tab. They don't run in private windows.
@@ -357,12 +357,12 @@ Tampermonkey/Greasemonkey format. Menu → **Scripts & extensions** (`mizu://scr
 - **Settings → Appearance:** light, dark or system theme; palettes and any accent colour (optionally tinting the
   window); density; Soft, Round or Crisp style; Mica translucency (Windows 11); interface font; animations; toolbar
   buttons; tab layout.
-- **Zoom:** **Ctrl+plus / minus**, **Ctrl+wheel**, **Ctrl+0** returns to your default zoom. Mizu remembers the zoom **per site**; reset it
+- **Zoom:** **Ctrl+plus / minus**, **Ctrl+wheel**, **Ctrl+0** returns to your default zoom. Rhrome remembers the zoom **per site**; reset it
   in the lock icon → Site settings. The default zoom is in Settings → Appearance.
 - **Language:** Settings → General → Language: Automatic (follows Windows), English or Russian. Restart to apply
   everywhere.
-- **Settings that need a restart** show a **Restart Mizu** button; your tabs come back.
-- **Page menus:** right-click menus on web pages are drawn in Mizu's style; Settings → Appearance → **Mizu-style page
+- **Settings that need a restart** show a **Restart Rhrome** button; your tabs come back.
+- **Page menus:** right-click menus on web pages are drawn in Rhrome's style; Settings → Appearance → **Rhrome-style page
   menus** brings back the engine's own menu.
 - **Speed** (Settings → Performance): **Connect while I type** opens the connection to the site you are typing before
   you press Enter; **Load pinned tabs after start** gets pinned sites ready in the background. The loading bar under
@@ -381,13 +381,13 @@ Settings → **Experimental**: features being tried out — they may change or g
 
 ## Updates
 
-- **Settings → General → Updates → Update Mizu automatically:** Mizu checks shortly after start and every few hours,
-  downloads and verifies the update, then asks **Update now / Later**. "Update now" restarts Mizu with your tabs.
+- **Settings → General → Updates → Update Rhrome automatically:** Rhrome checks shortly after start and every few hours,
+  downloads and verifies the update, then asks **Update now / Later**. "Update now" restarts Rhrome with your tabs.
 - **Check for updates** checks right away.
-- **What's new:** after each update a page shows what the new version brings (once, in Mizu's language). Turn it
-  off there, in Settings → General → Updates, or in the welcome tour; `mizu://whatsnew` opens it any time.
+- **What's new:** after each update a page shows what the new version brings (once, in Rhrome's language). Turn it
+  off there, in Settings → General → Updates, or in the welcome tour; `rhrome://whatsnew` opens it any time.
 - **Update channel:** Stable or **Beta** (gets new versions earlier, for testing).
-- **If an update fails to start,** Mizu goes back to the previous version by itself and tells you; that version is not
+- **If an update fails to start,** Rhrome goes back to the previous version by itself and tells you; that version is not
   offered again.
 - The **portable** copy doesn't update itself; it tells you when a new version is out.
 - The web engine (WebView2) is updated by Windows.
@@ -421,7 +421,7 @@ by another action move to the new one. The arrow resets one action; **Reset all 
 | Print | Ctrl+P |
 | Picture in picture | Alt+Shift+P |
 
-| Mizu | |
+| Rhrome | |
 |---|---|
 | Bookmark this page | Ctrl+D |
 | Show or hide bookmarks bar | Ctrl+Shift+B |
@@ -435,24 +435,24 @@ Ctrl+F, Ctrl+P, zoom, F12 and Ctrl+1…9 are handled by the web engine and can't
 
 ---
 
-## Mizu's pages
+## Rhrome's pages
 
 Type these in the address bar:
 
 | Page | What it is |
 |---|---|
-| `mizu://settings` | Settings (`#q=word` opens with a search) |
-| `mizu://history` · `mizu://bookmarks` · `mizu://downloads` | History, bookmarks, downloads |
-| `mizu://passwords` | Password manager |
-| `mizu://scripts` | Userscripts and extensions |
-| `mizu://shield` | Shield statistics |
-| `mizu://site/?host=example.com` | One site's settings |
-| `mizu://import` | Import from another browser |
-| `mizu://media` | Codecs and hardware decoding |
-| `mizu://fingerprint` | What websites can read about this PC |
-| `mizu://about` | Version, engine, updates, crash reports |
-| `mizu://welcome` | The welcome tour again |
-| `mizu://whatsnew` | What the latest versions brought |
+| `rhrome://settings` | Settings (`#q=word` opens with a search) |
+| `rhrome://history` · `rhrome://bookmarks` · `rhrome://downloads` | History, bookmarks, downloads |
+| `rhrome://passwords` | Password manager |
+| `rhrome://scripts` | Userscripts and extensions |
+| `rhrome://shield` | Shield statistics |
+| `rhrome://site/?host=example.com` | One site's settings |
+| `rhrome://import` | Import from another browser |
+| `rhrome://media` | Codecs and hardware decoding |
+| `rhrome://fingerprint` | What websites can read about this PC |
+| `rhrome://about` | Version, engine, updates, crash reports |
+| `rhrome://welcome` | The welcome tour again |
+| `rhrome://whatsnew` | What the latest versions brought |
 
 ---
 
@@ -462,11 +462,11 @@ Type these in the address bar:
 |---|---|
 | A site looks broken | Click the shield and turn Shield off for the site. If that helps, report the site to the filter list's maintainers. |
 | A site keeps signing me out | Lock → Site settings → **Keep me signed in**. If it uses an embedded sign-in, try allowing third-party cookies (Settings → Privacy). |
-| Video stutters | Open `mizu://media`. If the codec isn't "Hardware", update the GPU driver; for HEVC install "HEVC Video Extensions". |
+| Video stutters | Open `rhrome://media`. If the codec isn't "Hardware", update the GPU driver; for HEVC install "HEVC Video Extensions". |
 | Slow with many tabs | Right-click a tab → **Unload other tabs**; keep sleeping tabs on (Settings → Performance). |
 | A shortcut does nothing | Settings → Shortcuts: the keys may have moved to another action. **Reset all** if unsure. |
 | No search suggestions | Settings → Search → **Search suggestions** must be on; never in private windows; some engines have none. |
 | The bookmarks bar shows things I didn't add | Right-click them → Delete, or hide the bar with Ctrl+Shift+B. |
 | "Open video in …" is missing | No supported player was found, or it's off: Settings → Media → Media player. |
-| "WebView2 Runtime missing" | Install the Microsoft Edge WebView2 Runtime from Microsoft, then start Mizu again. |
-| Something else | Logs are in `%LOCALAPPDATA%\Onibi Lab\Mizu\User Data\logs`. Attach the latest one to an [issue](https://github.com/senzukisu/mizu/issues). |
+| "WebView2 Runtime missing" | Install the Microsoft Edge WebView2 Runtime from Microsoft, then start Rhrome again. |
+| Something else | Logs are in `%LOCALAPPDATA%\Rhrome\Rhrome\User Data\logs`. Attach the latest one to an [issue](https://github.com/CHANGE_ME/rhrome/issues). |

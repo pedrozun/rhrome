@@ -4,8 +4,11 @@ Navegador para Windows escrito em Rust, sobre o Microsoft Edge WebView2 (Chromiu
 
 Rhrome é um fork do [Mizu](https://github.com/senzukisu/mizu), criado pela Onibi Lab e distribuído sob a
 Mozilla Public License 2.0. Este projeto continua sob a MPL-2.0 (veja [LICENSE](LICENSE)). O README original do
-Mizu está em [docs/UPSTREAM-MIZU-README.md](docs/UPSTREAM-MIZU-README.md), e os documentos em `docs/` ainda
-usam o nome antigo.
+Mizu está em [docs/UPSTREAM-MIZU-README.md](docs/UPSTREAM-MIZU-README.md), e o roadmap original em
+[docs/UPSTREAM-MIZU-ROADMAP.md](docs/UPSTREAM-MIZU-ROADMAP.md).
+
+**Meta:** ser igual ao Google Chrome (layout, menus, opções e atalhos), mas feito em Rust, com o Rhrome Shield
+(bloqueador de anúncios) de diferencial. Veja o [roadmap](ROADMAP.md) e o [changelog](CHANGELOG.md).
 
 ## Compilar
 
@@ -18,10 +21,16 @@ cargo build --release
 
 Os dados do usuário ficam em `%LOCALAPPDATA%\Rhrome\Rhrome\User Data`.
 
-## Diferenças em relação ao Mizu
+## Desenvolvimento
 
-- Nome, executável, instalador, pasta de dados, chaves de registro e esquema interno (`rhrome://`) foram renomeados.
-- Na importação, a barra de favoritos do outro navegador vai direto para a barra do Rhrome, como no Chrome.
+Os protocolos do projeto (checagens antes de commit, padrões de código, changelog, release) estão em
+[CLAUDE.md](CLAUDE.md) e em [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md). Antes de cada commit:
+
+```powershell
+node scripts/check-ui.mjs
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+```
 
 ## Pendências
 
