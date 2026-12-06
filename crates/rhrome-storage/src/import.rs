@@ -6,6 +6,7 @@
 //! matter and its files are never modified. Passwords are not read: browsers encrypt them for
 //! themselves, and Rhrome imports them only from a CSV the browser exports.
 
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 use rusqlite::{Connection, OpenFlags, params};
@@ -251,6 +252,55 @@ fn read_chromium(dir: &Path) -> ImportData {
     data
 }
 
+fn collect_urls<'a>(nodes: &'a [Node], out: &mut HashSet<&'a str>) {
+    for n in nodes {
+        match n {
+            Node::Url { url, .. } => {
+                out.insert(url.as_str());
+            }
+            Node::Folder { children, .. } => collect_urls(children, out),
+        }
+    }
+}
+
+/// Site icons the source browser keeps for the bookmarked addresses in `data` (Chromium
+/// browsers only): per page, the largest PNG bitmap of at most 32 px.
+pub fn read_favicons(src: &ImportSource, data: &ImportData) -> Vec<(String, Vec<u8>)> {
+    if src.kind != SourceKind::Chromium {
+        return Vec::new();
+    }
+    let mut urls = HashSet::new();
+    collect_urls(&data.bar, &mut urls);
+    collect_urls(&data.other, &mut urls);
+    if urls.is_empty() {
+        return Vec::new();
+    }
+    let Some((conn, tmp)) = open_copy(&src.dir.join("Favicons")) else { return Vec::new() };
+    let rows: Vec<(String, Vec<u8>, i64)> = conn
+        .prepare(
+            "SELECT m.page_url, b.image_data, b.width FROM icon_mapping m
+             JOIN favicon_bitmaps b ON b.icon_id = m.icon_id
+             WHERE b.width <= 32 AND length(b.image_data) > 0",
+        )
+        .and_then(|mut st| st.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?))).map(|it| it.flatten().collect()))
+        .unwrap_or_default();
+    drop(conn);
+    let _ = std::fs::remove_dir_all(tmp);
+    let mut best: HashMap<String, (Vec<u8>, i64)> = HashMap::new();
+    for (url, png, width) in rows {
+        if !urls.contains(url.as_str()) || !png.starts_with(&[0x89, b'P', b'N', b'G']) {
+            continue;
+        }
+        match best.get(&url) {
+            Some((_, w)) if *w >= width => {}
+            _ => {
+                best.insert(url, (png, width));
+            }
+        }
+    }
+    best.into_iter().map(|(url, (png, _))| (url, png)).collect()
+}
+
 /// A row of Firefox's bookmarks: (id, type, parent, title, url, guid).
 type FfRow = (i64, i64, i64, String, Option<String>, String);
 
@@ -347,8 +397,8 @@ impl Storage {
         for n in nodes {
             match n {
                 Node::Url { title, url } => {
-                    let title = if title.trim().is_empty() { url.as_str() } else { title.as_str() };
-                    self.add_bookmark(parent, title, url)?;
+                    // An untitled bookmark stays untitled: like Chrome, the bar shows just its icon.
+                    self.add_bookmark(parent, title.trim(), url)?;
                     added += 1;
                 }
                 Node::Folder { title, children } => {
@@ -443,7 +493,8 @@ mod tests {
         for src in detect() {
             let t = std::time::Instant::now();
             let d = read(&src);
-            println!("{} / {} ({:?}): {:?} in {} ms", src.browser, src.profile, src.kind, d.counts(), t.elapsed().as_millis());
+            let icons = read_favicons(&src, &d).len();
+            println!("{} / {} ({:?}): {:?}, {icons} bookmark icons, in {} ms", src.browser, src.profile, src.kind, d.counts(), t.elapsed().as_millis());
         }
     }
 

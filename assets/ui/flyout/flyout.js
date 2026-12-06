@@ -220,6 +220,63 @@ function renderBookmarkMenu(d) {
     item('trash', 'Delete', remove, { danger: true }));
 }
 
+// ── Bookmarks bar folder: drop-down list like Chrome's ───────
+// Subfolders open in place (with a way back); a long folder scrolls.
+function renderBookmarkFolder(d) {
+  const stack = [d];
+  const box = h('div', { class: 'menu bm-folder' });
+  const maxHeight = Math.max(240, (screen.availHeight || 800) - 180);
+  const openUrl = (url, e) => {
+    const disposition = e && (e.ctrlKey || e.button === 1) ? 'background' : e && e.shiftKey ? 'new_window' : 'current';
+    rhrome.send('open_url', { url, disposition });
+    close();
+  };
+  const draw = (measure) => {
+    const f = stack[stack.length - 1];
+    const items = f.items || f.children || [];
+    const rows = [];
+    if (stack.length > 1) {
+      const back = h('button', { class: 'item bmf-back' }, icon('back'), h('span', { class: 'label', translate: 'no', text: f.title || i18n.tr('Folder') }));
+      back.addEventListener('click', () => {
+        stack.pop();
+        draw(true);
+      });
+      rows.push(back, sep());
+    }
+    const list = h('div', { class: 'bmf-list', style: { maxHeight: `${maxHeight}px` } });
+    for (const b of items) {
+      const title = (b.title || '').trim();
+      if (b.kind === 'folder') {
+        const el = h('button', { class: 'item' }, icon('folder'), h('span', { class: 'label', translate: 'no', text: title || i18n.tr('Folder') }), icon('chevron-right', { class: 'bmf-chev' }));
+        el.addEventListener('click', () => {
+          stack.push(b);
+          draw(true);
+        });
+        list.append(el);
+      } else {
+        const lead = b.icon ? h('img', { class: 'bmf-fav', src: b.icon, alt: '' }) : icon('bookmark');
+        const el = h('button', { class: 'item', title: title && title !== b.url ? `${title}
+${b.url}` : b.url }, lead, h('span', { class: 'label', translate: 'no', text: title || b.url }));
+        el.addEventListener('click', (e) => openUrl(b.url, e));
+        el.addEventListener('auxclick', (e) => {
+          if (e.button === 1) openUrl(b.url, e);
+        });
+        list.append(el);
+      }
+    }
+    if (!items.length) list.append(h('div', { class: 'bmf-empty', text: '(empty)' }));
+    rows.push(list);
+    const urls = items.filter((b) => b.kind !== 'folder' && b.url).map((b) => b.url);
+    if (urls.length > 1) {
+      rows.push(sep(), item('external', `Open all (${urls.length})`, () => urls.forEach((url) => rhrome.send('open_url', { url, disposition: 'background' }))));
+    }
+    box.replaceChildren(...rows);
+    if (measure) reportSize();
+  };
+  draw(false);
+  return box;
+}
+
 // ── Downloads ────────────────────────────────────────────────
 function downloadStatus(d) {
   switch (d.state) {
@@ -721,6 +778,7 @@ const RENDERERS = {
   space_menu: renderSpaceMenu,
   page_menu: renderPageMenu,
   bookmark_menu: renderBookmarkMenu,
+  bookmark_folder: renderBookmarkFolder,
   downloads: renderDownloads,
   media: renderMedia,
   shield: renderShield,

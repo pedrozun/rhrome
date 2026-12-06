@@ -432,6 +432,8 @@ pub enum FlyoutKind {
     TabMenu,
     /// Right-click menu of a bookmarks bar item (`tab_id` carries the bookmark id).
     BookmarkMenu,
+    /// Drop-down list of a bookmarks bar folder, like Chrome's (`tab_id` carries the folder id).
+    BookmarkFolder,
     Downloads,
     Shield,
     Bookmark,

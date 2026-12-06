@@ -595,6 +595,14 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
             tracing::info!(browser = %src.browser, bookmarks, history, engines, "importing");
             let d = rhrome_storage::import::read(&src);
             let added_bm = if bookmarks { app.storage.import_bookmarks(&src.browser, &d, to_bar, &bar_name).map_err(storage_err)? } else { 0 };
+            if bookmarks {
+                // Their site icons too, so the bar looks like it did in the other browser.
+                let icons = rhrome_storage::import::read_favicons(&src, &d);
+                match app.storage.import_favicons(&icons) {
+                    Ok(n) => tracing::info!(icons = n, "imported bookmark icons"),
+                    Err(e) => tracing::warn!(error = %e, "could not import bookmark icons"),
+                }
+            }
             let added_h = if history { app.storage.import_history(&d.history).map_err(storage_err)? } else { 0 };
             let mut added_e = 0;
             if engines {

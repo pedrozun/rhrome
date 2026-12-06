@@ -148,6 +148,8 @@ impl Storage {
                 last_visit  = (SELECT MAX(visited_at) FROM history_visits v WHERE v.url_id = history_urls.id)",
             [],
         )?;
+        // Site icons learned from visits in the range go with them; imported bookmark icons stay.
+        tx.execute("DELETE FROM favicons WHERE key LIKE 'h:%' AND updated_at >= ?1", [since])?;
         tx.commit()?;
         Ok(removed)
     }

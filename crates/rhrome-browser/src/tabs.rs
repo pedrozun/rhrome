@@ -485,6 +485,7 @@ impl App {
         let mut record: Option<(String, String)> = None;
         let mut session_dirty = false;
         let mut title_update: Option<(String, String)> = None;
+        let mut favicon_record: Option<(String, Vec<u8>)> = None;
         {
             let Some(state) = w.tabs.get_mut(&tab) else { return };
             match event {
@@ -582,6 +583,11 @@ impl App {
                 }
                 ViewEvent::FaviconChanged { png } => {
                     state.favicon = png_data_url(&png);
+                    if !private && !png.is_empty() {
+                        if let Some(t) = w.strip.get(tab) {
+                            favicon_record = Some((t.url.clone(), png));
+                        }
+                    }
                     let ev = Event::Favicon { id: tab.0, data: state.favicon.clone().unwrap_or_default() }.to_json();
                     w.post_chrome(&ev);
                 }
@@ -637,6 +643,20 @@ impl App {
                 let _ = self.storage.update_history_title(&url, &title);
             }
         }
+        // Remembered for the bookmarks bar: a new icon redraws the bar with it.
+        if let Some((url, png)) = favicon_record {
+            if self.storage.record_page_favicon(&url, &png).unwrap_or(false) {
+                self.bookmarks_bar = None;
+                for w in &mut self.windows {
+                    w.state_dirty = true;
+                }
+            }
+        }
+    }
+
+    /// A bookmark's site icon as a `data:` URL, if one is known.
+    pub fn bookmark_icon(&self, url: Option<&str>) -> Option<String> {
+        self.storage.favicon_for(url?).ok().flatten().and_then(|png| png_data_url(&png))
     }
 
     // ───────────────────────────── State for the chrome ─────────────────────────────
@@ -650,7 +670,7 @@ impl App {
                     .bookmark_children(rhrome_storage::BOOKMARKS_BAR_ID)
                     .unwrap_or_default()
                     .into_iter()
-                    .map(|b| json!({ "id": b.id, "title": b.title, "url": b.url, "kind": b.kind }))
+                    .map(|b| json!({ "id": b.id, "title": b.title, "url": b.url, "kind": b.kind, "icon": self.bookmark_icon(b.url.as_deref()) }))
                     .collect(),
             );
         }

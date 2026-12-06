@@ -101,6 +101,14 @@ const MIGRATIONS: &[&str] = &[
     ALTER TABLE shortcuts ADD COLUMN kind TEXT NOT NULL DEFAULT 'link';
     ALTER TABLE shortcuts ADD COLUMN folder INTEGER;
     "#,
+    // 5 – site icons for bookmarks: `u:<address>` (imported) or `h:<host>` (seen on a visit).
+    r#"
+    CREATE TABLE favicons (
+        key        TEXT PRIMARY KEY,
+        png        BLOB NOT NULL,
+        updated_at INTEGER NOT NULL
+    );
+    "#,
 ];
 
 pub fn run(conn: &mut Connection) -> rusqlite::Result<()> {

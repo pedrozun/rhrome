@@ -934,6 +934,24 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
     }
 }
 
+/// A bookmark folder's contents for its drop-down: titles, addresses, site icons, subfolders.
+fn bookmark_tree(app: &App, folder: i64, depth: usize, budget: &mut usize) -> Vec<Value> {
+    let mut out = Vec::new();
+    for b in app.storage.bookmark_children(folder).unwrap_or_default() {
+        if *budget == 0 {
+            break;
+        }
+        *budget -= 1;
+        if b.kind == rhrome_storage::BookmarkKind::Folder {
+            let children = if depth < 12 { bookmark_tree(app, b.id, depth + 1, budget) } else { Vec::new() };
+            out.push(json!({ "id": b.id, "title": b.title, "kind": "folder", "children": children }));
+        } else {
+            out.push(json!({ "id": b.id, "title": b.title, "url": b.url, "kind": "url", "icon": app.bookmark_icon(b.url.as_deref()) }));
+        }
+    }
+    out
+}
+
 fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64>) -> Value {
     let private = app.window(window).is_some_and(|w| w.private);
     match kind {
@@ -994,6 +1012,13 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
                 }),
                 None => Value::Null,
             }
+        }
+        FlyoutKind::BookmarkFolder => {
+            let Some(id) = tab_id.map(|id| id as i64) else { return Value::Null };
+            let Ok(folder) = app.storage.bookmark(id) else { return Value::Null };
+            // The whole subtree, so subfolders open instantly; capped for huge collections.
+            let mut budget = 3000usize;
+            json!({ "id": folder.id, "title": folder.title, "items": bookmark_tree(app, id, 0, &mut budget) })
         }
         FlyoutKind::Shield | FlyoutKind::SiteInfo => {
             let url = app.current_url(window).unwrap_or_default();

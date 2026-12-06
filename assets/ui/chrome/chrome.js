@@ -953,9 +953,14 @@ function renderBookmarks() {
   els.bookmarks.replaceChildren();
   for (const b of items) {
     const isFolder = b.kind === 'folder';
-    const el = h('button', { class: 'bm', translate: 'no', title: isFolder ? b.title : `${b.title}\n${b.url}` }, icon(isFolder ? 'folder' : 'bookmark'), h('span', { text: b.title || b.url }));
+    // Like Chrome: an untitled bookmark (or one titled with its own address) shows only its icon.
+    const title = (b.title || '').trim();
+    const iconOnly = !isFolder && (!title || title === b.url);
+    const lead = !isFolder && b.icon ? h('img', { class: 'bm-fav', src: b.icon, alt: '' }) : icon(isFolder ? 'folder' : 'bookmark');
+    const tip = isFolder ? title : iconOnly ? b.url : `${title}\n${b.url}`;
+    const el = h('button', { class: `bm${iconOnly ? ' icon-only' : ''}`, translate: 'no', title: tip }, lead, iconOnly ? null : h('span', { text: title || b.url }));
     el.addEventListener('click', (e) => {
-      if (isFolder) rhrome.send('open_url', { url: `rhrome://bookmarks/#${b.id}`, disposition: 'current' });
+      if (isFolder) flyout('bookmark_folder', el, { tab_id: b.id });
       else rhrome.send('open_url', { url: b.url, disposition: e.ctrlKey ? 'background' : e.shiftKey ? 'new_window' : 'current' });
     });
     el.addEventListener('auxclick', (e) => {
@@ -971,7 +976,7 @@ function renderBookmarks() {
     // Everything not on the bar lives in "Other bookmarks", at the far end like Chrome.
     els.bookmarks.append(h('div', { class: 'bm-spacer' }));
     const el = h('button', { class: 'bm bm-other', title: 'Other bookmarks' }, icon('folder'), h('span', { text: 'Other bookmarks' }));
-    el.addEventListener('click', () => rhrome.send('open_url', { url: 'rhrome://bookmarks/#2', disposition: 'current' }));
+    el.addEventListener('click', () => flyout('bookmark_folder', el, { tab_id: 2 }));
     els.bookmarks.append(el);
   }
 }

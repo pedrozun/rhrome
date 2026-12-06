@@ -12,6 +12,7 @@
 
 mod bookmarks;
 mod downloads;
+mod favicons;
 mod history;
 pub mod import;
 mod logins;
