@@ -92,7 +92,7 @@ a:hover {
   background: color-mix(in srgb, var(--surface-3) 45%, transparent);
 }
 .p-settings .card {
-  border-radius: 14px;
+  border-radius: 8px;
   box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
 }
 .p-settings .card > h2 {
@@ -659,13 +659,17 @@ dialog .actions {
   grid-template-columns: 260px 1fr;
   height: 100vh;
 }
+/* Laid out like chrome://settings: borderless left navigation whose selected entry is a pill
+   flush with the window edge, and content centred in a 680 px column. */
 .set aside {
-  padding: 26px 14px;
-  border-right: 1px solid var(--line);
+  padding: 26px 14px 26px 0;
   overflow: auto;
 }
+.set aside .set-search-wrap {
+  margin-left: 14px;
+}
 .set aside .page-head {
-  padding: 0 10px;
+  padding: 0 10px 0 24px;
 }
 .set-nav {
   display: flex;
@@ -676,12 +680,12 @@ dialog .actions {
   display: flex;
   align-items: center;
   gap: 12px;
-  height: 38px;
-  padding: 0 12px;
+  height: 40px;
+  padding: 0 16px 0 24px;
   border: 0;
-  border-radius: var(--r-md);
+  border-radius: 0 20px 20px 0;
   background: none;
-  color: var(--ink-2);
+  color: var(--ink);
   text-align: left;
   font-weight: 500;
   transition: background var(--t-fast), color var(--t-fast);
@@ -691,7 +695,10 @@ dialog .actions {
   color: var(--ink);
 }
 .set-nav button.on {
-  background: var(--accent-soft);
+  background: color-mix(in srgb, var(--accent) 22%, transparent);
+  color: var(--ink);
+}
+.set-nav button.on svg.icon {
   color: var(--accent);
 }
 .set-nav svg.icon {
@@ -776,7 +783,9 @@ dialog .actions {
   color: var(--accent);
 }
 .set-content > * {
-  max-width: 820px;
+  max-width: 680px;
+  margin-left: auto;
+  margin-right: auto;
 }
 .set-title {
   font: 600 22px/1.2 var(--font-display);
@@ -3066,7 +3075,9 @@ dialog.nt-folder {
 
 /* ── Settings: grouped navigation, page intro, jump links ─────── */
 .set-nav-group {
-  margin: 10px 12px 2px;
+  margin: 12px 0 4px 24px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
   font-size: 11px;
   font-weight: 650;
   letter-spacing: 0.06em;
@@ -3075,9 +3086,8 @@ dialog.nt-folder {
 }
 .set-nav-group:first-child {
   margin-top: 4px;
-}
-.set-nav button {
-  height: 34px;
+  padding-top: 0;
+  border-top: 0;
 }
 .set-nav button span {
   overflow: hidden;
@@ -3088,7 +3098,7 @@ dialog.nt-folder {
   display: flex;
   align-items: center;
   gap: 14px;
-  margin: 4px 0 18px;
+  margin: 4px auto 18px;
 }
 .set-head .set-title {
   margin: 0;
@@ -3116,7 +3126,7 @@ dialog.nt-folder {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
-  margin: -4px 0 18px;
+  margin: -4px auto 18px;
 }
 .set-jump .chip {
   height: 28px;

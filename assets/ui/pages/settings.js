@@ -10,20 +10,22 @@ let query = '';
 let restartNeeded = false;
 
 // [id, title, icon, group, what the page is for]
+// Chrome's sections first, in chrome://settings order and with its names (no group header);
+// what Chrome doesn't have comes after, under "Rhrome".
 const CATEGORIES = [
-  ['general', 'General', 'sliders', 'Browser', 'Language, start-up, default browser, import and updates.'],
-  ['appearance', 'Appearance', 'sun', 'Browser', 'Theme, colours, toolbar, fonts and zoom.'],
-  ['tabs', 'Tabs', 'tabs', 'Browser', 'Where tabs sit, tree tabs and how new tabs open.'],
-  ['search', 'Search', 'search', 'Browser', 'Search engine, keywords and address bar suggestions.'],
-  ['shield', 'Rhrome Shield', 'shield', 'Protection', 'Ad and tracker blocking: lists, your own rules, exceptions.'],
-  ['privacy', 'Privacy', 'eye-off', 'Protection', 'Cookies, tracking, site permissions and clearing data.'],
-  ['security', 'Passwords & security', 'key', 'Protection', 'Saved passwords, SmartScreen and pop-ups.'],
-  ['downloads', 'Downloads', 'download', 'More', 'Where files are saved.'],
-  ['media', 'Media', 'media', 'More', 'Music panel, media player, picture in picture, autoplay.'],
-  ['performance', 'Performance', 'gauge', 'More', 'Memory, sleeping tabs and faster loading.'],
-  ['shortcuts', 'Shortcuts', 'keyboard', 'More', 'Change any keyboard shortcut.'],
-  ['advanced', 'Advanced', 'code', 'More', 'Developer tools, extensions, engine and reset.'],
-  ['labs', 'Experimental', 'sparkle', 'More', 'Features we are trying out. They may change or go away.'],
+  ['security', 'Autofill and passwords', 'key', '', 'Saved passwords, SmartScreen and pop-ups.'],
+  ['privacy', 'Privacy and security', 'eye-off', '', 'Cookies, tracking, site permissions and clearing data.'],
+  ['performance', 'Performance', 'gauge', '', 'Memory, sleeping tabs and faster loading.'],
+  ['appearance', 'Appearance', 'sun', '', 'Theme, colours, toolbar, fonts and zoom.'],
+  ['search', 'Search engine', 'search', '', 'Search engine, keywords and address bar suggestions.'],
+  ['general', 'On startup and languages', 'sliders', '', 'Language, start-up, default browser, import and updates.'],
+  ['downloads', 'Downloads', 'download', '', 'Where files are saved.'],
+  ['advanced', 'System', 'code', '', 'Developer tools, extensions, engine and reset.'],
+  ['shield', 'Rhrome Shield', 'shield', 'Rhrome', 'Ad and tracker blocking: lists, your own rules, exceptions.'],
+  ['tabs', 'Tabs', 'tabs', 'Rhrome', 'Where tabs sit, tree tabs and how new tabs open.'],
+  ['media', 'Media', 'media', 'Rhrome', 'Music panel, media player, picture in picture, autoplay.'],
+  ['shortcuts', 'Shortcuts', 'keyboard', 'Rhrome', 'Change any keyboard shortcut.'],
+  ['labs', 'Experiments', 'sparkle', 'Rhrome', 'Features we are trying out. They may change or go away.'],
 ];
 
 function save(immediate) {
@@ -105,7 +107,7 @@ function general() {
     g.home_page = home.value.trim();
     save();
   });
-  const lang = select([['auto', 'Automatic'], ['en', 'English'], ['ru', 'Русский']], g.language || 'auto', (v) => {
+  const lang = select([['auto', 'Automatic'], ['en', 'English'], ['pt', 'Português (Brasil)'], ['ru', 'Русский']], g.language || 'auto', (v) => {
     g.language = v;
     save(true);
   });
@@ -1146,7 +1148,7 @@ function renderNav() {
   for (const [id, label, ic, grp] of CATEGORIES) {
     if (grp !== group) {
       group = grp;
-      nav.append(h('div', { class: 'set-nav-group', text: grp }));
+      if (grp) nav.append(h('div', { class: 'set-nav-group', text: grp }));
     }
     const b = h('button', { class: id === current && !query ? 'on' : '' }, icon(ic), h('span', { text: label }));
     b.addEventListener('click', () => {
