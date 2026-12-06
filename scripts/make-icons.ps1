@@ -1,41 +1,46 @@
-# Draws Rhrome's logo (the same shape as assets/ui/shared/logo.svg) into the application icon:
+# Renders Rhrome's logo (assets/ui/shared/logo.svg) into the application icon:
 # assets/icons/rhrome.png (256 px) and assets/icons/rhrome.ico (16–256 px, PNG entries).
+# Uses Microsoft Edge in headless mode as the SVG renderer, so no image tools are needed.
 #   powershell -ExecutionPolicy Bypass -File scripts/make-icons.ps1
-Add-Type -AssemblyName System.Drawing
+$ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
+$svg = Join-Path $root 'assets\ui\shared\logo.svg'
 $out = Join-Path $root 'assets\icons'
+$edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$env:ProgramFiles\Microsoft\Edge\Application\msedge.exe") |
+    Where-Object { Test-Path $_ } | Select-Object -First 1
+if (-not $edge) { throw 'Microsoft Edge not found' }
 
-function New-LogoPng([int]$size) {
-    $bmp = New-Object System.Drawing.Bitmap $size, $size, ([System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $g = [System.Drawing.Graphics]::FromImage($bmp)
-    $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-    $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
-    $g.Clear([System.Drawing.Color]::Transparent)
-    $s = $size / 64.0
-    $from = New-Object System.Drawing.PointF ([single](0.15 * $size)), ([single](0.10 * $size))
-    $to = New-Object System.Drawing.PointF ([single](0.85 * $size)), ([single](0.95 * $size))
-    $brush = New-Object System.Drawing.Drawing2D.LinearGradientBrush $from, $to, ([System.Drawing.ColorTranslator]::FromHtml('#ff8a4c')), ([System.Drawing.ColorTranslator]::FromHtml('#b8390c'))
-    $g.FillEllipse($brush, [single](2.5 * $s), [single](2.5 * $s), [single](59 * $s), [single](59 * $s))
-    $pen = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), ([single](6 * $s))
-    $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-    $p = New-Object System.Drawing.Drawing2D.GraphicsPath
-    $p.AddLine([single](23 * $s), [single](46.5 * $s), [single](23 * $s), [single](17.5 * $s))
-    $p.AddLine([single](23 * $s), [single](17.5 * $s), [single](32.5 * $s), [single](17.5 * $s))
-    $p.AddArc([single](24.25 * $s), [single](17.5 * $s), [single](16.5 * $s), [single](16.5 * $s), -90, 180)
-    $p.AddLine([single](32.5 * $s), [single](34 * $s), [single](23 * $s), [single](34 * $s))
-    $g.DrawPath($pen, $p)
-    $g.DrawLine($pen, [single](31.5 * $s), [single](34 * $s), [single](40 * $s), [single](46.5 * $s))
+$work = Join-Path ([System.IO.Path]::GetTempPath()) ('rhrome-icons-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $work | Out-Null
+$svgUrl = ([System.Uri]$svg).AbsoluteUri
+
+function Get-LogoPng([int]$size) {
+    # Headless Edge keeps a minimum viewport width, so the icon is drawn at a fixed size in the
+    # top-left corner and the screenshot is cropped to it.
+    $html = Join-Path $work "logo-$size.html"
+    $png = Join-Path $work "shot-$size.png"
+    Set-Content -Path $html -Encoding UTF8 -Value @"
+<!doctype html><html><head><style>html,body{margin:0;background:transparent;overflow:hidden}
+img{position:absolute;left:0;top:0;width:${size}px;height:${size}px}</style></head>
+<body><img src="$svgUrl"></body></html>
+"@
+    $profileDir = Join-Path $work "edge-$size"
+    $edgeArgs = @('--headless', '--disable-gpu', '--no-first-run', "--user-data-dir=$profileDir", '--hide-scrollbars',
+        '--force-device-scale-factor=1', '--default-background-color=00000000', '--allow-file-access-from-files',
+        '--window-size=600,600', "--screenshot=$png", ([System.Uri]$html).AbsoluteUri)
+    Start-Process $edge -ArgumentList $edgeArgs -Wait -WindowStyle Hidden
+    Add-Type -AssemblyName System.Drawing
+    $full = [System.Drawing.Bitmap]::FromFile($png)
+    $crop = $full.Clone((New-Object System.Drawing.Rectangle 0, 0, $size, $size), [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $ms = New-Object System.IO.MemoryStream
-    $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
-    $g.Dispose(); $bmp.Dispose(); $pen.Dispose(); $brush.Dispose(); $p.Dispose()
+    $crop.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+    $full.Dispose(); $crop.Dispose()
     return , $ms.ToArray()
 }
 
 $sizes = 16, 20, 24, 32, 40, 48, 64, 96, 128, 256
 $images = @{}
-foreach ($z in $sizes) { $images[$z] = New-LogoPng $z }
+foreach ($z in $sizes) { $images[$z] = Get-LogoPng $z }
 [System.IO.File]::WriteAllBytes((Join-Path $out 'rhrome.png'), $images[256])
 
 # ICO: ICONDIR, one ICONDIRENTRY per size, then the PNG data.
@@ -53,4 +58,5 @@ foreach ($z in $sizes) {
 foreach ($z in $sizes) { $w.Write($images[$z]) }
 $w.Flush()
 [System.IO.File]::WriteAllBytes((Join-Path $out 'rhrome.ico'), $ms.ToArray())
+Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
 "wrote rhrome.png and rhrome.ico ($($sizes.Count) sizes)"
