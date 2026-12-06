@@ -83,12 +83,14 @@ pub fn chrome_rgba(settings: &Settings, private: bool) -> [u8; 4] {
 
 /// `<html>` attributes matching the current appearance, injected into internal pages before
 /// they are served so they paint in the right theme immediately (no light→dark flash).
-/// The interface language actually used ("en" or "ru").
+/// The interface language actually used ("en", "pt" or "ru").
 pub fn ui_language(settings: &Settings) -> &'static str {
     match settings.general.language.as_str() {
         "ru" => "ru",
+        "pt" => "pt",
         "en" => "en",
         _ if crate::win::system_language().starts_with("ru") => "ru",
+        _ if crate::win::system_language().starts_with("pt") => "pt",
         _ => "en",
     }
 }

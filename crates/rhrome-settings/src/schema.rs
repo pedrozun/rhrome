@@ -42,7 +42,7 @@ impl Settings {
         if !["top", "side"].contains(&self.appearance.tab_layout.as_str()) {
             self.appearance.tab_layout = "top".into();
         }
-        if !["auto", "en", "ru"].contains(&self.general.language.as_str()) {
+        if !["auto", "en", "pt", "ru"].contains(&self.general.language.as_str()) {
             self.general.language = "auto".into();
         }
         let home = self.general.home_page.trim();
@@ -86,7 +86,7 @@ pub enum StartupBehavior {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct GeneralSettings {
-    /// Interface language: "auto" (follow Windows), "en" or "ru".
+    /// Interface language: "auto" (follow Windows), "en", "pt" (Brazil) or "ru".
     pub language: String,
     /// New windows open maximized.
     pub start_maximized: bool,

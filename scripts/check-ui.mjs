@@ -1,7 +1,7 @@
 // Checks the HTML/JS interface without a browser:
 //   node scripts/check-ui.mjs
 // 1. every script parses;
-// 2. no translation key appears twice in the Russian dictionary (the later one silently wins);
+// 2. no translation key appears twice in one language's dictionary (the later one silently wins);
 // 3. no page script declares a top-level name that a shared script already declares — classic
 //    scripts share one global scope, so a clash throws and the whole page stays blank.
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -36,10 +36,13 @@ for (const f of files) {
 // 2. Duplicate dictionary keys.
 const i18n = readFileSync(join(ui, 'shared', 'i18n.js'), 'utf8');
 const keyRe = /^ {4}('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*"):/gm;
-const seen = new Set();
-for (const m of i18n.matchAll(keyRe)) {
-  if (seen.has(m[1])) fail(`i18n: duplicate key ${m[1]}`);
-  seen.add(m[1]);
+// Each language's dictionary (`const RU = {`, `const PT = {` …) is checked on its own.
+for (const [, name, body] of i18n.matchAll(/^ {2}const ([A-Z]+) = \{\n([\s\S]*?)^ {2}\};$/gm)) {
+  const seen = new Set();
+  for (const m of body.matchAll(keyRe)) {
+    if (seen.has(m[1])) fail(`i18n: duplicate key ${m[1]} in ${name}`);
+    seen.add(m[1]);
+  }
 }
 
 // 3. Top-level name clashes between shared scripts and each surface's own script.

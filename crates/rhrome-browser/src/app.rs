@@ -231,6 +231,7 @@ pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
         user_data_dir: paths.engine_data(),
         language: match settings.general.language.as_str() {
             "ru" => "ru-RU".into(),
+            "pt" => "pt-BR".into(),
             "en" => "en-US".into(),
             _ => String::new(),
         },
