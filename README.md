@@ -34,8 +34,8 @@ cargo test --workspace
 
 ## Pendências
 
-- **Atualizações automáticas:** as URLs usam o marcador `CHANGE_ME/rhrome`, e a chave pública em
-  `crates/rhrome-update/src/lib.rs` é a da Onibi Lab. Para publicar versões, você precisa criar um repositório e
-  gerar uma chave própria (`rhrome-sign`). Até lá, a busca por atualizações falha sem afetar o resto.
+- **Atualizações automáticas:** já apontam para os releases deste repositório, mas a chave pública em
+  `crates/rhrome-update/src/lib.rs` ainda é a da Onibi Lab. Antes do primeiro release, é preciso gerar uma chave
+  própria (`rhrome-sign keygen`). Até lá, a busca por atualizações falha sem afetar o resto.
 - **Novidades do Mizu:** o remote `upstream` aponta para o repositório original. Como os nomes mudaram, cada
   merge vai exigir resolver conflitos.

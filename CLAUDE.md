@@ -115,10 +115,8 @@ Siga [docs/DEVELOPMENT.md → Releasing](docs/DEVELOPMENT.md#releasing). Resumo:
 
 ## Pendências conhecidas
 
-- **Repositório:** as URLs usam o marcador `CHANGE_ME/rhrome` (em `about.js`, `whatsnew.js`, `settings.js`,
-  `crates/rhrome-browser/src/update.rs`, `crates/rhrome-update/src/lib.rs`, `rhrome-sign.rs`, `rhrome-setup`,
-  `Cargo.toml`, `README.md`, `ROADMAP.md`, `docs/`). Troque pelo `usuario/repositorio` real quando o repositório
-  público existir.
+- **Repositório:** público em https://github.com/pedrozun/rhrome (remote `origin`). O original do Mizu é o remote
+  `upstream`. As URLs de update, release e "código-fonte" apontam para `pedrozun/rhrome`.
 - **Chave de assinatura:** `RELEASE_PUBLIC_KEY` em `crates/rhrome-update/src/lib.rs` ainda é a da Onibi Lab. Gere uma
   chave própria com `rhrome-sign keygen` antes do primeiro release, e nunca faça commit dela.
 - **Logo:** um R sobre uma engrenagem, em degradê azul e roxo, seguindo a referência do dono do projeto.

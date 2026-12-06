@@ -68,7 +68,7 @@ fn installed_location() -> Option<String> {
     Some(String::from_utf16_lossy(&buf[..len])).filter(|s| !s.is_empty())
 }
 
-pub const RELEASES_URL: &str = "https://github.com/CHANGE_ME/rhrome/releases/latest";
+pub const RELEASES_URL: &str = "https://github.com/pedrozun/rhrome/releases/latest";
 
 /// Downloads and verifies one channel's manifest.
 fn fetch_manifest(url: &str, sig_url: &str) -> Result<rhrome_update::Manifest, String> {

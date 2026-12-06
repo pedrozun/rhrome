@@ -25,7 +25,7 @@
 
 ## Быстрый старт
 
-1. **Установите** `RhromeSetup-x.y.z.exe` из [последнего выпуска](https://github.com/CHANGE_ME/rhrome/releases/latest).
+1. **Установите** `RhromeSetup-x.y.z.exe` из [последнего выпуска](https://github.com/pedrozun/rhrome/releases/latest).
    Права администратора не нужны.
 2. **Приветствие.** При первом запуске Rhrome покажет короткий тур. В нём можно сделать Rhrome браузером по умолчанию и
    импортировать данные из другого браузера. Оба шага можно сделать и позже в **«Настройки» → «Основные»**.
@@ -486,4 +486,4 @@ Ctrl+F, Ctrl+P, масштаб, F12 и Ctrl+1…9 обрабатывает ве�
 | На панели закладок то, чего я не добавлял | Правый щелчок → «Удалить» или скройте панель сочетанием Ctrl+Shift+B. |
 | Нет пункта «Открыть видео в …» | Поддерживаемый плеер не найден или выключен: «Настройки» → «Мультимедиа» → «Медиаплеер». |
 | «Нет среды выполнения WebView2» | Установите Microsoft Edge WebView2 Runtime с сайта Microsoft и запустите Rhrome снова. |
-| Что-то другое | Журналы лежат в `%LOCALAPPDATA%\Rhrome\Rhrome\User Data\logs`. Приложите последний к [issue](https://github.com/CHANGE_ME/rhrome/issues). |
+| Что-то другое | Журналы лежат в `%LOCALAPPDATA%\Rhrome\Rhrome\User Data\logs`. Приложите последний к [issue](https://github.com/pedrozun/rhrome/issues). |

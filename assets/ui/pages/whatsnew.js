@@ -3,7 +3,7 @@
 'use strict';
 
 const main = document.getElementById('main');
-const REPO = 'https://github.com/CHANGE_ME/rhrome';
+const REPO = 'https://github.com/pedrozun/rhrome';
 
 // Newest first. [icon, title, text, optional Rhrome link]
 const RELEASES = [

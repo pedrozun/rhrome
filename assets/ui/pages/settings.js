@@ -830,7 +830,7 @@ function updatesCard(g) {
     install.hidden = !ready && !available;
     install.lastChild.textContent = i18n.tr(available ? 'Download' : 'Update now');
     install.onclick = () => {
-      if (available) rhrome.send('open_url', { url: 'https://github.com/CHANGE_ME/rhrome/releases/latest', disposition: 'new_tab' });
+      if (available) rhrome.send('open_url', { url: 'https://github.com/pedrozun/rhrome/releases/latest', disposition: 'new_tab' });
       else rhrome.request('update_install').catch((e) => showToast(e.message));
     };
     const dl = st === 'downloading';

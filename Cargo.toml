@@ -9,7 +9,7 @@ edition = "2024"
 rust-version = "1.85"
 authors = ["Rhrome contributors", "Onibi Lab (original Mizu authors)"]
 license = "MPL-2.0"
-repository = "https://github.com/CHANGE_ME/rhrome"
+repository = "https://github.com/pedrozun/rhrome"
 
 [workspace.dependencies]
 rhrome-core = { path = "crates/rhrome-core" }

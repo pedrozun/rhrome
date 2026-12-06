@@ -24,7 +24,7 @@ Everything you can do in Rhrome, grouped by task. Short on time? Read [Quick sta
 
 ## Quick start
 
-1. **Install** `RhromeSetup-x.y.z.exe` from the [latest release](https://github.com/CHANGE_ME/rhrome/releases/latest). No
+1. **Install** `RhromeSetup-x.y.z.exe` from the [latest release](https://github.com/pedrozun/rhrome/releases/latest). No
    administrator rights needed.
 2. **Welcome tour.** On first start Rhrome shows a short tour. There you can make Rhrome your default browser and import
    from another browser. Both can be done later in **Settings → General**.
@@ -469,4 +469,4 @@ Type these in the address bar:
 | The bookmarks bar shows things I didn't add | Right-click them → Delete, or hide the bar with Ctrl+Shift+B. |
 | "Open video in …" is missing | No supported player was found, or it's off: Settings → Media → Media player. |
 | "WebView2 Runtime missing" | Install the Microsoft Edge WebView2 Runtime from Microsoft, then start Rhrome again. |
-| Something else | Logs are in `%LOCALAPPDATA%\Rhrome\Rhrome\User Data\logs`. Attach the latest one to an [issue](https://github.com/CHANGE_ME/rhrome/issues). |
+| Something else | Logs are in `%LOCALAPPDATA%\Rhrome\Rhrome\User Data\logs`. Attach the latest one to an [issue](https://github.com/pedrozun/rhrome/issues). |

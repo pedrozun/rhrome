@@ -280,7 +280,7 @@ fn register(dir: &Path, exe: &Path, uninstaller: &Path) -> Result<(), String> {
     reg_set(UNINSTALL_KEY, Some("Publisher"), "Rhrome")?;
     reg_set(UNINSTALL_KEY, Some("DisplayIcon"), &icon)?;
     reg_set(UNINSTALL_KEY, Some("InstallLocation"), &dir.to_string_lossy())?;
-    reg_set(UNINSTALL_KEY, Some("URLInfoAbout"), "https://github.com/CHANGE_ME/rhrome")?;
+    reg_set(UNINSTALL_KEY, Some("URLInfoAbout"), "https://github.com/pedrozun/rhrome")?;
     reg_set(UNINSTALL_KEY, Some("UninstallString"), &format!("\"{}\" --uninstall", uninstaller.to_string_lossy()))?;
     reg_set(UNINSTALL_KEY, Some("QuietUninstallString"), &format!("\"{}\" --uninstall /S", uninstaller.to_string_lossy()))?;
     reg_set_dword(UNINSTALL_KEY, "NoModify", 1);

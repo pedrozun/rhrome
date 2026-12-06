@@ -16,11 +16,11 @@ use std::cmp::Ordering;
 /// Rhrome release signing key (public half). The private key never enters the repository.
 pub const RELEASE_PUBLIC_KEY: &str = "0u2eZTPr5TBpkzDuUoFAI9Y1ypf9O9myVlNmXkiFZYI=";
 
-pub const MANIFEST_URL: &str = "https://github.com/CHANGE_ME/rhrome/releases/latest/download/rhrome-update.json";
-pub const SIGNATURE_URL: &str = "https://github.com/CHANGE_ME/rhrome/releases/latest/download/rhrome-update.json.sig";
+pub const MANIFEST_URL: &str = "https://github.com/pedrozun/rhrome/releases/latest/download/rhrome-update.json";
+pub const SIGNATURE_URL: &str = "https://github.com/pedrozun/rhrome/releases/latest/download/rhrome-update.json.sig";
 /// The beta channel: a pre-release tagged `beta`, replaced with each test build.
-pub const BETA_MANIFEST_URL: &str = "https://github.com/CHANGE_ME/rhrome/releases/download/beta/rhrome-update.json";
-pub const BETA_SIGNATURE_URL: &str = "https://github.com/CHANGE_ME/rhrome/releases/download/beta/rhrome-update.json.sig";
+pub const BETA_MANIFEST_URL: &str = "https://github.com/pedrozun/rhrome/releases/download/beta/rhrome-update.json";
+pub const BETA_SIGNATURE_URL: &str = "https://github.com/pedrozun/rhrome/releases/download/beta/rhrome-update.json.sig";
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Manifest {
@@ -61,7 +61,7 @@ pub fn verify_with_key(manifest_bytes: &[u8], signature_b64: &str, key_b64: &str
     let sig = Signature::from_slice(&sig_bytes).map_err(|_| UpdateError::BadSignature)?;
     key.verify(manifest_bytes, &sig).map_err(|_| UpdateError::BadSignature)?;
     let m: Manifest = serde_json::from_slice(manifest_bytes).map_err(|e| UpdateError::BadManifest(e.to_string()))?;
-    if !m.url.starts_with("https://github.com/CHANGE_ME/rhrome/releases/download/") {
+    if !m.url.starts_with("https://github.com/pedrozun/rhrome/releases/download/") {
         return Err(UpdateError::UntrustedUrl);
     }
     if m.sha256.len() != 64 || !m.sha256.bytes().all(|b| b.is_ascii_hexdigit()) {
@@ -128,7 +128,7 @@ mod tests {
     fn manifest() -> Vec<u8> {
         serde_json::to_vec(&Manifest {
             version: "0.2.0".into(),
-            url: "https://github.com/CHANGE_ME/rhrome/releases/download/v0.2.0/RhromeSetup-0.2.0.exe".into(),
+            url: "https://github.com/pedrozun/rhrome/releases/download/v0.2.0/RhromeSetup-0.2.0.exe".into(),
             sha256: sha256_hex(b"installer"),
             size: 9,
             notes: String::new(),

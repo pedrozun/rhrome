@@ -2,7 +2,7 @@
 'use strict';
 
 const main = document.getElementById('main');
-const REPO = 'https://github.com/CHANGE_ME/rhrome';
+const REPO = 'https://github.com/pedrozun/rhrome';
 
 // What Rhrome does, each tile opening the place where it lives.
 const FEATURES = [

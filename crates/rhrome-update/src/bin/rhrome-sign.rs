@@ -50,7 +50,7 @@ fn main() {
             let version = args[4].trim_start_matches('v').to_owned();
             let file = Path::new(&args[3]).file_name().unwrap_or_default().to_string_lossy().into_owned();
             let manifest = Manifest {
-                url: format!("https://github.com/CHANGE_ME/rhrome/releases/download/v{version}/{file}"),
+                url: format!("https://github.com/pedrozun/rhrome/releases/download/v{version}/{file}"),
                 sha256: sha256_hex(&installer),
                 size: installer.len() as u64,
                 notes: args.get(6).cloned().unwrap_or_default(),

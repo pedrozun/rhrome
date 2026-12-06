@@ -6,7 +6,7 @@
 <p align="center"><b>Новый взгляд на браузер.</b><br>Быстрый браузер для Windows с заботой о приватности. Написан на Rust командой <b>Rhrome</b>.</p>
 
 <p align="center">
-  <a href="https://github.com/CHANGE_ME/rhrome/releases/latest"><b>⬇ Скачать</b></a> ·
+  <a href="https://github.com/pedrozun/rhrome/releases/latest"><b>⬇ Скачать</b></a> ·
   <a href="GUIDE.md">Руководство</a> ·
   <a href="CHANGELOG.md">Что нового</a> ·
   <a href="ROADMAP.md">План развития</a> ·
@@ -20,7 +20,7 @@
 
 ## Установка за минуту
 
-1. Скачайте **`RhromeSetup-0.4.2.exe`** из [последнего выпуска](https://github.com/CHANGE_ME/rhrome/releases/latest).
+1. Скачайте **`RhromeSetup-0.4.2.exe`** из [последнего выпуска](https://github.com/pedrozun/rhrome/releases/latest).
 2. Запустите и нажмите **«Установить»**. Права администратора не нужны.
 3. Приветственный тур предложит перенести данные из старого браузера и сделать Rhrome браузером по умолчанию — или
    пропустите оба шага и сделайте это позже в «Настройки» → «Основные».
@@ -90,7 +90,7 @@
 Rust 1.85+ (MSVC) и Visual Studio Build Tools (рабочая нагрузка C++, Windows SDK):
 
 ```bash
-git clone https://github.com/CHANGE_ME/rhrome.git
+git clone https://github.com/pedrozun/rhrome.git
 ```
 
 ```bash
@@ -105,7 +105,7 @@ cargo run --release
 
 ## Обратная связь
 
-Нашли ошибку или есть идея? [Создайте issue](https://github.com/CHANGE_ME/rhrome/issues). Уязвимости — пожалуйста,
+Нашли ошибку или есть идея? [Создайте issue](https://github.com/pedrozun/rhrome/issues). Уязвимости — пожалуйста,
 сообщайте приватно, см. [Безопасность](SECURITY.md#как-сообщить-об-уязвимости).
 
 ## Лицензия
