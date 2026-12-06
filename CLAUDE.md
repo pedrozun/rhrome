@@ -84,7 +84,13 @@ cargo test --workspace
   uma pasta de teste.
 - **Para ver a interface sem abrir janelas** (o usuário pode estar usando o PC ou jogando em tela cheia), sirva
   `assets/ui/chrome/` com um bridge falso e abra no navegador embutido do Claude. Não tire print da tela inteira.
-- O Cargo não substitui um `rhrome.exe` aberto: feche o programa ou use `CARGO_TARGET_DIR=target/alt`.
+- O Cargo não substitui um `rhrome.exe` aberto: use `CARGO_TARGET_DIR=target/alt` ou encerre só o processo que você
+  abriu.
+- **Nunca encerre todos os processos `rhrome`** (`Stop-Process -Name rhrome`, `taskkill /IM rhrome.exe`). O dono usa o
+  Rhrome instalado (`%LOCALAPPDATA%\Programs\Rhrome`) no dia a dia. Encerre só o PID que você iniciou.
+- **Não rode o teste de instalar/desinstalar** se o Rhrome estiver instalado ou aberto na máquina: ele sobrescreveria e
+  depois removeria a cópia do dono. Antes, confira `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\Rhrome` e
+  a pasta `%LOCALAPPDATA%\Programs\Rhrome`.
 
 ### Commits
 
