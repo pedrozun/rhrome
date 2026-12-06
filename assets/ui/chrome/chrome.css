@@ -76,7 +76,7 @@ button {
 [data-maximized] .drag-top {
   display: none;
 }
-[data-maximized] #tabs .tab:not(.dragging) {
+[data-maximized] #tabstrip #tabs .tab {
   --tab-reach: calc(var(--tabstrip-h) - var(--tab-h));
   height: var(--tabstrip-h);
   border-top: var(--tab-reach) solid transparent;
@@ -257,6 +257,11 @@ button {
 }
 #tabstrip .tab.ghost {
   margin: 0;
+}
+/* A dragged tab keeps its shape, like Chrome's: no floating card. */
+#tabstrip .tab.dragging {
+  box-shadow: none;
+  border-radius: 8px 8px 0 0;
 }
 #tabstrip .tab:not(.active) + .tab:not(.active)::before {
   left: -4px;
@@ -1329,7 +1334,9 @@ body.collapsed .vt-collapse svg.icon {
   user-select: none;
   -webkit-app-region: no-drag;
   app-region: no-drag;
-  transition: filter var(--t-fast);
+  transition:
+    filter var(--t-fast),
+    transform var(--t-med) var(--ease);
 }
 .gchip:hover {
   filter: brightness(1.08);

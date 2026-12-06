@@ -631,7 +631,9 @@ function dropGroup(siblings, rects, from, target, dx, current) {
   if (gl != null) {
     // Where the left neighbour is drawn now (tabs make room for the dragged one).
     const i = siblings.indexOf(left);
-    const shift = from < target && i > from && i <= target ? -w : from > target && i < from && i >= target ? w : 0;
+    // Neighbours move by the dragged tab's whole slot: its width and the 6px gap.
+    const step = w + 6;
+    const shift = from < target && i > from && i <= target ? -step : from > target && i < from && i >= target ? step : 0;
     // The middle of the dragged tab's new slot (6px between tab shapes, Chrome's spacing).
     const slot = rects[i].right + shift + 6 + w / 2;
     if (current === gl ? center < slot + w / 4 : center < slot - w / 4) return gl;
@@ -643,61 +645,96 @@ function dropGroup(siblings, rects, from, target, dx, current) {
 // the browser enforces that too.
 function onTabPointerDown(e, el) {
   if (VERTICAL) return onSidebarTabPointerDown(e, el);
-  if (e.button !== 0) return;
+  // The close and sound buttons act on their own, without selecting or dragging the tab.
+  if (e.button !== 0 || e.target.closest('button')) return;
   const id = Number(el.dataset.id);
-  const coord = (ev) => (VERTICAL ? ev.clientY : ev.clientX);
-  const startX = coord(e);
+  // Like Chrome, a tab is selected as soon as it is pressed: the tab being dragged is the
+  // active one, drawn with its background and shape over the others.
+  if (state?.active !== id) {
+    activateNow(id);
+    rhrome.send('activate_tab', { id });
+  }
+  const startX = e.clientX;
   const siblings = [...els.tabs.children].filter((c) => !c._out && c.classList.contains('tab') && !c.classList.contains('g-hidden'));
   const from = siblings.indexOf(el);
   const rects = siblings.map((s) => s.getBoundingClientRect());
+  // Everything that makes room for the dragged tab: the other tabs and the group labels.
+  const items = [...els.tabs.children].filter(
+    (c) => !c._out && c.offsetParent && (c.classList.contains('gchip') || (c.classList.contains('tab') && !c.classList.contains('g-hidden'))),
+  );
+  const centers = new Map(
+    items.map((c) => {
+      const r = c.getBoundingClientRect();
+      return [c, r.left + r.width / 2];
+    }),
+  );
+  const at = items.indexOf(el);
+  const cs = getComputedStyle(el);
+  // The others move by the dragged tab's whole slot: its width and its margins (the gap).
+  const step = rects[from].width + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
+  const saved = siblings.map((s) => s.className);
+  const current = (state.tabs || []).find((t) => t.id === id)?.group ?? null;
+  const colors = new Map((state.groups || []).map((g) => [g.id, g.color]));
+  const groupOf = (s) => (state.tabs || []).find((t) => t.id === Number(s.dataset.id))?.group ?? null;
   let dragging = false;
   let target = from;
   let lastDx = 0;
   el.setPointerCapture(e.pointerId);
 
+  // Chrome shows the group a tab would join (or leave) while it is dragged: the dragged tab's
+  // outline and the group lines follow the drop position.
+  const previewGroup = (group) => {
+    const order = siblings.filter((s) => s !== el);
+    order.splice(target, 0, el);
+    const g = (s) => (s === el ? group : groupOf(s));
+    order.forEach((s, k) => s.classList.toggle('g-end', g(s) != null && (k + 1 >= order.length || g(order[k + 1]) !== g(s))));
+    for (const c of [...el.classList]) if (c.startsWith('g-') && c !== 'g-end' && c !== 'g-hidden') el.classList.remove(c);
+    el.classList.toggle('grouped', group != null);
+    if (group == null) return;
+    el.classList.add(`g-${colors.get(group)}`);
+    if (!el._gline) {
+      el._gline = h('span', { class: 'gline' });
+      el._gstroke = h('span', { class: 'gstroke' });
+      el.append(el._gline, el._gstroke);
+    }
+  };
+
   const move = (ev) => {
-    const dx = coord(ev) - startX;
+    const dx = ev.clientX - startX;
     lastDx = dx;
     if (!dragging && Math.abs(dx) < 5) return;
     if (!dragging) {
       dragging = true;
       el.classList.add('dragging');
     }
-    const axis = VERTICAL ? 'translateY' : 'translateX';
-    const start = (r) => (VERTICAL ? r.top : r.left);
-    const size = (r) => (VERTICAL ? r.height : r.width);
-    el.style.transform = `${axis}(${dx}px)`;
-    const center = start(rects[from]) + size(rects[from]) / 2 + dx;
+    el.style.transform = `translateX(${dx}px)`;
+    const center = centers.get(el) + dx;
     target = from;
     rects.forEach((r, i) => {
-      if (i < from && center < start(r) + size(r) / 2) target = Math.min(target, i);
-      if (i > from && center > start(r) + size(r) / 2) target = Math.max(target, i);
+      if (i < from && center < r.left + r.width / 2) target = Math.min(target, i);
+      if (i > from && center > r.left + r.width / 2) target = Math.max(target, i);
     });
-    const w = size(rects[from]);
-    siblings.forEach((s, i) => {
+    items.forEach((s, i) => {
       if (s === el) return;
-      let shift = 0;
-      if (from < target && i > from && i <= target) shift = -w;
-      if (from > target && i < from && i >= target) shift = w;
-      s.style.transform = shift ? `${axis}(${shift}px)` : '';
+      const c = centers.get(s);
+      const shift = i > at && c < center ? -step : i < at && c > center ? step : 0;
+      s.style.transform = shift ? `translateX(${shift}px)` : '';
     });
+    previewGroup(dropGroup(siblings, rects, from, target, dx, current));
   };
   const up = () => {
     el.removeEventListener('pointermove', move);
     el.removeEventListener('pointerup', up);
     el.removeEventListener('pointercancel', up);
-    siblings.forEach((s) => (s.style.transform = ''));
+    items.forEach((s) => (s.style.transform = ''));
+    siblings.forEach((s, i) => (s.className = saved[i]));
     el.classList.remove('dragging');
     if (dragging) {
-      const current = (state.tabs || []).find((t) => t.id === id)?.group ?? null;
       const group = dropGroup(siblings, rects, from, target, lastDx, current);
       if (target !== from || group !== current) {
         if (target !== from) els.tabs.insertBefore(el, target > from ? siblings[target].nextSibling : siblings[target]);
         rhrome.send('move_tab', { id, index: stripIndex(siblings[target]), group, group_set: true });
       }
-    } else {
-      activateNow(id);
-      rhrome.send('activate_tab', { id });
     }
   };
   el.addEventListener('pointermove', move);

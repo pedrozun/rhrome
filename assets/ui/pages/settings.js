@@ -276,6 +276,7 @@ function appearance() {
         save(true);
       })),
       toggle('Animations', 'Smooth transitions in the interface. Windows "reduce motion" is always respected.', () => a.animations, (v) => (a.animations = v)),
+      toggle('Animated websites', 'Lets sites animate even when Windows "Animation effects" is off (Accessibility → Visual effects); otherwise many animated backgrounds stand still. Requires restart.', () => !!a.force_site_animations, (v) => (a.force_site_animations = v)),
       toggle('Rhrome-style page menus', 'Right-click menus on web pages are drawn like the rest of Rhrome. Off shows the engine\u2019s own menu.', () => a.rhrome_page_menu !== false, (v) => (a.rhrome_page_menu = v)),
       toggle('Translucent window (Mica)', 'Lets the desktop colour show through the tab strip on Windows 11.', () => a.translucency, (v) => (a.translucency = v)),
     ),

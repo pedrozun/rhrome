@@ -142,6 +142,11 @@ fn engine_args(settings: &Settings) -> Vec<String> {
     if !settings.performance.hardware_acceleration {
         args.push("--disable-gpu".into());
     }
+    if settings.appearance.force_site_animations {
+        // Sites read `prefers-reduced-motion` from Windows' "Animation effects"; with it off,
+        // animated pages stand still. This tells them there is no such preference.
+        args.push("--force-prefers-no-reduced-motion".into());
+    }
     if settings.media.autoplay == rhrome_settings::AutoplayPolicy::RequireInteraction {
         args.push("--autoplay-policy=document-user-activation-required".into());
     }
@@ -1476,4 +1481,18 @@ pub enum ConfirmKind {
     DownloadUpdate,
     /// "Open Steam?" for a link to another application (`App::pending_external`).
     OpenExternal,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn animated_websites_override_the_system_reduced_motion() {
+        const SWITCH: &str = "--force-prefers-no-reduced-motion";
+        let mut s = Settings::default();
+        assert!(!engine_args(&s).iter().any(|a| a == SWITCH), "off by default: Windows decides");
+        s.appearance.force_site_animations = true;
+        assert!(engine_args(&s).iter().any(|a| a == SWITCH));
+    }
 }

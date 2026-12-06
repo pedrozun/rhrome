@@ -9,6 +9,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.5] — 2026-12-06 · Oxide (beta)
+
+The fifth beta: tab dragging like Chrome's and the "Animated websites" option. Only copies on the **Beta** update
+channel receive it.
+
+### Added
+- **Animated websites** (Settings → Appearance → Interface): lets sites animate even when Windows "Animation
+  effects" is off (Accessibility → Visual effects). With it off, Windows asks sites to reduce motion, and many
+  animated backgrounds (such as those on reactbits.dev) stand still. Off by default; requires restart.
+
+### Fixed
+- **Dragging a tab looks like Chrome**: the tab is selected as soon as you press it and keeps its shape while you
+  drag it (no floating card); the other tabs and the group labels slide aside by the whole slot, so nothing passes
+  under the dragged tab; and the group outline and line follow live the group the tab would join or leave.
+
 ## [0.5.5-beta.4] — 2026-12-06 · Oxide (beta)
 
 The fourth beta: adding tabs to groups, groups drawn like Chrome's, and the group editor staying open on

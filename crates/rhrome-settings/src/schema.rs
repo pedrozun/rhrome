@@ -202,6 +202,9 @@ pub struct AppearanceSettings {
     pub style: UiStyle,
     pub density: Density,
     pub animations: bool,
+    /// Sites may animate even when Windows' "Animation effects" is off: they are told there is
+    /// no reduced-motion preference. Requires restart.
+    pub force_site_animations: bool,
     /// Windows 11 Mica backdrop behind the browser chrome.
     pub translucency: bool,
     pub show_bookmarks_bar: bool,
@@ -254,6 +257,7 @@ impl Default for AppearanceSettings {
             style: UiStyle::Soft,
             density: Density::Comfortable,
             animations: true,
+            force_site_animations: false,
             // Chrome's frame is a flat colour; Mica stays one switch away in Settings.
             translucency: false,
             show_bookmarks_bar: true,

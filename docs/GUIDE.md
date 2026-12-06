@@ -377,6 +377,9 @@ Tampermonkey/Greasemonkey format. Menu → **Scripts & extensions** (`rhrome://s
 - **Settings → Appearance:** light, dark or system theme; palettes and any accent colour (optionally tinting the
   window); density; Soft, Round or Crisp style; Mica translucency (Windows 11); interface font; animations; toolbar
   buttons; tab layout.
+- **Animated websites:** with Windows "Animation effects" off (Accessibility → Visual effects), sites are asked to
+  reduce motion and many animated backgrounds stand still. Settings → Appearance → **Animated websites** lets them
+  animate anyway (restart).
 - **Zoom:** **Ctrl+plus / minus**, **Ctrl+wheel**, **Ctrl+0** returns to your default zoom. Rhrome remembers the zoom **per site**; reset it
   in the lock icon → Site settings. The default zoom is in Settings → Appearance.
 - **Language:** Settings → General → Language: Automatic (follows Windows), English or Russian. Restart to apply

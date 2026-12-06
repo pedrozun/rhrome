@@ -97,7 +97,8 @@ pub fn handle_data(app: &mut App, window: WindowId, key: ViewKey, cmd: Command) 
                 || old.media.autoplay != app.settings.media.autoplay
                 || old.privacy.block_third_party_cookies != app.settings.privacy.block_third_party_cookies
                 || old.advanced.extensions != app.settings.advanced.extensions
-                || old.general.language != app.settings.general.language;
+                || old.general.language != app.settings.general.language
+                || old.appearance.force_site_animations != app.settings.appearance.force_site_animations;
             app.persist_settings();
             app.apply_settings_to_surfaces();
             if old.appearance.zoom_percent != app.settings.appearance.zoom_percent {
