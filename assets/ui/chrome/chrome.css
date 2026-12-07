@@ -223,8 +223,9 @@ button {
   background: var(--line-2);
   opacity: 0.8;
 }
-.tab:hover + .tab::before,
-.tab:hover::before {
+/* Only separators hide on hover: an active tab's ::before is its left foot. */
+.tab:hover + .tab:not(.active)::before,
+.tab:hover:not(.active)::before {
   opacity: 0 !important;
 }
 /* Tab animations run in JS with the Web Animations API on transform/opacity only
@@ -1423,10 +1424,20 @@ body.collapsed .vt-collapse svg.icon {
   background: radial-gradient(circle at 100% 0, transparent 5.5px, var(--g) 6px 7.5px, var(--surface) 8px);
 }
 #tabstrip .tab.dragging > .gline,
-#tabstrip .tab.dragging > .gstroke,
 #tabstrip .tab.ghost > .gline,
 #tabstrip .tab.ghost > .gstroke {
   display: none;
+}
+/* While a grouped tab is dragged, Chrome's line runs from the label to the tab wherever it is
+   (tab_group_views.cc uses the views' current bounds): this piece bridges the slot the tab
+   would drop into and the tab itself, which sits above it. */
+#tabstrip .gbridge {
+  position: absolute;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--g);
+  pointer-events: none;
 }
 .tab.g-hidden {
   display: none !important;

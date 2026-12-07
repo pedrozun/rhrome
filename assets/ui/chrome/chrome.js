@@ -662,13 +662,12 @@ function onTabPointerDown(e, el) {
   const items = [...els.tabs.children].filter(
     (c) => !c._out && c.offsetParent && (c.classList.contains('gchip') || (c.classList.contains('tab') && !c.classList.contains('g-hidden'))),
   );
-  const centers = new Map(
-    items.map((c) => {
-      const r = c.getBoundingClientRect();
-      return [c, r.left + r.width / 2];
-    }),
-  );
+  const boxes = new Map(items.map((c) => [c, c.getBoundingClientRect()]));
+  const centers = new Map(items.map((c) => [c, boxes.get(c).left + boxes.get(c).width / 2]));
+  const shifts = new Map();
   const at = items.indexOf(el);
+  let bridge = null;
+  let lastInGroup = false;
   const cs = getComputedStyle(el);
   // The others move by the dragged tab's whole slot: its width and its margins (the gap).
   const step = rects[from].width + parseFloat(cs.marginLeft) + parseFloat(cs.marginRight);
@@ -688,6 +687,7 @@ function onTabPointerDown(e, el) {
     order.splice(target, 0, el);
     const g = (s) => (s === el ? group : groupOf(s));
     order.forEach((s, k) => s.classList.toggle('g-end', g(s) != null && (k + 1 >= order.length || g(order[k + 1]) !== g(s))));
+    lastInGroup = el.classList.contains('g-end');
     for (const c of [...el.classList]) if (c.startsWith('g-') && c !== 'g-end' && c !== 'g-hidden') el.classList.remove(c);
     el.classList.toggle('grouped', group != null);
     if (group == null) return;
@@ -697,6 +697,40 @@ function onTabPointerDown(e, el) {
       el._gstroke = h('span', { class: 'gstroke' });
       el.append(el._gline, el._gstroke);
     }
+  };
+
+  // The group line across the slot the dragged tab would drop into and up to the tab itself,
+  // so it stays continuous from the label to the tab, as in Chrome.
+  const updateBridge = (group, dx) => {
+    if (group == null) {
+      bridge?.remove();
+      bridge = null;
+      return;
+    }
+    // A redraw during the drag may have taken it out of the strip.
+    if (!bridge || !bridge.isConnected) {
+      bridge = h('span', {});
+      els.tabs.append(bridge);
+    }
+    bridge.className = `gbridge g-${colors.get(group)}`;
+    const own = boxes.get(el);
+    const center = centers.get(el) + dx;
+    // The slot starts after the last item that ends up on the tab's left.
+    let prev = null;
+    items.forEach((s, i) => {
+      if (s === el || !(i < at ? centers.get(s) <= center : centers.get(s) < center)) return;
+      const right = boxes.get(s).right + (shifts.get(s) || 0);
+      if (!prev || right > prev.right) prev = { s, right };
+    });
+    const slotLeft = prev ? prev.right + parseFloat(getComputedStyle(prev.s).marginRight) + parseFloat(cs.marginLeft) : own.left;
+    const tabLeft = own.left + dx;
+    const tabRight = tabLeft + own.width;
+    // Like the other pieces: 3px into the gaps, and inside the tab when it ends the group.
+    const x0 = Math.min(slotLeft, tabLeft) - 3;
+    const x1 = lastInGroup ? tabRight - 9 : Math.max(slotLeft + own.width, tabRight) + 3;
+    const box = els.tabs.getBoundingClientRect();
+    bridge.style.left = `${x0 - box.left + els.tabs.scrollLeft}px`;
+    bridge.style.width = `${Math.max(0, x1 - x0)}px`;
   };
 
   const move = (ev) => {
@@ -718,14 +752,18 @@ function onTabPointerDown(e, el) {
       if (s === el) return;
       const c = centers.get(s);
       const shift = i > at && c < center ? -step : i < at && c > center ? step : 0;
+      shifts.set(s, shift);
       s.style.transform = shift ? `translateX(${shift}px)` : '';
     });
-    previewGroup(dropGroup(siblings, rects, from, target, dx, current));
+    const group = dropGroup(siblings, rects, from, target, dx, current);
+    previewGroup(group);
+    updateBridge(group, dx);
   };
   const up = () => {
     el.removeEventListener('pointermove', move);
     el.removeEventListener('pointerup', up);
     el.removeEventListener('pointercancel', up);
+    bridge?.remove();
     items.forEach((s) => (s.style.transform = ''));
     siblings.forEach((s, i) => (s.className = saved[i]));
     el.classList.remove('dragging');

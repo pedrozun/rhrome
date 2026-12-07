@@ -9,6 +9,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.6] — 2026-12-06 · Oxide (beta)
+
+The sixth beta: the group outline and line while dragging tabs. Only copies on the **Beta** update channel
+receive it.
+
+### Fixed
+- **The active tab kept only one foot under the mouse**: pointing at the active tab (or the tab before it) hid its
+  left curved foot, so a grouped tab's outline ended in a loose hook. Only the separators hide on hover now.
+- **The group line runs on while a tab is dragged**, as in Chrome: from the group's label through the empty slot to
+  the dragged tab, instead of stopping at the label.
+
 ## [0.5.5-beta.5] — 2026-12-06 · Oxide (beta)
 
 The fifth beta: tab dragging like Chrome's and the "Animated websites" option. Only copies on the **Beta** update
