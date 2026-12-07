@@ -9,6 +9,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.8] — 2026-12-07 · Oxide (beta)
+
+The eighth beta: drag tabs out of the window and back, like Chrome. Only copies on the **Beta** update channel
+receive it.
+
+### Added
+- **Drag tabs out of the window and back, like Chrome**: pull a tab up or down out of the tab strip and it leaves in a
+  window of its own that follows the mouse; drop it anywhere to keep that window. Bring it over another window's tab
+  strip and it joins that window, where you can keep dragging it into place. A window's only tab drags the whole
+  window. The page keeps running while it moves (a video keeps playing, nothing reloads).
+- **Move tab to new window / Move tab to another window** in the tab menu, as in Chrome.
+
+### Fixed
+- **The group line had a small break between two of its tabs**, right under the separator. It now runs as one line
+  under the whole group, as in Chrome.
+
 ## [0.5.5-beta.7] — 2026-12-06 · Oxide (beta)
 
 The seventh beta: Chrome's exact tab shape and the group outline flowing into the group line. Only copies on the

@@ -129,6 +129,16 @@ pub enum Command {
     TabToSpace { tab: u64, space: u32 },
     /// Tab groups: start a group with a tab, move a tab in or out, change, ungroup, close.
     GroupCreate { tab: u64 },
+    /// A tab dragged out of the strip: it leaves in a window of its own that follows the
+    /// pointer. `grab_x`/`grab_y`: where the pointer holds it, in CSS pixels of that window.
+    TabDetach { tab: u64, grab_x: f64, grab_y: f64 },
+    /// Moves a tab into another window (`window`), or into a new one: Chrome's "Move tab to
+    /// new window" and "Move tab to another window".
+    TabToWindow {
+        tab: u64,
+        #[serde(default)]
+        window: Option<u64>,
+    },
     GroupSet {
         tab: u64,
         #[serde(default)]
@@ -580,6 +590,9 @@ pub enum Event {
     Toast { message: String },
     /// Open the editor of a group that was just created (its chip shows it like Chrome).
     GroupEdit { id: u32 },
+    /// A torn-off tab was dropped onto this window's strip: carry on dragging it from `x`
+    /// (CSS pixels) until the button is released.
+    DragAttach { id: u64, x: f64 },
     /// Open tab search from its button (Ctrl+Shift+A).
     TabSearchShow,
 }

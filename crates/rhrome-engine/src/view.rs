@@ -46,8 +46,9 @@ struct Inner {
     base_script: RefCell<Option<String>>,
     base_script_gen: Cell<u64>,
     closed: Cell<bool>,
-    /// Window whose composition tree shows this view.
-    parent: HWND,
+    /// Window whose composition tree shows this view. Shared with the cursor handler, and
+    /// changed by [`View::set_parent`] when a tab moves to another window.
+    parent: Rc<Cell<HWND>>,
 }
 
 /// Handle to a web view. Cheap to clone; all clones refer to the same view.
@@ -78,12 +79,14 @@ impl View {
                 let core = unsafe { controller.CoreWebView2()? };
                 crate::host::register(parent, config.key, &comp, config.chrome)?;
                 let key = config.key;
+                let parent_cell = Rc::new(Cell::new(parent));
+                let cursor_parent = parent_cell.clone();
                 let mut token = 0i64;
                 // SAFETY: registering an event handler on the UI thread.
                 unsafe {
                     comp.add_CursorChanged(
                         &CursorChangedEventHandler::create(Box::new(move |_, _| {
-                            crate::host::cursor_changed(parent, key);
+                            crate::host::cursor_changed(cursor_parent.get(), key);
                             Ok(())
                         })),
                         &mut token,
@@ -102,7 +105,7 @@ impl View {
                         base_script: RefCell::new(None),
                         base_script_gen: Cell::new(0),
                         closed: Cell::new(false),
-                        parent,
+                        parent: parent_cell,
                     }),
                 };
                 view.configure(&config)?;
@@ -802,7 +805,7 @@ impl View {
         unsafe {
             let _ = self.inner.controller.SetBounds(rect);
         }
-        crate::host::set_bounds(self.inner.parent, self.inner.key, rect);
+        crate::host::set_bounds(self.inner.parent.get(), self.inner.key, rect);
     }
 
     pub fn set_visible(&self, visible: bool) {
@@ -810,7 +813,7 @@ impl View {
         unsafe {
             let _ = self.inner.controller.SetIsVisible(visible);
         }
-        crate::host::set_visible(self.inner.parent, self.inner.key, visible);
+        crate::host::set_visible(self.inner.parent.get(), self.inner.key, visible);
     }
 
     pub fn focus(&self) {
@@ -1029,11 +1032,37 @@ impl View {
         }
     }
 
+    /// The top-level window that shows this view.
+    pub fn parent(&self) -> HWND {
+        self.inner.parent.get()
+    }
+
+    /// Moves the view into another top-level window, like a tab dragged out of its window or
+    /// moved to another one. The page keeps running (no reload). The view is hidden
+    /// afterwards: the caller places and shows it in its new window.
+    pub fn set_parent(&self, hwnd: HWND) -> Result<()> {
+        let old = self.inner.parent.get();
+        if old == hwnd || self.inner.closed.get() {
+            return Ok(());
+        }
+        let comp: ICoreWebView2CompositionController = self.inner.controller.cast()?;
+        crate::host::unregister(old, self.inner.key);
+        // SAFETY: COM call on the UI thread on a live controller.
+        unsafe {
+            self.inner.controller.SetParentWindow(hwnd)?;
+        }
+        crate::host::register(hwnd, self.inner.key, &comp, false)?;
+        self.inner.parent.set(hwnd);
+        self.set_visible(false);
+        self.notify_parent_moved();
+        Ok(())
+    }
+
     pub fn close(&self) {
         if self.inner.closed.replace(true) {
             return;
         }
-        crate::host::unregister(self.inner.parent, self.inner.key);
+        crate::host::unregister(self.inner.parent.get(), self.inner.key);
         // SAFETY: COM call on the UI thread; the view is not used afterwards.
         unsafe {
             let _ = self.inner.controller.Close();

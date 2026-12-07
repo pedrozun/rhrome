@@ -1385,11 +1385,13 @@ body.collapsed .vt-collapse svg.icon {
 .tab > .gstroke {
   display: none;
 }
+/* 4px into each 6px gap: neighbouring pieces overlap by 2px, so their rounded ends leave no
+   notch and the line reads as one, like Chrome's single underline. */
 #tabstrip .tab.grouped > .gline {
   display: block;
   position: absolute;
-  left: -3px;
-  right: -3px;
+  left: -4px;
+  right: -4px;
   bottom: 0;
   height: 2px;
   border-radius: 1px;

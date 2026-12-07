@@ -74,6 +74,8 @@ Everything you can do in Rhrome, grouped by task. Short on time? Read [Quick sta
 | Reopen a closed tab | **Ctrl+Shift+T** (the last 25 are remembered) |
 | Next / previous tab | **Ctrl+Tab** / **Ctrl+Shift+Tab**; **Ctrl+1…8** by position, **Ctrl+9** the last |
 | Reorder | drag the tab |
+| Move to its own window | drag the tab up or down out of the strip, or right-click → **Move tab to new window** |
+| Move to another window | drag it onto the other window's tabs, or right-click → **Move tab to another window** |
 | Pin, duplicate, mute, close others | right-click the tab |
 | Many tabs | the strip scrolls sideways (mouse wheel or touchpad); the active tab stays in view |
 

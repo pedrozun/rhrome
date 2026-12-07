@@ -30,6 +30,7 @@ mod session_cookies;
 mod shield;
 mod shortcuts;
 mod single_instance;
+mod tab_move;
 mod tabs;
 mod theme;
 mod update;

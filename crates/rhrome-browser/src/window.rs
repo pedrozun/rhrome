@@ -599,6 +599,12 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                 }
                 return LRESULT(0);
             }
+            // The system's move loop ended: a torn-off tab's window stays where it was dropped.
+            WM_EXITSIZEMOVE => {
+                if let Some(id) = id {
+                    queue::with_app(move |a| a.end_tab_drag(id));
+                }
+            }
             WM_ACTIVATE => {
                 if let Some(id) = id {
                     let active = (wparam.0 & 0xffff) != WA_INACTIVE as usize;

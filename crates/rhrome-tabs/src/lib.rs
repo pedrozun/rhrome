@@ -242,6 +242,38 @@ impl TabStrip {
         next
     }
 
+    /// Takes a tab out of the strip to move it to another window (dragged out, or "Move tab to
+    /// new window"). Unlike [`close`](Self::close) it is not remembered as closed and its group
+    /// is not kept for reopening. The tab comes back without this strip's group, tree parent or
+    /// space; the second value is the tab that became active, if the active one left.
+    pub fn detach(&mut self, id: TabId) -> Option<(Tab, Option<TabId>)> {
+        let index = self.index_of(id)?;
+        self.promote_children(id);
+        let mut tab = self.tabs.remove(index);
+        self.prune_groups();
+        self.activation_order.retain(|&t| t != id);
+        let next = if self.active == Some(id) {
+            self.active = None;
+            let space = tab.space;
+            let next = self.tabs[index..]
+                .iter()
+                .find(|t| t.space == space)
+                .or_else(|| self.tabs[..index].iter().rev().find(|t| t.space == space))
+                .map(|t| t.id);
+            if let Some(next) = next {
+                self.activate(next);
+            }
+            next
+        } else {
+            None
+        };
+        tab.group = None;
+        tab.parent = None;
+        tab.tree_collapsed = false;
+        tab.space = 0;
+        Some((tab, next))
+    }
+
     /// Reopens the most recently closed tab at its former position and activates it.
     pub fn reopen_closed(&mut self) -> Option<TabId> {
         self.reopen_closed_at(0)
@@ -866,6 +898,29 @@ mod tests {
 
     fn order(s: &TabStrip) -> Vec<String> {
         s.tabs().iter().map(|t| t.url.clone()).collect()
+    }
+
+    #[test]
+    fn detach_moves_a_tab_out_without_closing_it() {
+        let (mut s, ids) = strip(&["https://a/", "https://b/", "https://c/"]);
+        let g = s.create_group(ids[1], "work").unwrap();
+        s.activate(ids[1]);
+        let (tab, next) = s.detach(ids[1]).unwrap();
+        assert_eq!(tab.url, "https://b/");
+        assert_eq!(tab.group, None, "a moved tab leaves its group behind");
+        assert_eq!(next, Some(ids[2]), "the right neighbour becomes active, as on close");
+        assert_eq!(order(&s), ["https://a/", "https://c/"]);
+        assert_eq!(s.closed_tabs().count(), 0, "not offered as a closed tab");
+        assert!(s.group(g).is_none(), "the emptied group is gone");
+        assert_eq!(s.closed_groups().count(), 0, "and not kept for reopening");
+        // Into another window's strip.
+        let (mut other, _) = strip(&["https://x/"]);
+        let id = other.insert(1, tab);
+        assert!(other.activate(id));
+        assert_eq!(order(&other), ["https://x/", "https://b/"]);
+        // A background tab leaves without changing the active one.
+        assert_eq!(s.detach(ids[0]).map(|(_, n)| n), Some(None));
+        assert_eq!(s.active(), Some(ids[2]));
     }
 
     #[test]

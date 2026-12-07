@@ -531,6 +531,7 @@ function renderTabs() {
   }
   rendered = true;
   openPendingGroupEdit();
+  startPendingAttach();
   if (VERTICAL) els.tabs.classList.toggle('has-tree', tabs.some((t) => (t.kids || 0) > 0));
   if (!VERTICAL) {
     updateStripOverflow();
@@ -654,7 +655,20 @@ function onTabPointerDown(e, el) {
     activateNow(id);
     rhrome.send('activate_tab', { id });
   }
-  const startX = e.clientX;
+  el.setPointerCapture(e.pointerId);
+  dragTab(el, e.clientX, e.clientY, null);
+}
+
+// Chrome's kVerticalDetachMagnetism: this far (CSS px) above or below the strip, a dragged tab
+// tears off into a window of its own.
+const DETACH_MAGNETISM = 15;
+
+// Drags a tab along the strip. `startX`/`startY`: where the pointer pressed it. `attachX`: the
+// tab was torn off another window and dropped onto this strip while the button is still down;
+// it follows the pointer from there (no press happened here, so the whole page listens).
+function dragTab(el, startX, startY, attachX) {
+  const id = Number(el.dataset.id);
+  const external = attachX != null;
   const siblings = [...els.tabs.children].filter((c) => !c._out && c.classList.contains('tab') && !c.classList.contains('g-hidden'));
   const from = siblings.indexOf(el);
   const rects = siblings.map((s) => s.getBoundingClientRect());
@@ -678,7 +692,8 @@ function onTabPointerDown(e, el) {
   let dragging = false;
   let target = from;
   let lastDx = 0;
-  el.setPointerCapture(e.pointerId);
+  if (external) startX = centers.get(el);
+  const host = external ? window : el;
 
   // Chrome shows the group a tab would join (or leave) while it is dragged: the dragged tab's
   // outline and the group lines follow the drop position.
@@ -734,9 +749,15 @@ function onTabPointerDown(e, el) {
   };
 
   const move = (ev) => {
+    if (external && !(ev.buttons & 1)) return up(ev);
+    const strip = els.tabs.getBoundingClientRect();
+    // Straight down counts too: a click never strays this far from the strip.
+    if (ev.clientY < strip.top - DETACH_MAGNETISM || ev.clientY > strip.bottom + DETACH_MAGNETISM) {
+      return tearOff(ev);
+    }
     const dx = ev.clientX - startX;
     lastDx = dx;
-    if (!dragging && Math.abs(dx) < 5) return;
+    if (!dragging && !external && Math.abs(dx) < 5) return;
     if (!dragging) {
       dragging = true;
       el.classList.add('dragging');
@@ -759,15 +780,30 @@ function onTabPointerDown(e, el) {
     previewGroup(group);
     updateBridge(group, dx);
   };
-  const up = () => {
-    el.removeEventListener('pointermove', move);
-    el.removeEventListener('pointerup', up);
-    el.removeEventListener('pointercancel', up);
+  const stop = () => {
+    host.removeEventListener('pointermove', move);
+    host.removeEventListener('pointerup', up);
+    host.removeEventListener('pointercancel', up);
+    if (activeDrag === stop) activeDrag = null;
     bridge?.remove();
     items.forEach((s) => (s.style.transform = ''));
     siblings.forEach((s, i) => (s.className = saved[i]));
     el.classList.remove('dragging');
-    if (dragging) {
+    el.style.transform = '';
+  };
+  // Out of the strip: the tab leaves in a window of its own that follows the pointer (the
+  // browser runs the system's window-move loop). The new window shows it as its first tab,
+  // held at the same point.
+  const tearOff = (ev) => {
+    const grab = external ? 20 : startX - boxes.get(el).left;
+    const first = els.tabs.getBoundingClientRect().left + parseFloat(cs.marginLeft);
+    const strip = els.tabs.getBoundingClientRect();
+    stop();
+    rhrome.send('tab_detach', { tab: id, grab_x: first + Math.max(8, grab), grab_y: external ? (strip.top + strip.bottom) / 2 : startY });
+  };
+  const up = (ev) => {
+    stop();
+    if (dragging || external) {
       const group = dropGroup(siblings, rects, from, target, lastDx, current);
       if (target !== from || group !== current) {
         if (target !== from) els.tabs.insertBefore(el, target > from ? siblings[target].nextSibling : siblings[target]);
@@ -775,10 +811,36 @@ function onTabPointerDown(e, el) {
       }
     }
   };
-  el.addEventListener('pointermove', move);
-  el.addEventListener('pointerup', up);
-  el.addEventListener('pointercancel', up);
+  activeDrag?.();
+  activeDrag = stop;
+  host.addEventListener('pointermove', move);
+  host.addEventListener('pointerup', up);
+  host.addEventListener('pointercancel', up);
+  if (external) move({ clientX: attachX, clientY: (boxes.get(el).top + boxes.get(el).bottom) / 2, buttons: 1 });
 }
+
+// The drag in progress, ended (without dropping) when another one starts here.
+let activeDrag = null;
+
+// A tab torn off another window was dropped onto this strip (Chrome's attach): the drag goes on
+// here. The tab may come with the next state, so this waits for a render.
+let pendingAttach = null;
+function startPendingAttach() {
+  if (!pendingAttach || VERTICAL) return;
+  if (Date.now() > pendingAttach.until) {
+    pendingAttach = null;
+    return;
+  }
+  const el = tabEls.get(pendingAttach.id);
+  if (!el || !el.isConnected || el._out) return;
+  const { x } = pendingAttach;
+  pendingAttach = null;
+  dragTab(el, 0, 0, x);
+}
+rhrome.on('drag_attach', (m) => {
+  pendingAttach = { id: m.id, x: m.x, until: Date.now() + 2000 };
+  startPendingAttach();
+});
 
 // Sidebar: pinned tabs are a grid of icons above the list. Dragging a tab onto the grid
 // (or the "Drop here to pin" zone when there are no pins yet) pins it; dragging a pin into

@@ -510,6 +510,29 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
             app.session_dirty = true;
             ok()
         }
+        Command::TabDetach { tab, grab_x, grab_y } => {
+            app.detach_tab(window, tab_id(tab), grab_x, grab_y);
+            ok()
+        }
+        Command::TabToWindow { tab, window: target } => {
+            if let Some(w) = app.window_mut(window) {
+                w.flyout.hide();
+            }
+            match target {
+                Some(t) => {
+                    let to = WindowId(t);
+                    if app.move_tab_to_window(window, tab_id(tab), to, None) {
+                        if let Some(w) = app.window(to) {
+                            crate::win::bring_to_front(w.hwnd);
+                        }
+                    }
+                }
+                None => {
+                    app.move_tab_to_new_window(window, tab_id(tab), None);
+                }
+            }
+            ok()
+        }
         Command::GroupCreate { tab } => {
             // Like Chrome, the new group's editor opens right away to name it.
             app.create_group(window, tab_id(tab));
@@ -1111,6 +1134,21 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
                 "space": tab.as_ref().map(|t| t.space),
                 "kids": app.window(window).map_or(0, |w| w.strip.children_count(TabId(tab_id.unwrap_or_default()))),
                 "spaces": app.window(window).map(|w| w.strip.spaces().to_vec()).unwrap_or_default(),
+                // "Move tab to another window": the other windows it may go to, named like
+                // Chrome by their active tab ("Title" and 2 other tabs).
+                "windows": tab_id
+                    .map(|t| {
+                        app.windows
+                            .iter()
+                            .filter(|w| app.can_move_tab(window, TabId(t), w.id))
+                            .map(|w| {
+                                let first = w.active_tab().and_then(|a| w.strip.get(a)).map(|a| a.title.clone()).unwrap_or_default();
+                                json!({ "id": w.id.0, "first": first, "count": w.strip.len() })
+                            })
+                            .collect::<Vec<_>>()
+                    })
+                    .unwrap_or_default(),
+                "total": app.window(window).map_or(0, |w| w.strip.len()),
                 "away": tab.as_ref().is_some_and(rhrome_tabs::Tab::away_from_pin),
                 "home": tab.as_ref().and_then(|t| t.pinned_url.clone()),
                 "muted": state.is_some_and(|s| s.muted),

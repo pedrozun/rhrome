@@ -157,6 +157,30 @@ function groupItems(d) {
   return [head, kids];
 }
 
+// Chrome's "Move tab to new window" (a window's only tab stays) and, with other windows open,
+// "Move tab to another window" with New window and each window by its active tab.
+function windowItems(d) {
+  const id = d.id;
+  const toNew = () => rhrome.send('tab_to_window', { tab: id });
+  const windows = d.windows || [];
+  if (!windows.length) return d.total > 1 ? [item('window', 'Move tab to new window', toNew)] : [];
+  const kids = h('div', { class: 'pm-sub', hidden: true },
+    d.total > 1 ? item('plus', 'New window', toNew) : null,
+    d.total > 1 ? sep() : null,
+    ...windows.map((w) => {
+      const el = item(null, groupMenuName(w), () => rhrome.send('tab_to_window', { tab: id, window: w.id }));
+      el.querySelector('.label').setAttribute('translate', 'no');
+      return el;
+    }));
+  const head = h('button', { class: 'item pm-subhead' }, icon('window'), h('span', { class: 'label', text: 'Move tab to another window' }), icon('chevron-right', { class: 'pm-chev' }));
+  head.addEventListener('click', () => {
+    kids.hidden = !kids.hidden;
+    head.classList.toggle('open', !kids.hidden);
+    reportSize();
+  });
+  return [head, kids];
+}
+
 function renderTabMenu(d) {
   const id = d.id;
   return h(
@@ -172,6 +196,7 @@ function renderTabMenu(d) {
     !d.pinned ? sep() : null,
     ...(!d.pinned ? groupItems(d) : []),
     d.group != null ? item('close', 'Remove from group', () => rhrome.send('group_set', { tab: id, group: null })) : null,
+    ...windowItems(d),
     !d.pinned ? sep() : null,
     d.away ? item('home', 'Back to pinned page', () => rhrome.send('pinned_home', { id })) : null,
     d.away ? item(null, 'Pin this page instead', () => rhrome.send('pinned_home', { id, reset: true })) : null,

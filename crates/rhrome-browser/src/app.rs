@@ -63,6 +63,10 @@ pub struct App {
     pub downloads: Downloads,
     /// The next window created is an app window (see `open_app_window`).
     pub next_window_app: bool,
+    /// The next window created starts without a tab: one is about to move into it.
+    pub next_window_empty: bool,
+    /// A torn-off tab's window following the pointer (Chrome-style tab dragging).
+    pub tab_drag: Option<crate::tab_move::TabDrag>,
     /// Startup windows held back while the welcome tour is open.
     pub pending_startup: Option<LaunchArgs>,
     /// What is playing where (the music button, its panel and the new tab card).
@@ -306,6 +310,8 @@ pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
         windows: Vec::new(),
         downloads,
         next_window_app: false,
+        next_window_empty: false,
+        tab_drag: None,
         pending_startup: None,
         media: Default::default(),
         media_dirty: false,
@@ -865,6 +871,7 @@ impl App {
     ) -> WindowId {
         let id = WindowId::next();
         let app_mode = std::mem::take(&mut self.next_window_app);
+        let empty = std::mem::take(&mut self.next_window_empty);
         let title = if private { "Rhrome – Private" } else { "Rhrome" };
         let hwnd = window::create_native(id, title, placement);
         crate::win::apply_backdrop(hwnd, crate::theme::is_dark(&self.settings) || private, self.settings.appearance.translucency && !private);
@@ -909,7 +916,8 @@ impl App {
             shown: false,
             activated: false,
             created_at: std::time::Instant::now(),
-            show_maximized: app_mode || self.settings.general.start_maximized || placement.is_some_and(|p| p.4),
+            // A window made for a moved tab takes the size it is given, like Chrome's.
+            show_maximized: app_mode || (self.settings.general.start_maximized && !empty) || placement.is_some_and(|p| p.4),
             spare: None,
             preconnected: Vec::new(),
             menu_open: false,
@@ -929,7 +937,7 @@ impl App {
         self.create_surface_views(id);
 
         let urls = urls.unwrap_or_default();
-        if snapshot.is_none() {
+        if snapshot.is_none() && !empty {
             if urls.is_empty() {
                 self.open_tab(id, rhrome_core::internal::InternalPage::NewTab.url(), crate::tabs::OpenOptions::foreground());
             } else {
@@ -1124,6 +1132,7 @@ impl App {
             }
             w.flyout.hide();
         }
+        self.tab_drag_moved(id);
         self.session_dirty = true;
     }
 
