@@ -302,7 +302,9 @@ function renderBookmarkFolder(d) {
     for (const b of items) {
       const title = (b.title || '').trim();
       if (b.kind === 'folder') {
-        const el = h('button', { class: 'item' }, icon('folder'), h('span', { class: 'label', translate: 'no', text: title || i18n.tr('Folder') }), icon('chevron-right', { class: 'bmf-chev' }));
+        // "All bookmarks" lists the two built-in folders, named by Rhrome (ids 1 and 2), not by the user.
+        const shown = b.id === 1 ? i18n.tr('Bookmarks bar') : b.id === 2 ? i18n.tr('Other bookmarks') : title || i18n.tr('Folder');
+        const el = h('button', { class: 'item' }, icon('folder'), h('span', { class: 'label', translate: 'no', text: shown }), icon('chevron-right', { class: 'bmf-chev' }));
         el.addEventListener('click', () => {
           stack.push(b);
           draw(true);

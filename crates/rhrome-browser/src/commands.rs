@@ -1189,6 +1189,19 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
         }
         FlyoutKind::BookmarkFolder => {
             let Some(id) = tab_id.map(|id| id as i64) else { return Value::Null };
+            // "All bookmarks" at the end of the bar (folder 0): the bar and Other bookmarks, each
+            // as a folder, like Chrome's. An empty one is left out.
+            if id == 0 {
+                let mut budget = 3000usize;
+                let mut items = Vec::new();
+                for (folder, title) in [(rhrome_storage::BOOKMARKS_BAR_ID, "Bookmarks bar"), (rhrome_storage::OTHER_BOOKMARKS_ID, "Other bookmarks")] {
+                    let children = bookmark_tree(app, folder, 0, &mut budget);
+                    if !children.is_empty() {
+                        items.push(json!({ "id": folder, "title": title, "kind": "folder", "children": children }));
+                    }
+                }
+                return json!({ "id": 0, "title": "", "items": items, "overflow": true });
+            }
             let Ok(folder) = app.storage.bookmark(id) else { return Value::Null };
             // The whole subtree, so subfolders open instantly; capped for huge collections.
             let mut budget = 3000usize;

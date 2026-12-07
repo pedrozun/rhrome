@@ -9,6 +9,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.14] — 2026-12-07 · Oxide (beta)
+
+The fourteenth beta: the bookmarks bar's right end like Chrome's ("»" and "All bookmarks"). Only copies on the
+**Beta** update channel receive it.
+
+### Changed
+- **The bookmarks bar's right end is like Chrome's**: the "»" for hidden bookmarks is now a round, bolder button at the
+  far right of the bar (it used to sit right after the last bookmark, far from the rest), followed by a divider and
+  **All bookmarks**.
+- **"Other bookmarks" on the bar is now "All bookmarks"**, as in Chrome. It is always there, and its list shows **Bookmarks
+  bar** and **Other bookmarks** as two folders (an empty one is left out), opening to the right-aligned list under the
+  button.
+
 ## [0.5.5-beta.13] — 2026-12-07 · Oxide (beta)
 
 The thirteenth beta: Google as the default search engine, a search engine step in the welcome tour, the "»" button

@@ -161,17 +161,9 @@ button {
 .bm-spacer {
   flex: 1;
   min-width: 12px;
-  align-self: center;
-  height: 14px;
-  border-right: 1px solid var(--line);
-  margin-right: 4px;
 }
 .bm-other {
   flex: none;
-  color: var(--ink-3);
-}
-.bm-other:hover {
-  color: var(--ink);
 }
 .tab.pinned {
   flex: 0 0 44px;
@@ -762,8 +754,18 @@ button {
 .bm.bm-more[hidden] {
   display: none;
 }
+/* Chrome's "»": a round button with a bold double chevron, at the right end of the bar. */
 .bm-more {
-  padding: 0 7px;
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 50%;
+}
+.bm-more svg.icon {
+  stroke-width: 2.2;
+}
+.bm-divider-end {
+  margin: 0 6px 0 4px;
 }
 .bm-divider {
   flex: none;

@@ -107,6 +107,8 @@ impl Flyout {
             // Toolbar buttons on the right open their panels right-aligned to the button; things
             // anchored on the left (address bar, site info, prompts, tab menu) open left-aligned.
             let x = match self.kind {
+                // "All bookmarks" sits at the right end of the bar: its list ends at the button.
+                Some(FlyoutKind::BookmarkFolder) if self.tab_id == Some(0) => a.right - w,
                 Some(FlyoutKind::Omnibox | FlyoutKind::SiteInfo | FlyoutKind::Permission | FlyoutKind::TabMenu | FlyoutKind::BookmarkMenu | FlyoutKind::BookmarkFolder | FlyoutKind::GroupMenu | FlyoutKind::TabGroups | FlyoutKind::TabSearch | FlyoutKind::SpaceMenu | FlyoutKind::PageMenu) => a.left,
                 // Anchored to the whole address bar: align with its right end.
                 Some(FlyoutKind::Confirm) => a.left - w / 2,

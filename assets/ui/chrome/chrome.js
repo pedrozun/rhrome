@@ -1185,7 +1185,6 @@ function renderDownloads() {
 
 function renderBookmarks() {
   const items = state.bookmarks || [];
-  const other = state.bookmarks_other || 0;
   // The bar appears with the first bookmark on it; a bar holding only "Other bookmarks"
   // would be a whole empty row (those stay one click away in the bookmarks manager).
   const show = !state.private && settings?.appearance?.show_bookmarks_bar !== false && items.length > 0;
@@ -1194,7 +1193,7 @@ function renderBookmarks() {
   els.toolbar.classList.toggle('no-bookmarks', !show);
   if (changed) reportMetrics();
   if (!show) return;
-  const sig = JSON.stringify(items) + other;
+  const sig = JSON.stringify(items);
   if (els.bookmarks._sig === sig) return;
   els.bookmarks._sig = sig;
   els.bookmarks.replaceChildren();
@@ -1223,17 +1222,15 @@ function renderBookmarks() {
     });
     els.bookmarks.append(el);
   }
-  // Like Chrome's "»": what does not fit on the bar waits behind a button at its end.
+  // The right end, as in Chrome: free space, then "»" (what did not fit on the bar), a divider and
+  // "All bookmarks" (the bar and Other bookmarks as folders).
+  els.bookmarks.append(h('div', { class: 'bm-spacer' }));
   const more = h('button', { class: 'bm bm-more icon-only', title: i18n.tr('Show hidden bookmarks'), hidden: true }, icon('chevrons-right'));
   more.addEventListener('click', () => flyout('bookmark_overflow', more, { tab_id: Number(more.dataset.shown || 0) }));
-  els.bookmarks.append(more);
-  if (other > 0) {
-    // Everything not on the bar lives in "Other bookmarks", at the far end like Chrome.
-    els.bookmarks.append(h('div', { class: 'bm-spacer' }));
-    const el = h('button', { class: 'bm bm-other', title: 'Other bookmarks' }, icon('folder'), h('span', { text: 'Other bookmarks' }));
-    el.addEventListener('click', () => flyout('bookmark_folder', el, { tab_id: 2 }));
-    els.bookmarks.append(el);
-  }
+  els.bookmarks.append(more, h('div', { class: 'bm-divider bm-divider-end' }));
+  const all = h('button', { class: 'bm bm-other', title: i18n.tr('All bookmarks') }, icon('folder'), h('span', { text: 'All bookmarks' }));
+  all.addEventListener('click', () => flyout('bookmark_folder', all, { tab_id: 0 }));
+  els.bookmarks.append(all);
   layoutBookmarkOverflow();
 }
 
@@ -1256,7 +1253,7 @@ function layoutBookmarkOverflow() {
     const m = getComputedStyle(el);
     return el.offsetWidth + parseFloat(m.marginLeft) + parseFloat(m.marginRight);
   };
-  // The tab-groups button, its divider, and "Other bookmarks" with its gap stay put.
+  // The tab-groups button, the dividers and "All bookmarks" stay put.
   const fixed = [...bar.children].filter((c) => !c.classList.contains('bm-item') && !c.classList.contains('bm-more') && !c.classList.contains('bm-spacer'));
   const spacer = bar.querySelector(':scope > .bm-spacer');
   const reserved = fixed.reduce((n, c) => n + widthOf(c), 0) + (spacer ? 16 : 0);
@@ -1273,10 +1270,6 @@ function layoutBookmarkOverflow() {
   }
   items.forEach((el, i) => el.classList.toggle('bm-hidden', i >= shown));
   more.dataset.shown = String(shown);
-  // The button sits right after the last bookmark that is still shown.
-  const last = items[shown - 1];
-  if (last) last.after(more);
-  else bar.querySelector(':scope > .bm-divider')?.after(more);
 }
 new ResizeObserver(() => layoutBookmarkOverflow()).observe(els.bookmarks);
 
