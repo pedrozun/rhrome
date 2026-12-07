@@ -178,7 +178,7 @@ mod tests {
 
         let s = suggest(&settings, Some(&storage), "rust lifetimes", &[]);
         assert_eq!(s[0].kind, "search");
-        assert!(s[0].url.starts_with("https://duckduckgo.com/"));
+        assert!(s[0].url.starts_with("https://www.google.com/search"));
 
         let s = suggest(&settings, None, "sett", &[]);
         assert!(s.iter().any(|x| x.url == "rhrome://settings/"));
@@ -206,7 +206,7 @@ mod tests {
         let settings = Settings::default();
         let url = resolve_input(&settings, "@w Rust (language)").unwrap();
         assert!(url.starts_with("https://en.wikipedia.org/"));
-        assert!(resolve_input(&settings, "@unknown x").unwrap().starts_with("https://duckduckgo.com/"));
+        assert!(resolve_input(&settings, "@unknown x").unwrap().starts_with("https://www.google.com/search"));
     }
 }
 

@@ -93,6 +93,33 @@ mod tests {
     }
 
     #[test]
+    fn google_is_the_default_search_engine() {
+        let s = Settings::default();
+        assert_eq!(s.search.engine, "google");
+        assert_eq!(s.search.active_engine().id, "google");
+    }
+
+    #[test]
+    fn an_unchosen_duckduckgo_moves_to_google_but_a_choice_stays() {
+        // A profile saved by an older version: DuckDuckGo was the default, nobody picked it.
+        let mut old = Settings::default();
+        old.search.engine = "duckduckgo".into();
+        old.sanitize();
+        assert_eq!(old.search.engine, "google");
+        // The user picked DuckDuckGo (Settings or the tour): it stays.
+        let mut chosen = Settings::default();
+        chosen.search.engine = "duckduckgo".into();
+        chosen.search.engine_chosen = true;
+        chosen.sanitize();
+        assert_eq!(chosen.search.engine, "duckduckgo");
+        // And a file from before the flag existed loads as unchosen.
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("settings.toml");
+        std::fs::write(&path, "[search]\nengine = \"duckduckgo\"\n").unwrap();
+        assert_eq!(load(&path).search.engine, "google");
+    }
+
+    #[test]
     fn missing_file_gives_defaults() {
         let dir = tempfile::tempdir().unwrap();
         assert_eq!(load(&dir.path().join("nope.toml")), Settings::default());

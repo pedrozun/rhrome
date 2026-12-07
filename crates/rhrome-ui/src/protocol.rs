@@ -483,6 +483,9 @@ pub enum FlyoutKind {
     BookmarkMenu,
     /// Drop-down list of a bookmarks bar folder, like Chrome's (`tab_id` carries the folder id).
     BookmarkFolder,
+    /// The "»" at the end of the bookmarks bar: the items that did not fit, with their folders
+    /// (`tab_id` carries how many items the bar shows, so the list starts at the next one).
+    BookmarkOverflow,
     /// Chrome's puzzle menu: installed extensions, pin buttons, "Manage extensions".
     Extensions,
     Downloads,

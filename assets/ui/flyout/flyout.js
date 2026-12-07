@@ -322,7 +322,8 @@ ${b.url}` : b.url }, lead, h('span', { class: 'label', translate: 'no', text: ti
     if (!items.length) list.append(h('div', { class: 'bmf-empty', text: '(empty)' }));
     rows.push(list);
     const urls = items.filter((b) => b.kind !== 'folder' && b.url).map((b) => b.url);
-    if (urls.length > 1) {
+    // The overflow list is the bar's own tail, not a folder: no "Open all" at its top level.
+    if (urls.length > 1 && !(d.overflow && stack.length === 1)) {
       rows.push(sep(), item('external', `Open all (${urls.length})`, () => urls.forEach((url) => rhrome.send('open_url', { url, disposition: 'background' }))));
     }
     box.replaceChildren(...rows);
@@ -1023,6 +1024,7 @@ const RENDERERS = {
   page_menu: renderPageMenu,
   bookmark_menu: renderBookmarkMenu,
   bookmark_folder: renderBookmarkFolder,
+  bookmark_overflow: renderBookmarkFolder,
   extensions: renderExtensions,
   downloads: renderDownloads,
   media: renderMedia,

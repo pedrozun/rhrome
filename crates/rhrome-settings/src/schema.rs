@@ -35,6 +35,10 @@ impl Settings {
         self.tabs.sleep_after_minutes = self.tabs.sleep_after_minutes.clamp(1, 24 * 60);
         self.appearance.zoom_percent = self.appearance.zoom_percent.clamp(25, 500);
         self.search.custom_engines.retain(SearchEngine::is_valid);
+        // Older versions defaulted to DuckDuckGo and saved it for everyone: nobody had chosen it.
+        if !self.search.engine_chosen && self.search.engine == "duckduckgo" {
+            self.search.engine = DEFAULT_SEARCH_ENGINE.into();
+        }
         if self.search.find_engine(&self.search.engine).is_none() {
             self.search.engine = SearchSettings::default().engine;
         }
@@ -291,11 +295,17 @@ impl Default for AppearanceSettings {
 
 // ───────────────────────────── Search ─────────────────────────────
 
+/// The engine used until the user picks one.
+pub const DEFAULT_SEARCH_ENGINE: &str = "google";
+
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct SearchSettings {
     /// Id of the active engine (built-in or custom).
     pub engine: String,
+    /// The user picked the engine (in Settings or the welcome tour). Until then the engine is
+    /// only the default: Rhrome's old default, DuckDuckGo, is moved to the new one, Google.
+    pub engine_chosen: bool,
     pub custom_engines: Vec<SearchEngine>,
     /// Suggest matching history and bookmarks while typing (local only, nothing is sent).
     pub local_suggestions: bool,
@@ -306,7 +316,8 @@ pub struct SearchSettings {
 impl Default for SearchSettings {
     fn default() -> Self {
         Self {
-            engine: "duckduckgo".into(),
+            engine: DEFAULT_SEARCH_ENGINE.into(),
+            engine_chosen: false,
             custom_engines: Vec::new(),
             local_suggestions: true,
             remote_suggestions: true,
@@ -327,6 +338,7 @@ impl SearchSettings {
 
     pub fn active_engine(&self) -> SearchEngine {
         self.find_engine(&self.engine)
+            .or_else(|| self.find_engine(DEFAULT_SEARCH_ENGINE))
             .unwrap_or_else(|| builtin_search_engines().remove(0))
     }
 }

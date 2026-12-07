@@ -47,8 +47,8 @@ pub fn suggest_template(engine_id: &str) -> Option<&'static str> {
 /// search profiles; the others are offered without any commercial arrangement.
 pub fn builtin_search_engines() -> Vec<SearchEngine> {
     vec![
-        SearchEngine::builtin("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q={searchTerms}", "@ddg"),
         SearchEngine::builtin("google", "Google", "https://www.google.com/search?q={searchTerms}", "@g"),
+        SearchEngine::builtin("duckduckgo", "DuckDuckGo", "https://duckduckgo.com/?q={searchTerms}", "@ddg"),
         SearchEngine::builtin("bing", "Bing", "https://www.bing.com/search?q={searchTerms}", "@b"),
         SearchEngine::builtin("brave", "Brave Search", "https://search.brave.com/search?q={searchTerms}", "@brave"),
         SearchEngine::builtin("startpage", "Startpage", "https://www.startpage.com/do/search?q={searchTerms}", "@sp"),

@@ -9,6 +9,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.13] — 2026-12-07 · Oxide (beta)
+
+The thirteenth beta: Google as the default search engine, a search engine step in the welcome tour, the "»" button
+on the bookmarks bar, and tidier settings controls. Only copies on the **Beta** update channel receive it.
+
+### Added
+- **"»" on the bookmarks bar, like Chrome's**: when your bookmarks do not all fit in the window, the ones that do not are
+  hidden and a "»" button appears after the last one shown. It opens a list of everything that is hidden, with your
+  folders opening in place. It follows the window as you resize it.
+- **The welcome tour asks which search engine you prefer** (Google, DuckDuckGo, Bing, Brave Search, Startpage or Ecosia),
+  right after the appearance step.
+
+### Changed
+- **Google is the default search engine** (it was DuckDuckGo) and comes first in the list. Profiles that never chose an
+  engine move from the old default to Google; if you picked DuckDuckGo yourself, in Settings or in the tour, it stays.
+- **Settings with long or many options are laid out properly**: the choices of Media → Autoplay and the picture-in-picture
+  button position now take the full row in equal cells (the four corners as a 2 x 2 grid) instead of squeezing beside
+  the title and breaking into uneven lines.
+
 ## [0.5.5-beta.12] — 2026-12-07 · Oxide (beta)
 
 The twelfth beta: gradient waves in your theme's colour for the welcome tour and About, and a live appearance step

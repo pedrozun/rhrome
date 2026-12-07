@@ -756,6 +756,15 @@ button {
 .bm-groups {
   padding: 0 7px;
 }
+.bm.bm-hidden {
+  display: none;
+}
+.bm.bm-more[hidden] {
+  display: none;
+}
+.bm-more {
+  padding: 0 7px;
+}
 .bm-divider {
   flex: none;
   width: 1px;

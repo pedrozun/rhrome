@@ -64,7 +64,10 @@ function stripDerived(obj) {
 
 // ── Control builders ─────────────────────────────────────────
 function setting(title, desc, control) {
-  return h('div', { class: 'setting', 'data-k': `${title} ${desc || ''}`.toLowerCase() }, h('div', { class: 'txt' }, h('div', { class: 't', text: title }), desc ? h('div', { class: 'd', text: desc }) : null), control);
+  // A segmented control with many or long options does not fit beside its title: it goes on
+  // its own row below it, in equal cells.
+  const wide = control && control.classList && control.classList.contains('seg-wide');
+  return h('div', { class: `setting${wide ? ' col' : ''}`, 'data-k': `${title} ${desc || ''}`.toLowerCase() }, h('div', { class: 'txt' }, h('div', { class: 't', text: title }), desc ? h('div', { class: 'd', text: desc }) : null), control);
 }
 function toggle(title, desc, get, set, opts) {
   return setting(title, desc, switchInput(get(), (v) => {
@@ -73,7 +76,8 @@ function toggle(title, desc, get, set, opts) {
   }, { label: title, ...opts }));
 }
 function seg(options, value, onPick) {
-  const el = h('div', { class: 'seg', role: 'radiogroup' });
+  const long = options.reduce((n, [, label]) => n + String(label).length, 0) > 34;
+  const el = h('div', { class: `seg${long ? ' seg-wide' : ''}${options.length === 4 ? ' seg-4' : ''}`, role: 'radiogroup' });
   for (const [v, label] of options) {
     const b = h('button', { class: v === value ? 'on' : '', role: 'radio', 'aria-checked': String(v === value), text: label });
     b.addEventListener('click', () => {
@@ -294,7 +298,7 @@ function search() {
     const del = h('button', { class: 'icon-btn', title: 'Remove' }, icon('trash'));
     del.addEventListener('click', () => {
       sr.custom_engines = sr.custom_engines.filter((x) => x.id !== e.id);
-      if (sr.engine === e.id) sr.engine = 'duckduckgo';
+      if (sr.engine === e.id) sr.engine = 'google';
       save(true);
       renderContent();
     });
@@ -326,6 +330,7 @@ function search() {
     card('Address bar', null,
       setting('Search engine', 'Used when you type something that isn\'t an address. Type a keyword like @w to search a specific engine.', select(engines.map((e) => [e.id, e.keyword ? `${e.name}  (${e.keyword})` : e.name]), sr.engine, (v) => {
         sr.engine = v;
+        sr.engine_chosen = true;
         save();
       })),
       toggle('Search suggestions', 'Shows popular queries from your search engine while you type. What you type is sent to that engine; never in private windows.', () => sr.remote_suggestions, (v) => (sr.remote_suggestions = v)),

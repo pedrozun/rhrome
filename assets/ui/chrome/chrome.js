@@ -1209,7 +1209,7 @@ function renderBookmarks() {
     const iconOnly = !isFolder && (!title || title === b.url);
     const lead = !isFolder && b.icon ? h('img', { class: 'bm-fav', src: b.icon, alt: '' }) : icon(isFolder ? 'folder' : 'bookmark');
     const tip = isFolder ? title : iconOnly ? b.url : `${title}\n${b.url}`;
-    const el = h('button', { class: `bm${iconOnly ? ' icon-only' : ''}`, translate: 'no', title: tip }, lead, iconOnly ? null : h('span', { text: title || b.url }));
+    const el = h('button', { class: `bm bm-item${iconOnly ? ' icon-only' : ''}`, translate: 'no', title: tip }, lead, iconOnly ? null : h('span', { text: title || b.url }));
     el.addEventListener('click', (e) => {
       if (isFolder) flyout('bookmark_folder', el, { tab_id: b.id });
       else rhrome.send('open_url', { url: b.url, disposition: e.ctrlKey ? 'background' : e.shiftKey ? 'new_window' : 'current' });
@@ -1223,6 +1223,10 @@ function renderBookmarks() {
     });
     els.bookmarks.append(el);
   }
+  // Like Chrome's "»": what does not fit on the bar waits behind a button at its end.
+  const more = h('button', { class: 'bm bm-more icon-only', title: i18n.tr('Show hidden bookmarks'), hidden: true }, icon('chevrons-right'));
+  more.addEventListener('click', () => flyout('bookmark_overflow', more, { tab_id: Number(more.dataset.shown || 0) }));
+  els.bookmarks.append(more);
   if (other > 0) {
     // Everything not on the bar lives in "Other bookmarks", at the far end like Chrome.
     els.bookmarks.append(h('div', { class: 'bm-spacer' }));
@@ -1230,7 +1234,51 @@ function renderBookmarks() {
     el.addEventListener('click', () => flyout('bookmark_folder', el, { tab_id: 2 }));
     els.bookmarks.append(el);
   }
+  layoutBookmarkOverflow();
 }
+
+// Hides the bookmarks that do not fit and shows the "»" button after the last one that does.
+// Items keep their natural width (`flex: none`), so each one is measured as it would sit.
+function layoutBookmarkOverflow() {
+  const bar = els.bookmarks;
+  const more = bar.querySelector(':scope > .bm-more');
+  if (bar.hidden || !more) return;
+  const items = [...bar.querySelectorAll(':scope > .bm-item')];
+  for (const el of items) el.classList.remove('bm-hidden');
+  more.hidden = true;
+  const cs = getComputedStyle(bar);
+  const room = bar.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+  // Not laid out yet (a window that is not shown has no width): nothing is hidden for that.
+  // The observer below measures again as soon as the bar has a size.
+  if (room <= 0) return;
+  const widthOf = (el) => {
+    if (!el) return 0;
+    const m = getComputedStyle(el);
+    return el.offsetWidth + parseFloat(m.marginLeft) + parseFloat(m.marginRight);
+  };
+  // The tab-groups button, its divider, and "Other bookmarks" with its gap stay put.
+  const fixed = [...bar.children].filter((c) => !c.classList.contains('bm-item') && !c.classList.contains('bm-more') && !c.classList.contains('bm-spacer'));
+  const spacer = bar.querySelector(':scope > .bm-spacer');
+  const reserved = fixed.reduce((n, c) => n + widthOf(c), 0) + (spacer ? 16 : 0);
+  const total = items.reduce((n, el) => n + widthOf(el), 0);
+  if (reserved + total <= room + 0.5) return;
+  more.hidden = false;
+  const budget = room - reserved - widthOf(more);
+  let used = 0;
+  let shown = 0;
+  for (const el of items) {
+    used += widthOf(el);
+    if (used > budget) break;
+    shown++;
+  }
+  items.forEach((el, i) => el.classList.toggle('bm-hidden', i >= shown));
+  more.dataset.shown = String(shown);
+  // The button sits right after the last bookmark that is still shown.
+  const last = items[shown - 1];
+  if (last) last.after(more);
+  else bar.querySelector(':scope > .bm-divider')?.after(more);
+}
+new ResizeObserver(() => layoutBookmarkOverflow()).observe(els.bookmarks);
 
 function renderSidebar() {
   document.documentElement.toggleAttribute('data-private', !!state.private);

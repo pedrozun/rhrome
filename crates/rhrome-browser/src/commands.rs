@@ -1179,6 +1179,14 @@ fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64
             "items": crate::extensions::toolbar_json(app),
             "enabled": app.settings.advanced.extensions,
         }),
+        FlyoutKind::BookmarkOverflow => {
+            // What the bar could not show: its items from the first hidden one, with their
+            // subfolders (like a folder's own list, so it opens the same way).
+            let shown = tab_id.unwrap_or(0) as usize;
+            let mut budget = 3000usize;
+            let items: Vec<Value> = bookmark_tree(app, rhrome_storage::BOOKMARKS_BAR_ID, 0, &mut budget).into_iter().skip(shown).collect();
+            json!({ "title": "", "items": items, "overflow": true })
+        }
         FlyoutKind::BookmarkFolder => {
             let Some(id) = tab_id.map(|id| id as i64) else { return Value::Null };
             let Ok(folder) = app.storage.bookmark(id) else { return Value::Null };

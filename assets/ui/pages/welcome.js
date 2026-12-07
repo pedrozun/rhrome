@@ -8,8 +8,9 @@ let step = 0;
 let s = null; // settings working copy
 let info = { default: false, registered: false };
 let sources = null;
+let engines = []; // the built-in search engines and the user's own
 
-const STEPS = ['Welcome', 'Your style', 'Default browser', 'Your data', 'Ready'];
+const STEPS = ['Welcome', 'Your style', 'Search engine', 'Default browser', 'Your data', 'Ready'];
 
 const BENEFITS = [
   ['shield-check', 'Ads and trackers blocked', 'Rhrome Shield works out of the box, with uBlock Origin–style lists.'],
@@ -78,7 +79,9 @@ function screen() {
       ];
     case 1:
       return styleStep();
-    case 2: {
+    case 2:
+      return searchStep();
+    case 3: {
       const status = info.default ? h('div', { class: 'wl-ok' }, icon('check', { size: 18 }), h('span', { text: 'Rhrome is your default browser.' })) : null;
       const make = h('button', { class: 'btn primary wl-big' }, icon('globe', { size: 18 }), h('span', { text: 'Make Rhrome the default browser' }));
       make.addEventListener('click', () => {
@@ -89,10 +92,10 @@ function screen() {
         h('p', { class: 'wl-sub', text: 'Links from other apps (mail, messengers, documents) will open in Rhrome. Windows asks you to confirm in its own settings.' }),
         status || h('div', { class: 'wl-center' }, make),
         h('p', { class: 'wl-later' }, icon('info', { size: 14 }), h('span', { text: 'You can do this any time in Settings → General → Default browser.' })),
-        nav('Next', () => go(3), { skip: info.default ? null : 'Not now' }),
+        nav('Next', () => go(4), { skip: info.default ? null : 'Not now' }),
       ];
     }
-    case 3: {
+    case 4: {
       const list = h('div', { class: 'wl-sources' });
       const fill = () => {
         list.replaceChildren();
@@ -127,7 +130,7 @@ function screen() {
         h('p', { class: 'wl-sub', text: 'From another browser on this PC. It stays as it is and can stay open.' }),
         list,
         h('p', { class: 'wl-later' }, icon('info', { size: 14 }), h('span', { text: 'You can import later whenever you like: Settings → General → Import, or the import button in Bookmarks.' })),
-        nav('Next', () => go(4), { skip: 'Skip' }),
+        nav('Next', () => go(5), { skip: 'Skip' }),
       ];
     }
     default:
@@ -171,6 +174,37 @@ function livePreview() {
         h('div', { class: 'tp-card' }, h('b'), h('i'), h('i', { class: 'short' }), h('span', { class: 'tp-cta' })),
         h('div', { class: 'tp-side' }, h('span', { class: 'tp-chip on' }), h('span', { class: 'tp-chip' }), h('span', { class: 'tp-toggle' })))),
     h('div', { class: 'wl-demo-cap', text: 'Live preview' }));
+}
+
+// Which search engine the address bar uses for what is not an address. Google is the default;
+// picking one (or just pressing Next here) counts as the user's own choice.
+function searchStep() {
+  const sr = s.search;
+  const shown = engines.filter((e) => !['wikipedia', 'github'].includes(e.id));
+  const grid = h('div', { class: 'wl-engines' });
+  for (const e of shown) {
+    const b = h('button', { class: sr.engine === e.id ? 'on' : '', dataset: { id: e.id }, translate: 'no' },
+      h('span', { class: 'wl-eng-name', text: e.name }),
+      e.keyword ? h('span', { class: 'wl-eng-kw', text: e.keyword }) : null);
+    b.addEventListener('click', () => {
+      sr.engine = e.id;
+      sr.engine_chosen = true;
+      for (const x of grid.children) x.classList.toggle('on', x === b);
+      save();
+    });
+    grid.append(b);
+  }
+  return [
+    h('h2', { text: 'Which search engine do you prefer?' }),
+    h('p', { class: 'wl-sub', text: 'Used when you type something that isn’t an address. You can change it any time in Settings → Search engine.' }),
+    grid,
+    h('p', { class: 'wl-later' }, icon('info', { size: 14 }), h('span', { text: 'Type a keyword like @w before a search to use another engine just once.' })),
+    nav('Next', () => {
+      sr.engine_chosen = true;
+      save();
+      go(3);
+    }),
+  ];
 }
 
 function styleStep() {
@@ -254,7 +288,7 @@ function accentRow(a, restyleFn) {
 function refreshDefault() {
   return rhrome.request('default_browser_status').then((r) => {
     info = r || info;
-    if (step === 2) render();
+    if (step === 3) render();
   });
 }
 
@@ -265,7 +299,7 @@ function finish() {
 
 function go(n) {
   step = Math.max(0, Math.min(STEPS.length - 1, n));
-  if (step === 2) refreshDefault();
+  if (step === 3) refreshDefault();
   render();
 }
 
@@ -283,6 +317,7 @@ function render() {
 bootPage(() => {
   rhrome.request('get_settings').then((p) => {
     s = structuredClone(p.settings);
+    engines = p.engines || [];
     // rhrome://welcome/#3 opens a given step (links from Settings, checks).
     const n = Number(location.hash.slice(1));
     if (n > 0) step = Math.min(STEPS.length - 1, n);

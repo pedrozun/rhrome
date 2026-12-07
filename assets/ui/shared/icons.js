@@ -38,6 +38,7 @@ const ICONS = {
   play: [['path', { d: 'M8 5.5l11 6.5-11 6.5z' }]],
   check: [['path', { d: 'M5 12.5l4.5 4.5L19 7.5' }]],
   'chevron-right': [['path', { d: 'M10 6l6 6-6 6' }]],
+  'chevrons-right': [['path', { d: 'M6 6l6 6-6 6' }], ['path', { d: 'M13 6l6 6-6 6' }]],
   'chevron-down': [['path', { d: 'M6 10l6 6 6-6' }]],
   external: [['path', { d: 'M14 4.5h5.5V10M19.5 4.5L11 13' }], ['path', { d: 'M18 14v4.5a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 4 18.5v-11A1.5 1.5 0 0 1 5.5 6H10' }]],
   window: [['rect', { x: 3.5, y: 5, width: 17, height: 14, rx: 2 }], ['path', { d: 'M3.5 9h17' }]],
