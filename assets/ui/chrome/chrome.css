@@ -114,6 +114,12 @@ button {
   scrollbar-width: none;
   overscroll-behavior-x: contain;
 }
+/* Without scrolling, the strip clips 12px out so the active tab's curved feet show whole at
+   either end (they reach past the first and last tabs); it scrolls only when tabs overflow. */
+#tabstrip #tabs:not(.overflow) {
+  overflow: clip;
+  overflow-clip-margin: 12px;
+}
 #tabs::-webkit-scrollbar {
   display: none;
 }

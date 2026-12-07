@@ -124,9 +124,13 @@ impl App {
             // (the windows flicker and Rhrome stops responding). It activates on release.
             if let Some(nw) = self.window_mut(id) {
                 nw.shown = true;
-                // SAFETY: showing our own window.
+                // SAFETY: showing and stacking our own windows.
                 unsafe {
                     let _ = ShowWindow(nw.hwnd, SW_SHOWNOACTIVATE);
+                    // Not activated, it would stay under the window it came from: put it on top,
+                    // and that window right under it, as in Chrome.
+                    let _ = SetWindowPos(nw.hwnd, Some(HWND_TOP), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
+                    let _ = SetWindowPos(source, Some(nw.hwnd), 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE);
                 }
                 nw.layout();
             }

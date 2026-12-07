@@ -9,6 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.10] — 2026-12-07 · Oxide (beta)
+
+The tenth beta: a torn-off tab's window opens in front, and the active tab's curved feet show whole. Only copies
+on the **Beta** update channel receive it.
+
+### Fixed
+- **A tab pulled out of its window opened behind it**: its new window now comes up in front, as in Chrome.
+- **The curved foot of the active tab was cut off** when that tab was the first or the last one: the tab strip clipped
+  it at its edge. It now shows whole, flowing into the toolbar as in Chrome.
+
 ## [0.5.5-beta.9] — 2026-12-07 · Oxide (beta)
 
 The ninth beta: pulling tabs out of the window no longer freezes Rhrome, and tab dragging behaves like Chrome's.
