@@ -157,6 +157,9 @@ pub struct Split {
 }
 
 /// Gap between the two pages of a split, in device-independent pixels; it is the divider.
+/// Timer of a window following the pointer while a tab is torn off (crate::tab_move).
+pub const TIMER_TAB_DRAG: usize = 0x7A6D;
+
 const SPLIT_GAP: f64 = 8.0;
 
 /// Collapsed (icons only) sidebar width in CSS pixels.
@@ -467,8 +470,25 @@ fn frame_brush(rgb: [u8; 3]) -> HBRUSH {
     })
 }
 
+thread_local! {
+    /// The window following the pointer while a tab is torn off (crate::tab_move).
+    static TAB_DRAG_WINDOW: std::cell::Cell<isize> = const { std::cell::Cell::new(0) };
+}
+
+/// Marks the window that follows the pointer while a tab is torn off (`None`: none does).
+pub fn set_tab_drag_window(hwnd: Option<HWND>) {
+    TAB_DRAG_WINDOW.with(|w| w.set(hwnd.map_or(0, |h| h.0 as isize)));
+}
+
 extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     let id = window_id(hwnd);
+    // A torn-off tab's window is only being carried: its pages get no mouse input (the button
+    // they would see held was pressed in another window).
+    if TAB_DRAG_WINDOW.with(|w| w.get()) == hwnd.0 as isize
+        && (WM_MOUSEFIRST..=WM_MOUSELAST).contains(&msg)
+    {
+        return LRESULT(0);
+    }
     // Views are visually hosted: mouse input arrives here and goes to the view under it.
     if let Some(r) = rhrome_engine::host::handle_input(hwnd, msg, wparam, lparam) {
         return r;
@@ -599,11 +619,12 @@ extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM)
                 }
                 return LRESULT(0);
             }
-            // The system's move loop ended: a torn-off tab's window stays where it was dropped.
-            WM_EXITSIZEMOVE => {
+            // A torn-off tab's window follows the pointer (crate::tab_move).
+            WM_TIMER if wparam.0 == TIMER_TAB_DRAG => {
                 if let Some(id) = id {
-                    queue::with_app(move |a| a.end_tab_drag(id));
+                    queue::with_app(move |a| a.tab_drag_tick(id));
                 }
+                return LRESULT(0);
             }
             WM_ACTIVATE => {
                 if let Some(id) = id {

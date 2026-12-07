@@ -67,6 +67,8 @@ pub struct App {
     pub next_window_empty: bool,
     /// A torn-off tab's window following the pointer (Chrome-style tab dragging).
     pub tab_drag: Option<crate::tab_move::TabDrag>,
+    /// When a torn-off tab last dropped onto a strip (it may not tear off again at once).
+    pub tab_attached_at: Option<std::time::Instant>,
     /// Startup windows held back while the welcome tour is open.
     pub pending_startup: Option<LaunchArgs>,
     /// What is playing where (the music button, its panel and the new tab card).
@@ -312,6 +314,7 @@ pub fn start(paths: ProfilePaths, args: LaunchArgs) -> Result<(), String> {
         next_window_app: false,
         next_window_empty: false,
         tab_drag: None,
+        tab_attached_at: None,
         pending_startup: None,
         media: Default::default(),
         media_dirty: false,
@@ -1132,7 +1135,6 @@ impl App {
             }
             w.flyout.hide();
         }
-        self.tab_drag_moved(id);
         self.session_dirty = true;
     }
 
@@ -1147,6 +1149,10 @@ impl App {
         }
         let was_active = std::mem::replace(&mut w.activated, active);
         if !active || was_active {
+            return;
+        }
+        // While a torn-off tab's window follows the pointer, focus stays put (see tab_move).
+        if self.tab_drag.is_some() {
             return;
         }
         {

@@ -9,6 +9,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.9] — 2026-12-07 · Oxide (beta)
+
+The ninth beta: pulling tabs out of the window no longer freezes Rhrome, and tab dragging behaves like Chrome's.
+Only copies on the **Beta** update channel receive it.
+
+### Fixed
+- **Pulling a tab out made Rhrome flicker and freeze**: the new window took the focus while the old one still held the
+  mouse, and the two kept activating each other. The torn-off window now follows the mouse without taking the focus
+  (it comes forward when you let go), and Rhrome moves it itself instead of through Windows' window-move mode, which
+  locked up. A tab also drops onto a strip only on the strip itself and tears off only 15px beyond it, so it cannot
+  bounce between windows on the edge.
+- **A window's only tab drags the window right away**, as in Chrome (it used to slide along the strip first).
+- **The new tab button rides after the last tab** when that tab is dragged to the right, instead of the tab sliding
+  under it, and a dragged tab stops before the window's buttons.
+
 ## [0.5.5-beta.8] — 2026-12-07 · Oxide (beta)
 
 The eighth beta: drag tabs out of the window and back, like Chrome. Only copies on the **Beta** update channel

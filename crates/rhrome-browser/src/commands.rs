@@ -511,7 +511,10 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
             ok()
         }
         Command::TabDetach { tab, grab_x, grab_y } => {
-            app.detach_tab(window, tab_id(tab), grab_x, grab_y);
+            // Outside the strip view's message callback: the tear-off takes the mouse from that
+            // view and makes a window, which must not happen re-entrantly inside it.
+            let tab = tab_id(tab);
+            crate::queue::with_app(move |a| a.detach_tab(window, tab, grab_x, grab_y));
             ok()
         }
         Command::TabToWindow { tab, window: target } => {

@@ -694,6 +694,18 @@ function dragTab(el, startX, startY, attachX) {
   let lastDx = 0;
   if (external) startX = centers.get(el);
   const host = external ? window : el;
+  // Chrome: a window's only tab never slides along the strip; dragging it moves the window.
+  const alone = !external && (state.tabs || []).length === 1;
+  // The new tab button rides after the last tab when it is dragged to the right, and the tab
+  // stops before the window's free space and buttons (the strip's drag area).
+  const newTab = $('new-tab');
+  const lastRight = rects[rects.length - 1].right;
+  const ntbGap = newTab.getBoundingClientRect().left - lastRight;
+  const maxRight = $('caption').getBoundingClientRect().left - newTab.offsetWidth - ntbGap - 40;
+  const minLeft = rects[0].left;
+  const scrolling = els.tabs.classList.contains('overflow');
+  // Let the dragged tab leave the tab area's box (it would be cut off under the + button).
+  if (!scrolling) els.tabs.style.overflow = 'visible';
 
   // Chrome shows the group a tab would join (or leave) while it is dragged: the dragged tab's
   // outline and the group lines follow the drop position.
@@ -755,7 +767,15 @@ function dragTab(el, startX, startY, attachX) {
     if (ev.clientY < strip.top - DETACH_MAGNETISM || ev.clientY > strip.bottom + DETACH_MAGNETISM) {
       return tearOff(ev);
     }
-    const dx = ev.clientX - startX;
+    if (alone) {
+      if (Math.abs(ev.clientX - startX) >= 5 || Math.abs(ev.clientY - startY) >= 5) tearOff(ev);
+      return;
+    }
+    let dx = ev.clientX - startX;
+    if (!scrolling) {
+      const own = boxes.get(el);
+      dx = Math.max(minLeft - own.left, Math.min(dx, Math.max(0, maxRight - own.right)));
+    }
     lastDx = dx;
     if (!dragging && !external && Math.abs(dx) < 5) return;
     if (!dragging) {
@@ -779,6 +799,8 @@ function dragTab(el, startX, startY, attachX) {
     const group = dropGroup(siblings, rects, from, target, dx, current);
     previewGroup(group);
     updateBridge(group, dx);
+    const push = Math.max(0, boxes.get(el).right + dx - lastRight);
+    newTab.style.transform = push ? `translateX(${push}px)` : '';
   };
   const stop = () => {
     host.removeEventListener('pointermove', move);
@@ -790,6 +812,8 @@ function dragTab(el, startX, startY, attachX) {
     siblings.forEach((s, i) => (s.className = saved[i]));
     el.classList.remove('dragging');
     el.style.transform = '';
+    newTab.style.transform = '';
+    els.tabs.style.overflow = '';
   };
   // Out of the strip: the tab leaves in a window of its own that follows the pointer (the
   // browser runs the system's window-move loop). The new window shows it as its first tab,

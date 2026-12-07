@@ -10,15 +10,15 @@ use rhrome_core::ids::{TabId, WindowId};
 use rhrome_core::internal::InternalPage;
 use rhrome_settings::Density;
 use rhrome_ui::protocol::Event;
-use windows::Win32::Foundation::{HWND, LPARAM, POINT, RECT, WPARAM};
+use windows::Win32::Foundation::{HWND, POINT, RECT};
 use windows::Win32::Graphics::Gdi::ClientToScreen;
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
-use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
+use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, ReleaseCapture, VK_LBUTTON};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
-/// Chrome's `kVerticalDetachMagnetism`: how far (DIP) above or below a tab strip the pointer
-/// may go and still be over it, both to tear a tab off and to drop it onto another window.
-const DETACH_MAGNETISM: f64 = 15.0;
+/// After a tab drops onto a strip, this long passes before it can tear off again: each tear-off
+/// makes a window, and a pointer hovering on the edge must not bounce a tab between windows.
+const REATTACH_PAUSE: std::time::Duration = std::time::Duration::from_millis(400);
 
 /// The window that follows the pointer while a tab is dragged outside the tab strips: a window
 /// made for the dragged tab, or the tab's own window when it was its only tab.
@@ -26,6 +26,14 @@ const DETACH_MAGNETISM: f64 = 15.0;
 pub struct TabDrag {
     pub window: WindowId,
     pub tab: TabId,
+    /// Where the pointer holds the window, from its top-left corner (screen pixels).
+    pub grab: POINT,
+}
+
+/// The left mouse button is down right now.
+fn left_button_down() -> bool {
+    // SAFETY: GetAsyncKeyState has no preconditions.
+    unsafe { GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0 }
 }
 
 fn cursor() -> POINT {
@@ -68,19 +76,34 @@ impl App {
         }
     }
 
-    /// A tab was dragged out of its strip (Chrome tears it off once the pointer is
-    /// [`DETACH_MAGNETISM`] away). It goes into a new window placed so the tab stays under the
-    /// pointer, and that window follows the pointer until the button is released, using the
-    /// system's own window-move loop, as when a title bar is dragged. A window's only tab
-    /// drags the window itself. `grab_x`/`grab_y`: where the pointer holds the tab, in CSS
-    /// pixels of the new window's client area.
+    /// A tab was dragged out of its strip (the strip tears it off once the pointer is 15 DIP
+    /// away, Chrome's `kVerticalDetachMagnetism`). It goes into a new window placed so the tab
+    /// stays under the pointer, and that window follows the pointer until the button is
+    /// released. A window's only tab drags the window itself, as in Chrome. `grab_x`/`grab_y`:
+    /// where the pointer holds the tab, in CSS pixels of the new window's client area.
+    ///
+    /// The window follows a timer that reads the pointer, not the system's modal move loop:
+    /// that loop, entered from a posted title-bar click, locked up with the engine's input.
     pub fn detach_tab(&mut self, window: WindowId, tab: TabId, grab_x: f64, grab_y: f64) {
         let Some(w) = self.window(window) else { return };
-        if w.app || !w.tabs.contains_key(&tab) || w.side_tabs {
+        if w.app || !w.tabs.contains_key(&tab) || w.side_tabs || self.tab_drag.is_some() {
+            return;
+        }
+        // Released already: there is nothing left to follow.
+        if !left_button_down() {
+            return;
+        }
+        if self.tab_attached_at.is_some_and(|t| t.elapsed() < REATTACH_PAUSE) {
             return;
         }
         let alone = w.strip.len() == 1;
         let source = w.hwnd;
+        tracing::info!(alone, "tab tear-off");
+        // SAFETY: releasing our own capture on the UI thread. The strip's view held the mouse
+        // for its drag; it lets go before any window is made or moved.
+        unsafe {
+            let _ = ReleaseCapture();
+        }
         let scale = crate::win::dpi_scale(source);
         let at = cursor();
         let x = at.x - (grab_x * scale).round() as i32 - side_border(source);
@@ -96,29 +119,75 @@ impl App {
             window
         } else {
             let Some(id) = self.move_tab_to_new_window(window, tab, Some((x, y))) else { return };
+            // Shown without activating it: activation moves focus into pages, and focus moves
+            // between two windows while the mouse is held bounce activation back and forth
+            // (the windows flicker and Rhrome stops responding). It activates on release.
             if let Some(nw) = self.window_mut(id) {
-                nw.reveal();
+                nw.shown = true;
+                // SAFETY: showing our own window.
+                unsafe {
+                    let _ = ShowWindow(nw.hwnd, SW_SHOWNOACTIVATE);
+                }
+                nw.layout();
             }
             id
         };
         let Some(hwnd) = self.window(target).map(|w| w.hwnd) else { return };
-        self.tab_drag = Some(TabDrag { window: target, tab });
-        let pos = ((at.x as u16 as u32) | ((at.y as u16 as u32) << 16)) as isize;
-        // SAFETY: input and message calls on our own windows, on the UI thread.
+        let mut r = RECT::default();
+        // SAFETY: window queries and a timer on our own window.
         unsafe {
-            // The strip's view held the mouse for its own drag: let the move loop take it.
-            let _ = ReleaseCapture();
-            let _ = SetForegroundWindow(hwnd);
-            // Posted, so the loop starts after this command returns (not inside it).
-            let _ = PostMessageW(Some(hwnd), WM_NCLBUTTONDOWN, WPARAM(HTCAPTION as usize), LPARAM(pos));
+            let _ = GetWindowRect(hwnd, &mut r);
+            SetTimer(Some(hwnd), crate::window::TIMER_TAB_DRAG, 8, None);
         }
+        self.tab_drag = Some(TabDrag { window: target, tab, grab: POINT { x: at.x - r.left, y: at.y - r.top } });
+        crate::window::set_tab_drag_window(Some(hwnd));
     }
 
-    /// The window of a torn-off tab moved: over another window's tab strip, the tab drops into
-    /// it, as in Chrome, and that strip carries on with the drag until the button is released.
-    pub fn tab_drag_moved(&mut self, id: WindowId) {
-        let Some(drag) = self.tab_drag.filter(|d| d.window == id) else { return };
+    /// Every few milliseconds while a torn-off tab's window follows the pointer: moves it, drops
+    /// the tab onto another window's strip under the pointer (as in Chrome, where that strip
+    /// carries on with the drag), and stops when the button is released, leaving the window
+    /// where it was dropped.
+    pub fn tab_drag_tick(&mut self, id: WindowId) {
+        let Some(drag) = self.tab_drag.filter(|d| d.window == id) else {
+            if let Some(w) = self.window(id) {
+                // SAFETY: stopping our own window's timer.
+                unsafe {
+                    let _ = KillTimer(Some(w.hwnd), crate::window::TIMER_TAB_DRAG);
+                }
+            }
+            return;
+        };
+        let Some(hwnd) = self.window(id).map(|w| w.hwnd) else {
+            self.tab_drag = None;
+            crate::window::set_tab_drag_window(None);
+            return;
+        };
+        if !left_button_down() {
+            self.tab_drag = None;
+            crate::window::set_tab_drag_window(None);
+            // SAFETY: stopping our own window's timer; the dropped window comes forward.
+            unsafe {
+                let _ = KillTimer(Some(hwnd), crate::window::TIMER_TAB_DRAG);
+                let _ = SetForegroundWindow(hwnd);
+            }
+            return;
+        }
         let at = cursor();
+        let (x, y) = (at.x - drag.grab.x, at.y - drag.grab.y);
+        let mut r = RECT::default();
+        // SAFETY: moving our own window.
+        unsafe {
+            let _ = GetWindowRect(hwnd, &mut r);
+            if r.left != x || r.top != y {
+                let _ = SetWindowPos(hwnd, None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            }
+        }
+        self.tab_drag_attach(id, drag, hwnd, at);
+    }
+
+    /// The pointer of a torn-off tab's window is over another window's tab strip: the tab drops
+    /// into it and that strip carries on with the drag until the button is released.
+    fn tab_drag_attach(&mut self, id: WindowId, drag: TabDrag, dragged: HWND, at: POINT) {
         let strip_h = self.tab_strip_height();
         // Windows whose tab strip is under the pointer, then the topmost of them.
         let candidates: Vec<(WindowId, HWND, RECT, f64)> = self
@@ -130,18 +199,20 @@ impl App {
             .filter_map(|w| {
                 let r = client_screen_rect(w.hwnd);
                 let scale = crate::win::dpi_scale(w.hwnd);
-                let m = (DETACH_MAGNETISM * scale) as i32;
-                // The caption buttons are not part of the strip.
+                // On the strip itself, not its magnetism band: a tab tears off only beyond the
+                // band, so a pointer on the edge cannot bounce it between windows. The caption
+                // buttons are not part of the strip.
                 let over = at.x >= r.left
                     && at.x < r.right - (3.0 * 46.0 * scale) as i32
-                    && at.y >= r.top - m
-                    && at.y < r.top + (strip_h * scale) as i32 + m;
+                    && at.y >= r.top
+                    && at.y < r.top + (strip_h * scale) as i32;
                 over.then_some((w.id, w.hwnd, r, scale))
             })
             .collect();
         if candidates.is_empty() {
             return;
         }
+        // The topmost of them, the dragged window itself left out.
         // SAFETY: walking the z-order of top-level windows.
         let top = unsafe {
             let mut h = GetTopWindow(None).ok();
@@ -156,32 +227,23 @@ impl App {
             found
         };
         let Some((target, target_hwnd, r, scale)) = top else { return };
+        tracing::info!("torn-off tab dropped onto another window");
         self.tab_drag = None;
-        let dragged = self.window(id).map(|w| w.hwnd);
-        // SAFETY: ending the move loop of our own window.
+        crate::window::set_tab_drag_window(None);
+        self.tab_attached_at = Some(std::time::Instant::now());
+        // SAFETY: our own window: stop following, and hide it at once (Chrome hides the dragged
+        // window when its tab joins another, so it does not linger in view).
         unsafe {
-            if let Some(h) = dragged {
-                let _ = SendMessageW(h, WM_CANCELMODE, None, None);
-            }
+            let _ = KillTimer(Some(dragged), crate::window::TIMER_TAB_DRAG);
+            let _ = ShowWindow(dragged, SW_HIDE);
         }
         let x = f64::from(at.x - r.left) / scale;
         let tab = drag.tab;
-        // After the move loop has returned: the dragged window may close (it held only this tab).
-        crate::queue::with_app(move |a| {
-            if a.move_tab_to_window(id, tab, target, None) {
-                if let Some(w) = a.window(target) {
-                    crate::win::bring_to_front(target_hwnd);
-                    w.post_chrome(&Event::DragAttach { id: tab.0, x }.to_json());
-                }
+        if self.move_tab_to_window(id, tab, target, None) {
+            crate::win::bring_to_front(target_hwnd);
+            if let Some(w) = self.window(target) {
+                w.post_chrome(&Event::DragAttach { id: tab.0, x }.to_json());
             }
-        });
-    }
-
-    /// The system's move loop ended (the button was released): the torn-off tab stays in its
-    /// window where it was dropped.
-    pub fn end_tab_drag(&mut self, id: WindowId) {
-        if self.tab_drag.is_some_and(|d| d.window == id) {
-            self.tab_drag = None;
         }
     }
 
