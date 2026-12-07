@@ -178,13 +178,12 @@ impl App {
         }
         let at = cursor();
         let (x, y) = (at.x - drag.grab.x, at.y - drag.grab.y);
-        let mut r = RECT::default();
-        // SAFETY: moving our own window.
+        // SAFETY: moving and stacking our own window. It goes back on top on every tick: when
+        // the tab left, the window it came from activated the tab left behind, and activation
+        // can raise that window over this one a moment later (Chrome keeps the dragged window
+        // in front). It still does not activate: that waits for the release.
         unsafe {
-            let _ = GetWindowRect(hwnd, &mut r);
-            if r.left != x || r.top != y {
-                let _ = SetWindowPos(hwnd, None, x, y, 0, 0, SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-            }
+            let _ = SetWindowPos(hwnd, Some(HWND_TOP), x, y, 0, 0, SWP_NOSIZE | SWP_NOACTIVATE);
         }
         self.tab_drag_attach(id, drag, hwnd, at);
     }
