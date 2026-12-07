@@ -112,8 +112,8 @@ bootPage(() => {
 
     main.replaceChildren(
       h('div', { class: 'page about' },
-        h('section', { class: 'about-hero currents-hero', title: 'Let it happen' },
-          currentsCanvas(),
+        h('section', { class: 'about-hero waves-hero', title: 'Let it happen' },
+          wavesCanvas(),
           h('div', { class: 'hero-text' },
           h('div', { class: 'about-name' }, h('img', { src: '/_/logo.svg', alt: '' }), h('h1', { text: 'Rhrome' })),
           h('div', { class: 'tag', text: `${a.tagline}.` }),

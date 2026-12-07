@@ -35,7 +35,7 @@ fn shared(file: &str) -> Option<&'static [u8]> {
         "bridge.js" => asset!("shared/bridge.js"),
         "theme.js" => asset!("shared/theme.js"),
         "icons.js" => asset!("shared/icons.js"),
-        "currents.js" => asset!("shared/currents.js"),
+        "waves.js" => asset!("shared/waves.js"),
         "prism.js" => asset!("shared/prism.js"),
         "fingerprint.js" => asset!("shared/fingerprint.js"),
         "i18n.js" => asset!("shared/i18n.js"),

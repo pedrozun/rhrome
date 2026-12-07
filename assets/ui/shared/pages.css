@@ -1689,24 +1689,36 @@ kbd {
   white-space: nowrap;
 }
 
-/* ── About: the current ───────────────────────────────────────── */
-.about .about-hero.currents-hero {
+/* ── Gradient waves (Welcome, About): a canvas that follows the theme ─────── */
+canvas.waves {
+  display: block;
+  image-rendering: auto;
+}
+/* Without WebGL (hardware acceleration off) the canvas stays empty: a gradient in the accent
+   colour stands in, so the page never looks bare. */
+canvas.waves.waves-fallback {
+  background:
+    radial-gradient(120% 70% at 50% 110%, color-mix(in srgb, var(--accent) 55%, var(--surface)), transparent 70%),
+    linear-gradient(180deg, var(--surface), color-mix(in srgb, var(--accent) 18%, var(--surface)));
+}
+
+.about .about-hero.waves-hero {
   contain: layout paint;
   min-height: 340px;
   padding: 0;
   text-align: left;
-  background: #12061f;
-  border-color: rgb(199 166 255 / 0.18);
-  color: #f4eeff;
+  background: var(--surface);
+  color: var(--ink);
 }
-.currents-hero canvas.currents {
+.waves-hero canvas.waves {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
-.currents-hero .hero-text {
+.waves-hero .hero-text {
   position: relative;
+  z-index: 1;
   min-height: 340px;
   max-width: 560px;
   padding: 0 36px 30px;
@@ -1714,59 +1726,57 @@ kbd {
   flex-direction: column;
   justify-content: flex-end;
 }
-.currents-hero::after {
+/* The text sits on the page's own colour, fading into the waves: readable in light and dark. */
+.waves-hero::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
   background:
-    linear-gradient(0deg, rgb(14 5 26 / 0.92) 0%, rgb(14 5 26 / 0.55) 34%, rgb(14 5 26 / 0) 62%),
-    linear-gradient(90deg, rgb(14 5 26 / 0.6) 0%, rgb(14 5 26 / 0) 45%);
+    linear-gradient(0deg, color-mix(in srgb, var(--surface) 78%, transparent) 0%, color-mix(in srgb, var(--surface) 34%, transparent) 36%, transparent 58%),
+    linear-gradient(90deg, color-mix(in srgb, var(--surface) 38%, transparent) 0%, transparent 42%);
 }
-.currents-hero .hero-text {
-  z-index: 1;
-}
-.currents-hero .about-name {
+.waves-hero .about-name {
   justify-content: flex-start;
   align-items: center;
   gap: 12px;
 }
-.about .currents-hero .about-name img {
+.about .waves-hero .about-name img {
   width: 40px;
   height: 40px;
   animation: none;
-  filter: drop-shadow(0 6px 16px rgb(255 90 60 / 0.35));
+  filter: drop-shadow(0 6px 16px color-mix(in srgb, var(--accent) 45%, transparent));
 }
-.currents-hero .about-name h1 {
+.waves-hero .about-name h1 {
   margin: 0;
   font-size: 40px;
 }
-.currents-hero .about-name .kanji {
-  color: #ffa630;
+.waves-hero .about-name .kanji {
+  color: var(--accent);
   font-size: 24px;
 }
-.currents-hero .tag {
-  color: #e2d6f7;
+.waves-hero .tag {
+  color: var(--ink-2);
   font-size: 16px;
   margin: 8px 0 2px;
 }
-.currents-hero .hero-motto {
+.waves-hero .hero-motto {
   font: italic 500 13px/1.4 var(--font-display);
   letter-spacing: 0.05em;
-  color: #ff8a5c;
+  color: var(--accent);
   margin-bottom: 16px;
 }
-.currents-hero .about-chips {
+.waves-hero .about-chips {
   justify-content: flex-start;
 }
-.currents-hero .pill {
-  background: rgb(255 255 255 / 0.1);
-  color: #efe6ff;
+.waves-hero .pill {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  color: var(--ink);
   backdrop-filter: blur(6px);
 }
-.currents-hero .pill.accent {
-  background: linear-gradient(90deg, #ff2d55, #ff8a3c);
-  color: #fff;
+.waves-hero .pill.accent {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* File type badges (downloads). */
@@ -2565,19 +2575,11 @@ body[data-ntbg='image'] .nt-stats {
   margin: 0;
 }
 
-/* ── Welcome tour: the "current" of About Rhrome as a living background ───── */
+/* ── Welcome tour: gradient waves in the colour of the chosen theme ───────── */
 .p-welcome {
-  /* Always the deep violet night of the hero, whatever the theme. */
-  --ink: #f4eeff;
-  --ink-2: #d4c6ee;
-  --ink-3: #a594c8;
-  --surface: rgb(24 10 42 / 0.84);
-  --surface-2: rgb(255 255 255 / 0.06);
-  --surface-3: rgb(255 255 255 / 0.12);
-  --line: rgb(199 166 255 / 0.16);
-  --line-2: rgb(199 166 255 / 0.3);
-  --coral: #ff8a6b;
-  background: #12061f;
+  /* The page follows the theme (light or dark, palette, accent): the accent is its warm note. */
+  --coral: var(--accent);
+  background: var(--surface);
   color: var(--ink);
   overflow-x: hidden;
   user-select: none;
@@ -2594,9 +2596,7 @@ body[data-ntbg='image'] .nt-stats {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(70% 60% at 50% 50%, rgb(14 5 26 / 0.55), rgb(14 5 26 / 0.15) 70%),
-    linear-gradient(0deg, rgb(14 5 26 / 0.5), transparent 40%);
+  background: radial-gradient(70% 60% at 50% 50%, color-mix(in srgb, var(--surface) 38%, transparent), transparent 75%);
 }
 .wl {
   position: relative;
@@ -2611,9 +2611,11 @@ body[data-ntbg='image'] .nt-stats {
   width: min(880px, 100%);
   padding: 30px 40px 26px;
   border-radius: 28px;
-  background: var(--surface);
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  -webkit-backdrop-filter: blur(22px) saturate(1.25);
+  backdrop-filter: blur(22px) saturate(1.25);
   border: 1px solid var(--line);
-  box-shadow: 0 30px 80px rgb(8 2 18 / 0.55), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  box-shadow: 0 30px 80px rgb(8 2 18 / 0.35), inset 0 1px 0 color-mix(in srgb, #fff 18%, transparent);
   animation: wl-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 @keyframes wl-in {
@@ -2663,7 +2665,7 @@ body[data-ntbg='image'] .nt-stats {
 }
 .wl-dots span.on {
   width: 28px;
-  background: linear-gradient(90deg, var(--coral), #c77dff);
+  background: linear-gradient(90deg, var(--accent), color-mix(in srgb, var(--accent) 50%, #f472b6));
 }
 .wl-hero {
   text-align: center;
@@ -2677,7 +2679,7 @@ body[data-ntbg='image'] .nt-stats {
 .wl-name img {
   width: 52px;
   height: 52px;
-  filter: drop-shadow(0 8px 22px rgb(124 58 237 / 0.5));
+  filter: drop-shadow(0 8px 22px color-mix(in srgb, var(--accent) 50%, transparent));
   animation: wl-float 6s ease-in-out infinite;
 }
 @keyframes wl-float {
@@ -2686,7 +2688,7 @@ body[data-ntbg='image'] .nt-stats {
 .wl-word {
   font: 700 54px/1 var(--font-display);
   letter-spacing: -0.02em;
-  background: linear-gradient(100deg, #fff 10%, #e7d8ff 45%, #ffb59e 95%);
+  background: linear-gradient(100deg, var(--ink) 20%, var(--accent) 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -2739,8 +2741,8 @@ body[data-ntbg='image'] .nt-stats {
 }
 .wl-card:hover {
   transform: translateY(-2px);
-  border-color: rgb(255 138 107 / 0.45);
-  background: rgb(255 255 255 / 0.09);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+  background: var(--surface-3);
 }
 .wl-ic {
   width: 36px;
@@ -2748,8 +2750,8 @@ body[data-ntbg='image'] .nt-stats {
   border-radius: 12px;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, rgb(199 125 255 / 0.28), rgb(255 138 107 / 0.22));
-  color: #ffd2c4;
+  background: color-mix(in srgb, var(--accent) 20%, transparent);
+  color: var(--accent);
   margin-bottom: 9px;
 }
 .wl-card .t {
@@ -2789,15 +2791,15 @@ body[data-ntbg='image'] .nt-stats {
   transition: border-color 200ms ease, background 200ms ease;
 }
 .wl-choice button:hover {
-  background: rgb(255 255 255 / 0.09);
+  background: var(--surface-3);
 }
 .wl-choice button.on {
-  border-color: var(--coral);
+  border-color: var(--accent);
   color: var(--ink);
-  background: rgb(255 138 107 / 0.12);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
 .wl-choice button svg.icon {
-  color: #ffd2c4;
+  color: var(--accent);
 }
 .wl-accents {
   display: flex;
@@ -2822,7 +2824,7 @@ body[data-ntbg='image'] .nt-stats {
   opacity: 0;
 }
 .wl-accents button.on {
-  box-shadow: 0 0 0 2px #1c0c30, 0 0 0 4px #fff;
+  box-shadow: 0 0 0 2px var(--surface), 0 0 0 4px var(--ink);
 }
 .wl-accents button.on svg.icon {
   opacity: 1;
@@ -2848,10 +2850,10 @@ body[data-ntbg='image'] .nt-stats {
 }
 .p-welcome .btn.primary {
   border: 0;
-  color: #1a0b10;
+  color: var(--accent-ink);
   font-weight: 600;
-  background: linear-gradient(100deg, #ffb59e, var(--coral) 55%, #f472b6);
-  box-shadow: 0 8px 24px rgb(255 138 107 / 0.35);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 78%, #fff), var(--accent) 60%, color-mix(in srgb, var(--accent) 70%, #f472b6));
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .p-welcome .btn.primary:hover {
   filter: brightness(1.06);
@@ -2870,7 +2872,7 @@ body[data-ntbg='image'] .nt-stats {
   justify-content: center;
   gap: 8px;
   margin: 14px 0;
-  color: #9ef0c0;
+  color: var(--success);
   font-weight: 600;
 }
 .wl-later {
@@ -2913,7 +2915,7 @@ body[data-ntbg='image'] .nt-stats {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  color: #9ef0c0;
+  color: var(--success);
   font-weight: 600;
 }
 .wl-muted {
@@ -2928,9 +2930,9 @@ body[data-ntbg='image'] .nt-stats {
   border-radius: 50%;
   display: grid;
   place-items: center;
-  background: linear-gradient(135deg, #ffb59e, var(--coral) 50%, #c77dff);
-  color: #1a0b10;
-  box-shadow: 0 12px 34px rgb(255 138 107 / 0.4);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 70%, #fff), var(--accent) 55%, color-mix(in srgb, var(--accent) 60%, #f472b6));
+  color: var(--accent-ink);
+  box-shadow: 0 12px 34px color-mix(in srgb, var(--accent) 40%, transparent);
 }
 .wl-nav {
   display: flex;
@@ -2942,7 +2944,70 @@ body[data-ntbg='image'] .nt-stats {
   display: flex;
   gap: 8px;
 }
+.wl-style {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.wl-style-controls .wl-label:first-child {
+  margin-top: 4px;
+}
+.wl-style .wl-choice button {
+  padding: 12px 8px;
+  border-radius: 14px;
+}
+.wl-pals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.wl-pals button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--ink-2);
+  font: 500 12.5px/1 var(--font);
+  cursor: pointer;
+  transition: border-color 200ms ease, background 200ms ease;
+}
+.wl-pals button:hover {
+  background: var(--surface-3);
+}
+.wl-pals button.on {
+  border-color: var(--accent);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.wl-pals .chip {
+  flex: none;
+  width: 28px;
+  height: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+}
+.wl-demo {
+  position: sticky;
+  top: 24px;
+}
+.wl-demo .theme-preview {
+  box-shadow: 0 18px 44px rgb(8 2 18 / 0.3);
+  transition: background 300ms ease, border-color 300ms ease;
+}
+.wl-demo-cap {
+  margin-top: 10px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-3);
+}
 @media (max-width: 760px) {
+  .wl-style {
+    grid-template-columns: 1fr;
+  }
   .wl-grid {
     grid-template-columns: 1fr;
   }

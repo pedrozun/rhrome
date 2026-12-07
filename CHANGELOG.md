@@ -9,6 +9,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.12] — 2026-12-07 · Oxide (beta)
+
+The twelfth beta: gradient waves in your theme's colour for the welcome tour and About, and a live appearance step
+in the tour. Only copies on the **Beta** update channel receive it.
+
+### Changed
+- **New background for the welcome tour and About Rhrome: soft gradient waves** in the colour of your theme, instead of
+  the violet lines. The waves follow the light or dark theme, the palette and the accent colour, and change as soon as
+  you pick another. With Windows animations off they show a still frame (turn on Settings → Appearance → Animated
+  websites for them to move); without hardware acceleration a plain gradient stands in.
+- **The welcome tour's "How should Rhrome look?" step has a live preview**: theme, palette (all nine), accent colour
+  and tab position, with a small browser that changes as you click and the waves behind it taking the new colour.
+  The tour page itself now follows the theme too (it was always dark violet).
+
 ## [0.5.5-beta.11] — 2026-12-07 · Oxide (beta)
 
 The eleventh beta: a pulled-out tab's window stays in front while you drag it. Only copies on the **Beta** update

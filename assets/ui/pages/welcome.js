@@ -76,26 +76,8 @@ function screen() {
         h('div', { class: 'wl-grid' }, ...BENEFITS.map(([ic, t, d]) => h('div', { class: 'wl-card' }, h('div', { class: 'wl-ic' }, icon(ic, { size: 20 })), h('div', { class: 't', text: t }), h('div', { class: 'd', text: d })))),
         nav("Let's go", () => go(1)),
       ];
-    case 1: {
-      const a = s.appearance;
-      return [
-        h('h2', { text: 'How should Rhrome look?' }),
-        h('p', { class: 'wl-sub', text: 'You can change all of this later in Settings → Appearance.' }),
-        h('div', { class: 'wl-label', text: 'Theme' }),
-        choice([['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'Like Windows', 'window']], a.theme, (v) => {
-          a.theme = v;
-          save();
-        }),
-        h('div', { class: 'wl-label', text: 'Tabs' }),
-        choice([['top', 'On top', 'tabs'], ['side', 'In a sidebar', 'sidebar']], a.tab_layout || 'top', (v) => {
-          a.tab_layout = v;
-          save();
-        }),
-        h('div', { class: 'wl-label', text: 'Accent colour' }),
-        accentRow(a),
-        nav('Next', () => go(2)),
-      ];
-    }
+    case 1:
+      return styleStep();
     case 2: {
       const status = info.default ? h('div', { class: 'wl-ok' }, icon('check', { size: 18 }), h('span', { text: 'Rhrome is your default browser.' })) : null;
       const make = h('button', { class: 'btn primary wl-big' }, icon('globe', { size: 18 }), h('span', { text: 'Make Rhrome the default browser' }));
@@ -160,6 +142,83 @@ function screen() {
   }
 }
 
+const PALETTES = [
+  ['rhrome', 'Rhrome', '#2f7de1', '#e9eff5'],
+  ['washi', 'Washi', '#b07a3c', '#f1ede6'],
+  ['matcha', 'Matcha', '#4f8a4b', '#e9efe6'],
+  ['sumi', 'Sumi', '#333333', '#eeeeee'],
+  ['sakura', 'Sakura', '#d0607b', '#f6ecee'],
+  ['fuji', 'Fuji', '#8a63d2', '#eeebf6'],
+  ['umi', 'Umi', '#14919b', '#e6f1f1'],
+  ['kohaku', 'Kohaku', '#d9822b', '#f6eee2'],
+  ['yoru', 'Yoru', '#5b6cf0', '#e7e9f2'],
+];
+
+// A choice shows at once: the page restyles itself (and the waves behind it take the new
+// colour), and the browser saves it and restyles its own windows.
+function restyle() {
+  theme.apply(s);
+  save();
+}
+
+// A small browser drawn with the current tokens: it changes with every choice.
+function livePreview() {
+  return h('div', { class: 'wl-demo' },
+    h('div', { class: 'theme-preview', 'aria-hidden': 'true' },
+      h('div', { class: 'tp-tabs' }, h('span', { class: 'tp-tab on' }, h('i'), h('b')), h('span', { class: 'tp-tab' }, h('i'), h('b'))),
+      h('div', { class: 'tp-bar' }, h('span', { class: 'tp-dot' }), h('span', { class: 'tp-dot' }), h('span', { class: 'tp-url' }, h('i'), h('b')), h('span', { class: 'tp-btn' })),
+      h('div', { class: 'tp-page' },
+        h('div', { class: 'tp-card' }, h('b'), h('i'), h('i', { class: 'short' }), h('span', { class: 'tp-cta' })),
+        h('div', { class: 'tp-side' }, h('span', { class: 'tp-chip on' }), h('span', { class: 'tp-chip' }), h('span', { class: 'tp-toggle' })))),
+    h('div', { class: 'wl-demo-cap', text: 'Live preview' }));
+}
+
+function styleStep() {
+  const a = s.appearance;
+  const marks = (row, test) => {
+    for (const x of row.children) x.classList.toggle('on', test(x));
+  };
+  const modes = choice([['light', 'Light', 'sun'], ['dark', 'Dark', 'moon'], ['system', 'Like Windows', 'window']], a.theme, (v) => {
+    a.theme = v;
+    restyle();
+  });
+  const pals = h('div', { class: 'wl-pals' });
+  for (const [id, label, accent, bg] of PALETTES) {
+    const b = h('button', { class: a.palette === id ? 'on' : '', title: label, dataset: { id } },
+      h('span', { class: 'chip', style: { background: `linear-gradient(135deg, ${bg} 50%, ${accent} 50%)` } }),
+      h('span', { text: label }));
+    b.addEventListener('click', () => {
+      a.palette = id;
+      // A palette brings its own accent colour (Sumi is plain graphite: it keeps yours).
+      if (accent !== '#333333') a.accent = accent;
+      marks(pals, (x) => x.dataset.id === id);
+      marks(accents, (x) => x.dataset.c === a.accent.toLowerCase());
+      restyle();
+    });
+    pals.append(b);
+  }
+  const accents = accentRow(a, restyle);
+  return [
+    h('h2', { text: 'How should Rhrome look?' }),
+    h('p', { class: 'wl-sub', text: 'You can change all of this later in Settings → Appearance.' }),
+    h('div', { class: 'wl-style' },
+      h('div', { class: 'wl-style-controls' },
+        h('div', { class: 'wl-label', text: 'Theme' }),
+        modes,
+        h('div', { class: 'wl-label', text: 'Palette' }),
+        pals,
+        h('div', { class: 'wl-label', text: 'Accent colour' }),
+        accents,
+        h('div', { class: 'wl-label', text: 'Tabs' }),
+        choice([['top', 'On top', 'tabs'], ['side', 'In a sidebar', 'sidebar']], a.tab_layout || 'top', (v) => {
+          a.tab_layout = v;
+          save();
+        })),
+      livePreview()),
+    nav('Next', () => go(2)),
+  ];
+}
+
 // Interface language right on the first screen: like Windows, English or Russian.
 function langSwitch() {
   const g = s.general;
@@ -177,16 +236,15 @@ function langSwitch() {
   return row;
 }
 
-function accentRow(a) {
+function accentRow(a, restyleFn) {
   const colors = ['#2f7de1', '#14919b', '#2e9d6a', '#d9822b', '#e5484d', '#db2777', '#7a5af5', '#4b5563'];
   const row = h('div', { class: 'wl-accents' });
   for (const c of colors) {
-    const b = h('button', { class: a.accent.toLowerCase() === c ? 'on' : '', style: { background: c }, title: c }, icon('check', { size: 14 }));
+    const b = h('button', { class: a.accent.toLowerCase() === c ? 'on' : '', style: { background: c }, title: c, dataset: { c } }, icon('check', { size: 14 }));
     b.addEventListener('click', () => {
       a.accent = c;
       for (const x of row.children) x.classList.toggle('on', x === b);
-      document.documentElement.style.setProperty('--accent', c);
-      save();
+      restyleFn();
     });
     row.append(b);
   }
@@ -215,7 +273,7 @@ function go(n) {
 let bg = null;
 function render() {
   if (!bg) {
-    bg = currentsCanvas({ fps: 60 });
+    bg = wavesCanvas();
     bg.classList.add('wl-bg');
     document.body.prepend(bg, h('div', { class: 'wl-veil', 'aria-hidden': 'true' }));
   }
