@@ -178,6 +178,14 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
                     }
                 }
                 Surface::Flyout => {
+                    // A list opened beside another one: show what it was waiting to show.
+                    if let Some(sub) = app.window_mut(window).and_then(|w| w.flyout.find_mut(key)).filter(|f| f.level > 0) {
+                        sub.ready = true;
+                        if let (Some(v), Some(json)) = (&sub.view, sub.pending.take()) {
+                            v.post_json(&json);
+                        }
+                        return ok();
+                    }
                     if let Some(w) = app.window_mut(window) {
                         w.flyout.ready = true;
                     }
@@ -345,8 +353,14 @@ fn handle(app: &mut App, window: WindowId, key: ViewKey, surface: Surface, cmd: 
             tracing::debug!(width, height, "flyout size");
             if let Some(w) = app.window_mut(window) {
                 let hwnd = w.hwnd;
-                w.flyout.resize(hwnd, width.clamp(80.0, 900.0), height.clamp(20.0, 900.0));
+                if let Some(f) = w.flyout.find_mut(key) {
+                    f.resize(hwnd, width.clamp(80.0, 900.0), height.clamp(20.0, 900.0));
+                }
             }
+            ok()
+        }
+        Command::BookmarkSub { level, folder, x, y, width, height } => {
+            app.bookmark_sub(window, level, folder, (x, y, width, height));
             ok()
         }
 
@@ -1067,6 +1081,14 @@ fn bookmark_tree(app: &App, folder: i64, depth: usize, budget: &mut usize) -> Ve
         }
     }
     out
+}
+
+/// The contents of a bookmark folder opened beside its parent list (None when it is gone).
+pub fn bookmark_folder_data(app: &App, window: WindowId, folder: i64) -> Option<Value> {
+    match flyout_data(app, window, FlyoutKind::BookmarkFolder, u64::try_from(folder).ok()) {
+        Value::Null => None,
+        v => Some(v),
+    }
 }
 
 fn flyout_data(app: &App, window: WindowId, kind: FlyoutKind, tab_id: Option<u64>) -> Value {

@@ -1116,6 +1116,70 @@ impl App {
         });
     }
 
+    /// A row of a bookmark list asks for its folder to open beside it (or for the lists opened
+    /// from it to close). Each list opens its own popup, like a menu's submenus.
+    pub fn bookmark_sub(&mut self, id: WindowId, level: u32, folder: Option<i64>, rect: (f64, f64, f64, f64)) {
+        let from = level as usize;
+        let Some(w) = self.window_mut(id) else { return };
+        w.flyout.hide_subs_from(from);
+        let Some(folder) = folder else { return };
+        if w.flyout.kind.is_none() {
+            return;
+        }
+        let owner = w.hwnd;
+        let private = w.private;
+        let parent = if from == 0 { w.flyout.screen_origin() } else { w.flyout.subs.get(from - 1).map(Flyout::screen_origin).unwrap_or_default() };
+        let data = crate::commands::bookmark_folder_data(self, id, folder);
+        let Some(mut data) = data else { return };
+        data["sub"] = serde_json::json!(level + 1);
+        let json = Event::Flyout { kind: rhrome_ui::protocol::FlyoutKind::BookmarkFolder, data }.to_json();
+        let Some(w) = self.window_mut(id) else { return };
+        while w.flyout.subs.len() <= from {
+            let n = w.flyout.subs.len() as u32 + 1;
+            let sub = Flyout::new_sub(owner, id, n);
+            hot::register(sub.key, Role::Flyout(id), private);
+            w.flyout.subs.push(sub);
+        }
+        let sub = &mut w.flyout.subs[from];
+        sub.set_side_anchor(owner, parent, rect);
+        let (hwnd, key) = (sub.hwnd, sub.key);
+        match &sub.view {
+            Some(v) if sub.ready => v.post_json(&json),
+            _ => sub.pending = Some(json),
+        }
+        if !sub.creating && sub.view.is_none() {
+            sub.creating = true;
+            self.create_sub_view(id, key, hwnd, private);
+        }
+    }
+
+    fn create_sub_view(&mut self, id: WindowId, key: ViewKey, hwnd: HWND, private: bool) {
+        let [r, g, b] = crate::theme::frame_rgb(&self.settings, private);
+        let cfg = ViewConfig {
+            key,
+            profile: if private { ProfileKind::Private } else { ProfileKind::Normal },
+            chrome: true,
+            devtools: cfg!(debug_assertions),
+            smartscreen: false,
+            background: [r, g, b, 0xff],
+            intercept_all: false,
+            internal_scheme: rhrome_core::internal::SCHEME.into(),
+        };
+        View::create(&self.engine, hwnd, cfg, self.handler.clone(), move |res| {
+            queue::with_app(move |app| match res {
+                Ok(view) => {
+                    hot::attach_view(key, view.clone());
+                    view.navigate("rhrome://flyout/");
+                    match app.window_mut(id).and_then(|w| w.flyout.find_mut(key)) {
+                        Some(f) => f.view = Some(view),
+                        None => view.close(),
+                    }
+                }
+                Err(e) => tracing::error!(error = %e, "bookmark list view failed"),
+            });
+        });
+    }
+
     pub fn on_window_resized(&mut self, id: WindowId) {
         if let Some(w) = self.window_mut(id) {
             w.layout();
@@ -1332,7 +1396,7 @@ impl App {
             }
             Some(Role::Flyout(id)) => {
                 if let ViewEvent::ProcessFailed { .. } = event {
-                    if let Some(v) = self.window(id).and_then(|w| w.flyout.view.clone()) {
+                    if let Some(v) = self.window_mut(id).and_then(|w| w.flyout.find_mut(key)).and_then(|f| f.view.clone()) {
                         v.navigate("rhrome://flyout/");
                     }
                 }
@@ -1377,7 +1441,7 @@ impl App {
                 c.set_background(crate::theme::chrome_rgba(&self.settings, w.private));
                 c.post_json(&ev);
             }
-            if let Some(f) = &w.flyout.view {
+            for f in w.flyout.views() {
                 f.post_json(&ev);
             }
             if let Some(s) = &w.sidebar {

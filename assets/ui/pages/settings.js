@@ -848,9 +848,9 @@ function updatesCard(g) {
       bar.firstChild.style.width = `${Math.round(p * 100)}%`;
       sizes.textContent = `${mb(u.received)} / ${mb(u.total)} · ${Math.round(p * 100)}%`;
     }
-    badge.hidden = !(ready || st === 'up_to_date');
-    badge.className = `upd-badge ${ready ? 'new' : 'ok'}`;
-    badge.textContent = i18n.tr(ready ? 'Ready to install' : 'Up to date');
+    badge.hidden = !(ready || available || st === 'up_to_date');
+    badge.className = `upd-badge ${ready || available ? 'new' : 'ok'}`;
+    badge.textContent = i18n.tr(ready ? 'Ready to install' : available ? 'New version' : 'Up to date');
     // While something is happening, follow it.
     clearTimeout(poll);
     if (st === 'checking' || dl) poll = setTimeout(() => rhrome.request('update_state').then((r) => show(r.update)).catch(() => {}), 500);

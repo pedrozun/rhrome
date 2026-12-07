@@ -9,6 +9,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.15] — 2026-12-07 · Oxide (beta)
+
+The fifteenth beta: bookmark folders open to the side on hover, and a tidier updates card. Only copies on the
+**Beta** channel receive it; stable stays 0.5.4.
+
+### Changed
+
+- Bookmark folders now open to the side as you rest the pointer on them (or click them), like Chrome's menus, in the
+  folder lists of the bookmarks bar, the "»" button and "All bookmarks". Lists cascade as deep as the folders go and
+  open to the left when there is no room on the right. They no longer replace the list you were looking at.
+
+### Fixed
+
+- Settings → Updates: when a new version is available, the card no longer breaks into crooked lines in Portuguese. The
+  version, the badge and the text keep their shape and the buttons sit under the text. The "available" state now has a
+  "New version" badge too.
+
 ## [0.5.5-beta.14] — 2026-12-07 · Oxide (beta)
 
 The fourteenth beta: the bookmarks bar's right end like Chrome's ("»" and "All bookmarks"). Only copies on the

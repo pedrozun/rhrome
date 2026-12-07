@@ -1105,9 +1105,6 @@ button {
 .bmf-chev {
   color: var(--ink-3);
 }
-.bmf-back .label {
-  font-weight: 600;
-}
 .bmf-empty {
   padding: 6px 12px;
   color: var(--ink-3);

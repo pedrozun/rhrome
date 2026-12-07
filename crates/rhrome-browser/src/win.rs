@@ -80,6 +80,19 @@ pub fn round_corners(hwnd: HWND) {
     }
 }
 
+/// Test builds only (`RHROME_TEST_CLOAK=1`): keeps a popup invisible to the user while it still
+/// lays out and renders, so menus can be driven and captured over the debugging port without
+/// ever showing on screen.
+pub fn test_cloak(hwnd: HWND) {
+    if cfg!(debug_assertions) && std::env::var_os("RHROME_TEST_CLOAK").is_some() {
+        let cloak: u32 = 1;
+        // SAFETY: DWM attribute call with a correctly sized value.
+        unsafe {
+            let _ = DwmSetWindowAttribute(hwnd, windows::Win32::Graphics::Dwm::DWMWA_CLOAK, (&raw const cloak).cast(), size_of::<u32>() as u32);
+        }
+    }
+}
+
 /// Opens a file with its associated application.
 pub fn shell_open(path: &str) {
     // SAFETY: ShellExecuteW with valid strings.

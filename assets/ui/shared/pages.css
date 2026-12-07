@@ -1629,8 +1629,12 @@ button.about-feature {
 /* ── Settings: updates and shortcuts ─────────────────────────── */
 .upd-btns {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   flex: none;
+}
+.upd-btns .btn {
+  white-space: nowrap;
 }
 .kbd-note {
   margin: -6px 0 14px;
@@ -3686,10 +3690,15 @@ body.p-whatsnew {
 
 /* ── Settings: updates panel ──────────────────────────────────── */
 .upd-panel {
-  display: flex;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
   align-items: center;
-  gap: 16px;
+  gap: 12px 16px;
   padding: 18px 20px;
+}
+/* The buttons sit under the text, lined up with it, so a long translation never squeezes them. */
+.upd-panel > .upd-btns {
+  grid-column: 2;
 }
 .upd-logo {
   display: grid;
@@ -3713,13 +3722,16 @@ body.p-whatsnew {
 }
 .upd-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 6px 10px;
 }
 .upd-version {
   font: 650 18px/1.2 var(--font-display);
+  white-space: nowrap;
 }
 .upd-badge {
+  white-space: nowrap;
   padding: 2px 10px;
   border-radius: 999px;
   font-size: 12px;

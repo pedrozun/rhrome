@@ -38,6 +38,19 @@ pub enum Command {
     },
     CloseFlyout,
     FlyoutSize { width: f64, height: f64 },
+    /// A row of a bookmark list was hovered or clicked: open `folder` in a list beside it (or, with
+    /// no folder, close the lists opened from this one). `level` is the list the row belongs to
+    /// (0 is the main one); the rectangle is the list's left edge and width with the row's top and
+    /// height, in that list's CSS pixels.
+    BookmarkSub {
+        level: u32,
+        #[serde(default)]
+        folder: Option<i64>,
+        x: f64,
+        y: f64,
+        width: f64,
+        height: f64,
+    },
     /// An entry of the main (⋮) menu that runs a browser action: find, bookmark this tab,
     /// clear browsing data, exit, or one of the address bar quick actions.
     MenuAction { id: String },
@@ -449,6 +462,7 @@ impl Command {
                 | Self::ExtensionPopup { .. }
                 | Self::ExtensionPin { .. }
                 | Self::FlyoutSize { .. }
+                | Self::BookmarkSub { .. }
                 | Self::SidebarToggle
                 | Self::SidebarResize { .. }
                 | Self::ChromeMetrics { .. }

@@ -276,9 +276,10 @@ function renderBookmarkMenu(d) {
 }
 
 // ── Bookmarks bar folder: drop-down list like Chrome's ───────
-// Subfolders open in place (with a way back); a long folder scrolls.
+// A subfolder opens in a list beside this one when the pointer rests on it (or on a click), like a
+// menu's submenu; the browser shows each list in its own popup. A long folder scrolls.
 function renderBookmarkFolder(d) {
-  const stack = [d];
+  const level = d.sub || 0;
   const box = h('div', { class: 'menu bm-folder' });
   const maxHeight = Math.max(240, (screen.availHeight || 800) - 180);
   const openUrl = (url, e) => {
@@ -286,52 +287,63 @@ function renderBookmarkFolder(d) {
     rhrome.send('open_url', { url, disposition });
     close();
   };
-  const draw = (measure) => {
-    const f = stack[stack.length - 1];
-    const items = f.items || f.children || [];
-    const rows = [];
-    if (stack.length > 1) {
-      const back = h('button', { class: 'item bmf-back' }, icon('back'), h('span', { class: 'label', translate: 'no', text: f.title || i18n.tr('Folder') }));
-      back.addEventListener('click', () => {
-        stack.pop();
-        draw(true);
-      });
-      rows.push(back, sep());
-    }
-    const list = h('div', { class: 'bmf-list', style: { maxHeight: `${maxHeight}px` } });
-    for (const b of items) {
-      const title = (b.title || '').trim();
-      if (b.kind === 'folder') {
-        // "All bookmarks" lists the two built-in folders, named by Rhrome (ids 1 and 2), not by the user.
-        const shown = b.id === 1 ? i18n.tr('Bookmarks bar') : b.id === 2 ? i18n.tr('Other bookmarks') : title || i18n.tr('Folder');
-        const el = h('button', { class: 'item' }, icon('folder'), h('span', { class: 'label', translate: 'no', text: shown }), icon('chevron-right', { class: 'bmf-chev' }));
-        el.addEventListener('click', () => {
-          stack.push(b);
-          draw(true);
-        });
-        list.append(el);
-      } else {
-        const lead = b.icon ? h('img', { class: 'bmf-fav', src: b.icon, alt: '' }) : icon('bookmark');
-        const el = h('button', { class: 'item', title: title && title !== b.url ? `${title}
-${b.url}` : b.url }, lead, h('span', { class: 'label', translate: 'no', text: title || b.url }));
-        el.addEventListener('click', (e) => openUrl(b.url, e));
-        el.addEventListener('auxclick', (e) => {
-          if (e.button === 1) openUrl(b.url, e);
-        });
-        list.append(el);
-      }
-    }
-    if (!items.length) list.append(h('div', { class: 'bmf-empty', text: '(empty)' }));
-    rows.push(list);
-    const urls = items.filter((b) => b.kind !== 'folder' && b.url).map((b) => b.url);
-    // The overflow list is the bar's own tail, not a folder: no "Open all" at its top level.
-    if (urls.length > 1 && !(d.overflow && stack.length === 1)) {
-      rows.push(sep(), item('external', `Open all (${urls.length})`, () => urls.forEach((url) => rhrome.send('open_url', { url, disposition: 'background' }))));
-    }
-    box.replaceChildren(...rows);
-    if (measure) reportSize();
+  const items = d.items || d.children || [];
+  const list = h('div', { class: 'bmf-list', style: { maxHeight: `${maxHeight}px` } });
+  let openRow = null; // the folder row whose list is open beside this one
+  let timer = 0;
+  // Ask for a list beside this one: the rectangle is this list's edge and the row's height.
+  const send = (folder, row) => {
+    clearTimeout(timer);
+    openRow?.classList.remove('sel');
+    openRow = folder === null ? null : row;
+    openRow?.classList.add('sel');
+    const m = box.getBoundingClientRect();
+    const r = (row || box).getBoundingClientRect();
+    rhrome.send('bookmark_sub', { level, folder, x: m.left, y: r.top - 6, width: m.width, height: r.height });
   };
-  draw(false);
+  const later = (fn) => {
+    clearTimeout(timer);
+    timer = setTimeout(fn, 260);
+  };
+  for (const b of items) {
+    const title = (b.title || '').trim();
+    if (b.kind === 'folder') {
+      // "All bookmarks" lists the two built-in folders, named by Rhrome (ids 1 and 2), not by the user.
+      const shown = b.id === 1 ? i18n.tr('Bookmarks bar') : b.id === 2 ? i18n.tr('Other bookmarks') : title || i18n.tr('Folder');
+      const el = h('button', { class: 'item' }, icon('folder'), h('span', { class: 'label', translate: 'no', text: shown }), icon('chevron-right', { class: 'bmf-chev' }));
+      el.addEventListener('click', () => send(b.id, el));
+      el.addEventListener('mouseenter', () => {
+        if (openRow !== el) later(() => send(b.id, el));
+        else clearTimeout(timer);
+      });
+      list.append(el);
+    } else {
+      const lead = b.icon ? h('img', { class: 'bmf-fav', src: b.icon, alt: '' }) : icon('bookmark');
+      const el = h('button', { class: 'item', title: title && title !== b.url ? `${title}\n${b.url}` : b.url }, lead, h('span', { class: 'label', translate: 'no', text: title || b.url }));
+      el.addEventListener('click', (e) => openUrl(b.url, e));
+      el.addEventListener('auxclick', (e) => {
+        if (e.button === 1) openUrl(b.url, e);
+      });
+      // Resting on an ordinary bookmark closes the list that was open beside this one.
+      el.addEventListener('mouseenter', () => {
+        if (openRow) later(() => send(null, null));
+        else clearTimeout(timer);
+      });
+      list.append(el);
+    }
+  }
+  if (!items.length) list.append(h('div', { class: 'bmf-empty', text: '(empty)' }));
+  const rows = [list];
+  const urls = items.filter((b) => b.kind !== 'folder' && b.url).map((b) => b.url);
+  // The overflow list is the bar's own tail, not a folder: no "Open all" at its top level.
+  if (urls.length > 1 && !(d.overflow && level === 0)) {
+    const all = item('external', `Open all (${urls.length})`, () => urls.forEach((url) => rhrome.send('open_url', { url, disposition: 'background' })));
+    all.addEventListener('mouseenter', () => {
+      if (openRow) later(() => send(null, null));
+    });
+    rows.push(sep(), all);
+  }
+  box.append(...rows);
   return box;
 }
 
