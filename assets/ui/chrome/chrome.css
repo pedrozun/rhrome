@@ -81,7 +81,7 @@ button {
   height: var(--tabstrip-h);
   border-top: var(--tab-reach) solid transparent;
   background-clip: padding-box;
-  border-radius: 8px 8px 0 0 / calc(8px + var(--tab-reach)) calc(8px + var(--tab-reach)) 0 0;
+  border-radius: 10px 10px 0 0 / calc(10px + var(--tab-reach)) calc(10px + var(--tab-reach)) 0 0;
 }
 
 #private-badge {
@@ -143,7 +143,7 @@ button {
   gap: 8px;
   padding: 0 8px 0 12px;
   margin-bottom: 0;
-  border-radius: 8px 8px 0 0;
+  border-radius: 10px 10px 0 0;
   color: var(--ink-2);
   font-size: var(--fs-sm);
   transition:
@@ -184,7 +184,7 @@ button {
   content: "";
   position: absolute;
   inset: 3px 1px 4px;
-  border-radius: 8px;
+  border-radius: 10px;
   background: color-mix(in srgb, var(--surface) 55%, transparent);
   z-index: -1;
   pointer-events: none;
@@ -200,17 +200,17 @@ button {
   content: "";
   position: absolute;
   bottom: 0;
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
   pointer-events: none;
 }
 .tab.active::before {
-  left: -8px;
-  background: radial-gradient(circle at 0 0, transparent 7.5px, var(--surface) 8px);
+  left: -12px;
+  background: radial-gradient(circle at 0 0, transparent 11.5px, var(--surface) 12px);
 }
 .tab.active::after {
-  right: -8px;
-  background: radial-gradient(circle at 100% 0, transparent 7.5px, var(--surface) 8px);
+  right: -12px;
+  background: radial-gradient(circle at 100% 0, transparent 11.5px, var(--surface) 12px);
 }
 /* Separators between inactive tabs. */
 .tab:not(.active) + .tab:not(.active)::before {
@@ -262,7 +262,7 @@ button {
 /* A dragged tab keeps its shape, like Chrome's: no floating card. */
 #tabstrip .tab.dragging {
   box-shadow: none;
-  border-radius: 8px 8px 0 0;
+  border-radius: 10px 10px 0 0;
 }
 #tabstrip .tab:not(.active) + .tab:not(.active)::before {
   left: -4px;
@@ -1373,8 +1373,9 @@ body.collapsed .vt-collapse svg.icon {
   content: "";
   position: absolute;
   left: 2px;
-  right: -4px;
-  bottom: calc((var(--tab-h) - 20px) / -2 + 1px);
+  /* 2px over the next tab's line (7px away), so their rounded ends leave no notch. */
+  right: -6px;
+  bottom: calc((var(--tab-h) - 20px) / -2);
   height: 2px;
   border-radius: 1px;
   background: var(--g);
@@ -1389,7 +1390,7 @@ body.collapsed .vt-collapse svg.icon {
   position: absolute;
   left: -3px;
   right: -3px;
-  bottom: 1px;
+  bottom: 0;
   height: 2px;
   border-radius: 1px;
   background: var(--g);
@@ -1401,9 +1402,9 @@ body.collapsed .vt-collapse svg.icon {
 /* The active tab of a group: Chrome outlines it in the group's colour, over the top, down the
    sides and around the curved feet, where the stroke meets the line (2px, like the line). */
 #tabstrip .tab.active.grouped > .gline {
-  left: -11px;
-  right: -11px;
-  background: linear-gradient(90deg, var(--g) 0 4px, transparent 4px calc(100% - 4px), var(--g) calc(100% - 4px));
+  left: -14px;
+  right: -14px;
+  background: linear-gradient(90deg, var(--g) 0 3px, transparent 3px calc(100% - 3px), var(--g) calc(100% - 3px));
 }
 #tabstrip .tab.active.grouped > .gstroke {
   display: block;
@@ -1411,17 +1412,17 @@ body.collapsed .vt-collapse svg.icon {
   left: -2px;
   right: -2px;
   top: -2px;
-  bottom: 8px;
+  bottom: 12px;
   border: 2px solid var(--g);
   border-bottom: 0;
-  border-radius: 10px 10px 0 0;
+  border-radius: 12px 12px 0 0;
   pointer-events: none;
 }
 #tabstrip .tab.active.grouped::before {
-  background: radial-gradient(circle at 0 0, transparent 5.5px, var(--g) 6px 7.5px, var(--surface) 8px);
+  background: radial-gradient(circle at 0 0, transparent 9.5px, var(--g) 10px 11.5px, var(--surface) 12px);
 }
 #tabstrip .tab.active.grouped::after {
-  background: radial-gradient(circle at 100% 0, transparent 5.5px, var(--g) 6px 7.5px, var(--surface) 8px);
+  background: radial-gradient(circle at 100% 0, transparent 9.5px, var(--g) 10px 11.5px, var(--surface) 12px);
 }
 #tabstrip .tab.dragging > .gline,
 #tabstrip .tab.ghost > .gline,
@@ -1433,7 +1434,7 @@ body.collapsed .vt-collapse svg.icon {
    would drop into and the tab itself, which sits above it. */
 #tabstrip .gbridge {
   position: absolute;
-  bottom: 1px;
+  bottom: 0;
   height: 2px;
   border-radius: 1px;
   background: var(--g);

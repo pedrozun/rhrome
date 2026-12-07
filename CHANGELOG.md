@@ -9,6 +9,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 Rhrome is a fork of [Mizu](https://github.com/senzukisu/mizu) by Onibi Lab. Versions up to 0.4.2 below are Mizu's
 own history, kept as it was written (so they still say "Mizu"). Rhrome's versions start at 0.5.0.
 
+## [0.5.5-beta.7] — 2026-12-06 · Oxide (beta)
+
+The seventh beta: Chrome's exact tab shape and the group outline flowing into the group line. Only copies on the
+**Beta** update channel receive it.
+
+### Changed
+- **Tabs have Chrome's exact shape**: 10px top corners and 12px curved feet on the active tab (they were 8px).
+- **A grouped active tab's outline flows into the group line**, as in Chrome: its curved feet end on the line, which
+  sits on the bottom edge and runs 2px past them, instead of ending in a small hook above it.
+
 ## [0.5.5-beta.6] — 2026-12-06 · Oxide (beta)
 
 The sixth beta: the group outline and line while dragging tabs. Only copies on the **Beta** update channel

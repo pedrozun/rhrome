@@ -725,9 +725,9 @@ function onTabPointerDown(e, el) {
     const slotLeft = prev ? prev.right + parseFloat(getComputedStyle(prev.s).marginRight) + parseFloat(cs.marginLeft) : own.left;
     const tabLeft = own.left + dx;
     const tabRight = tabLeft + own.width;
-    // Like the other pieces: 3px into the gaps, and inside the tab when it ends the group.
-    const x0 = Math.min(slotLeft, tabLeft) - 3;
-    const x1 = lastInGroup ? tabRight - 9 : Math.max(slotLeft + own.width, tabRight) + 3;
+    // Like an active tab's own line: 2px past its 12px feet (the feet cover the rest).
+    const x0 = Math.min(slotLeft - 3, tabLeft - 14);
+    const x1 = lastInGroup ? tabRight + 14 : Math.max(slotLeft + own.width + 3, tabRight + 14);
     const box = els.tabs.getBoundingClientRect();
     bridge.style.left = `${x0 - box.left + els.tabs.scrollLeft}px`;
     bridge.style.width = `${Math.max(0, x1 - x0)}px`;
